@@ -83,4 +83,4 @@ The [agent guide](flight-kit/AGENTS.md) travels with your copy. Next time, open 
 
 Deck is built on [Omarchy](https://omarchy.org/) and uses its commands, themes and wallpapers. [Starship Dawn](https://github.com/arpitjalan/omarchy-starship-dawn) and the optional [JotDown](https://github.com/arpitjalan/omarchy-jotdown) plugin are separate projects with their own licenses. See the [wallpaper sources and photo credits](docs/appearance.md#sources).
 
-Deck's code and documentation are available under the [MIT License](LICENSE). The license doesn't cover the photographs visible in screenshots.
+Deck's code and documentation are available under the [MIT License](LICENSE). The license doesn't cover the Starbay names and logos, or the photographs visible in screenshots.
