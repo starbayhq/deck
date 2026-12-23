@@ -409,6 +409,41 @@ run 3 "${install[@]}" --dry-run
 [[ -L $HOME/.config/ghostty/config ]]
 echo "Linked Ghostty and local-only Zed ownership passed."
 
+# Someone who already uses Omazed can move settings.json aside, as the preview
+# suggests. The palette and hook it wrote stay theirs through setup and undo.
+export HOME="$tmp/omazed home"
+theme=$HOME/.local/state/omarchy/current/theme
+zed=$HOME/.config/zed
+palette=$zed/themes/omazed.json
+hook=$HOME/.config/omarchy/hooks/theme-set.d/omazed
+mkdir -p "$theme" "${palette%/*}" "${hook%/*}" "$HOME/kit/zed"
+cp "$colors" "$theme/"
+cp flight-kit/zed/settings.json "$HOME/kit/zed/"
+printf '%s\n' --keep-editor --keep-terminal --skip-volume >"$HOME/kit/options.list"
+printf '%s\n' zed omazed >"$HOME/kit/packages.list"
+/usr/bin/omazed-generator.sh "$theme/colors.toml" "${palette%/*}" /usr/bin/omazed-theme.tpl dark >/dev/null
+printf '#!/bin/bash\nomazed set "$1"\n' >"$hook"
+chmod 755 "$hook"
+cp -p "$palette" "$tmp/generated"
+install=(./install.sh --flight-kit "$HOME/kit")
+preview "${install[@]}"
+assert_report '[.actions[] | select(.key=="palette" or .key=="hook") | .status] == ["present","present"]'
+# The hook rewrites an older palette. Without one, an edit could be lost later.
+echo ' ' >>"$palette"
+preview "${install[@]}"
+assert_report 'any(.actions[]; .key=="palette" and .status=="preserved")'
+mv "$hook" "$tmp/hook"
+run 3 "${install[@]}" --dry-run
+assert_report 'any(.actions[]; .key=="palette" and .status=="conflict" and (.effect|contains("Move this file aside")))'
+mv "$tmp/hook" "$hook"
+mv "$tmp/generated" "$palette"
+apply "${install[@]}"
+run 0 ./check.sh --flight-kit "$HOME/kit"
+[[ -L $zed/global_settings.json && -f $zed/settings.json ]]
+apply ./uninstall.sh --flight-kit "$HOME/kit"
+[[ -f $palette && -x $hook && ! -e $zed/settings.json && ! -L $zed/global_settings.json ]]
+echo "Existing Omazed setup passed."
+
 # Exercise a copied kit alongside file-level Stow links in both orders.
 for order in stow-first kit-first; do
     export HOME="$tmp/$order"

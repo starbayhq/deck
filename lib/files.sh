@@ -89,17 +89,22 @@ difference() {
 # the packaged generator reproduces it exactly. Omazed's own setup writes the
 # same hook and palette with other permissions, which is no edit of yours.
 matches_record() {
-    local key=$1 current=$2 path="$HOME/${targets[$1]}" stage
+    local key=$1 current=$2 path="$HOME/${targets[$1]}"
     [[ $current == "$(<"$state/$key/after")" ]] && return 0
     [[ -f $state/$key/done && $current =~ ^[a-f0-9]{64}$ && -f $path ]] || return 1
     case $key in
         hook) [[ $({ echo 700; cat -- "$path"; } | sha256sum | cut -d' ' -f1) == "$(<"$state/hook/after")" ]] ;;
-        palette)
-            stage=$(mktemp -d "$work/palette.XXXXXXXX") || return 1
-            build_asset palette "$stage" >/dev/null && chmod --reference="$path" "$stage/new" &&
-                [[ $current == "$(fingerprint "$stage/new")" ]] ;;
+        palette) generates_palette "$current" ;;
         *) return 1 ;;
     esac
+}
+
+# Would Omazed write this palette again for the current theme?
+generates_palette() {
+    local path="$HOME/${targets[palette]}" stage
+    [[ $1 =~ ^[a-f0-9]{64}$ && -f $path ]] && stage=$(mktemp -d "$work/palette.XXXXXXXX") &&
+        build_asset palette "$stage" >/dev/null && chmod --reference="$path" "$stage/new" &&
+        [[ $1 == "$(fingerprint "$stage/new")" ]]
 }
 
 # Does this file load Deck's fragment, itself or through a file it includes?

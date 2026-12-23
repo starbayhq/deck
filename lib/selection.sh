@@ -289,6 +289,22 @@ stage_without_omazed() {
         chmod --reference="$copy" "$work/without-zed"
 }
 
+# Someone who already uses Omazed has a palette without a record. Omazed can
+# write it again, and an existing hook does so on the next theme change.
+plan_palette() {
+    local path="$HOME/${targets[palette]}" current
+    current=$(snapshot "$path")
+    if [[ -d $state/palette || ! $current =~ ^[a-f0-9]{64}$ ]]; then
+        offer palette "" "Generate the editor palette with the packaged Omazed generator."
+    elif generates_palette "$current"; then
+        row palette present "$path" "Omazed already generated this palette. Leave ownership with you." "$current"
+    elif hooks_rewrite_palette; then
+        row palette preserved "$path" "Keep this palette. Your theme hook updates it on the next theme change." "$current"
+    else
+        row palette conflict "$path" "Edited, or made for another theme. Move this file aside and preview again." "$current"
+    fi
+}
+
 # Zed loads global_settings.json first. Keep its portable preferences
 # separate so local theme settings cannot mask an edit made in Flight Kit.
 plan_zed() {
@@ -331,7 +347,7 @@ plan_zed() {
             '$layout + {theme:"Omazed",buffer_font_family:$font}' >"$work/zed"
         offer zed "$work/zed" "Use Omazed and $font in Zed."
     fi
-    offer palette "" "Generate the editor palette with the packaged Omazed generator."
+    plan_palette
     if [[ -v observed[palette] ]] && ! selected dawn; then
         sha256sum "$current_dir/theme/colors.toml" >>"$work/inputs" ||
             stop 2 "Select an Omarchy theme before setting up Zed."

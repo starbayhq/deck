@@ -203,4 +203,27 @@ grep -qx 'font-size = 14' "$kit/ghostty/deck.conf"
 [[ $(<"$home/.config/mpv/mpv.conf") == volume=60 && ! -L $home/.config/mpv/deck.conf ]]
 grep -qrFx 'A sample note' "$home/Documents/JotDown"
 echo 'Deck trial removed both scopes and kept the edited copy, later edits and note'
+
+# Someone who set up Omazed before Deck. Moving settings.json aside, as the
+# preview says, connects the kit. Their palette and hook outlive it.
+zed=$home/.config/zed
+omazed_kit=$home/omazed-kit
+owner cp -R "$kit" "$omazed_kit"
+printf '%s\n' zed omazed | owner tee "$omazed_kit/packages.list" >/dev/null
+printf '%s\n' --keep-editor --keep-terminal --skip-volume | owner tee "$omazed_kit/options.list" >/dev/null
+owner omazed setup >/dev/null
+echo '{"theme":"Omazed","tab_size":2}' | owner tee "$zed/settings.json" >/dev/null
+sha256sum "$zed/themes/omazed.json" "$home/.config/omarchy/hooks/theme-set.d/omazed" >/run/deck-trial/omazed
+plan=$(owner ./install.sh --flight-kit "$omazed_kit" --dry-run --json)
+jq -e '.ready and any(.actions[]; .key=="zed" and .status=="preserved")' <<<"$plan" >/dev/null
+owner mv "$zed/settings.json" "$zed/settings.mine"
+plan=$(owner ./install.sh --flight-kit "$omazed_kit" --dry-run --json)
+id=$(jq -er 'select(.ready and any(.actions[]; .key=="palette" and .status=="present")) | .plan_id' <<<"$plan")
+owner ./install.sh --flight-kit "$omazed_kit" --yes --expect-plan "$id" --json | jq -e '.ready and .applied' >/dev/null
+owner ./check.sh --flight-kit "$omazed_kit" --json | jq -e '.ready and all(.actions[]; .status=="present")' >/dev/null
+[[ $zed/global_settings.json -ef $omazed_kit/zed/settings.json ]]
+undo_step --flight-kit "$omazed_kit"
+[[ ! -e $zed/settings.json && ! -L $zed/global_settings.json ]]
+sha256sum -c --quiet /run/deck-trial/omazed
+echo 'Deck trial connected and removed the kit beside an existing Omazed setup'
 echo 'Deck trial passed offline'

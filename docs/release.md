@@ -107,6 +107,7 @@ We repeated the trial from a clone of the corrected version before publishing it
 - Both removals finished with nothing preserved for review. They kept the theme, the shortcut and the mpv line. The files we compared otherwise matched the untouched machine, apart from the font hook that `omazed setup` adds and default cities that Omarchy's clock widget saved in `shell.json`.
 - In a second guest we removed JotDown with `omarchy plugin remove`, changed what a volume key does and loaded `deck.conf` through another mpv file. The kit still passed its check. Undo kept `deck.conf` while mpv needed it. After we followed the advice in the preview, it finished.
 - The scripted VM rehearsal now makes the same edits before its reboot and offline checks.
+- Someone who already used Omazed could not connect a kit, because setup refused a palette it had no record of. Setup now leaves a palette alone if Omazed would write it again or a theme hook updates it. The scripted rehearsal connects and removes a kit beside an existing Omazed setup, then checks that its hook and palette are unchanged.
 
 Reproduce the installer fingerprint from the exported folder with Bash. It excludes documentation, screenshots and tests.
 
@@ -118,6 +119,7 @@ sha256sum check.sh install.sh uninstall.sh lib/*.sh config/hypr/* themes/*.sh fl
 # Published preview      f9574da389627c32d1acb2fe00d1dadc3517b268f3c5ded68a907f343a37f4ae
 # First edit and undo    52ee975cc42d409864a9c97f2957a571b67061018d2c3425a770a46bc5affe7c
 # Later edits            e4361eae074185d26137659f7e7ff9ff227661a6887adcf74c2da4275131a508
+# Existing Omazed        1ab1d15f76b1fa1e1a9cf9e3a06cdfdb7fc65ab7c6aec0cd5efd4f440d980f60
 ```
 
 ## 3. Publish the preview
