@@ -4,7 +4,7 @@ First trial · 21 December 2026
 
 We applied the selection manually to the [Omarchy 4.6.1 guest](appearance.md). The table records what we observed in that trial.
 
-**To try the same combination today**, run `./install.sh` for Dawn, then [copy and preview the starter Flight Kit](../config/README.md#keep-a-personal-file-in-flight-kit) for the apps and volume keys. Add `--with-jotdown` to the Flight Kit preview and apply commands to try notes. You can also use Flight Kit alone to keep your current theme. See [installation and recovery](installation.md) for the current commands.
+**To try the same combination today**, run `./install.sh` for Dawn, then [copy and preview the starter Flight Kit](../config/README.md#keep-a-personal-file-in-flight-kit) for the apps and volume keys. The trial used JotDown for notes, which is now [deprecated in favor of Logbook](handbook.md#notes). You can also use Flight Kit alone to keep your current theme. See [installation and recovery](installation.md) for the current commands.
 
 ## What worked
 

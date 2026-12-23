@@ -37,5 +37,6 @@ The apps read the linked files directly. To undo an edit, change the line back. 
 
 - Remove a package line before setup to skip it and its settings. Keep `zed` and `omazed` together. Removing lines later leaves installed software and settings in place.
 - Ghostty and Zed become your launchers. To keep yours, uncomment `--keep-terminal` or `--keep-editor` in [options.list](options.list). Your choices travel with the copy.
-- **Super+Ctrl+↑ / ↓** adjusts volume. To keep your existing shortcuts, uncomment `--skip-volume` in `options.list`. For optional JotDown notes on **Super+Ctrl+J**, add `--with-jotdown` on the command line at first setup. Adding it later means starting again from Omarchy's original files. Review the plugin and shortcut changes before accepting.
+- **Super+Ctrl+↑ / ↓** adjusts volume. To keep your existing shortcuts, uncomment `--skip-volume` in `options.list`.
+- For notes on one key, [add Logbook](https://github.com/starbayhq/deck/blob/main/config/README.md#keep-notes-on-one-key) after setup.
 - To disconnect this copy, run `./uninstall.sh --flight-kit "$HOME/flight-kit"` from Deck. It shows the changes and asks first. Your copy, installed packages and notes stay with you. Removing the Deck theme is separate.

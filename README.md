@@ -40,7 +40,6 @@ The starter makes Ghostty and Zed your default terminal and editor, configures m
 
 - In `~/flight-kit/packages.list`, remove apps you don't want. Zed needs a Vulkan driver. In a virtual machine, run `omarchy pkg add vulkan-swrast` first. To skip Zed, remove both `zed` and `omazed`.
 - In `~/flight-kit/options.list`, uncomment `--keep-terminal`, `--keep-editor` or `--skip-volume` to keep your current choices.
-- For [JotDown](https://github.com/arpitjalan/omarchy-jotdown) notes on **Super+Ctrl+J**, add `--with-jotdown` to the first two commands below. [Adding it later](docs/installation.md#optional-flight-kit) takes more steps.
 
 Run these commands from Deck. The preview lists missing packages and their dependencies. Installing packages requires sudo.
 
@@ -50,7 +49,7 @@ Run these commands from Deck. The preview lists missing packages and their depen
 ./check.sh --flight-kit "$HOME/flight-kit"
 ```
 
-With the starter defaults, **Super+Enter** now opens Ghostty and **Super+Shift+N** opens Zed. **Super+K** shows shortcuts. [Using a software-only VM?](docs/v0.1.md#running-in-a-virtual-machine) Zed may warn about the virtual GPU.
+With the starter defaults, **Super+Enter** now opens Ghostty and **Super+Shift+N** opens Zed. **Super+K** shows shortcuts. For notes on one key, [add Logbook](config/README.md#keep-notes-on-one-key). [Using a software-only VM?](docs/v0.1.md#running-in-a-virtual-machine) Zed may warn about the virtual GPU.
 
 ## Make your first edit
 
@@ -81,6 +80,6 @@ The [agent guide](flight-kit/AGENTS.md) travels with your copy. Next time, open 
 
 ## Credits and license
 
-Deck is built on [Omarchy](https://omarchy.org/) and uses its commands, themes and wallpapers. [Starship Dawn](https://github.com/arpitjalan/omarchy-starship-dawn) and the optional [JotDown](https://github.com/arpitjalan/omarchy-jotdown) plugin are separate projects with their own licenses. See the [wallpaper sources and photo credits](docs/appearance.md#sources).
+Deck is built on [Omarchy](https://omarchy.org/) and uses its commands, themes and wallpapers. [Starship Dawn](https://github.com/arpitjalan/omarchy-starship-dawn) and the deprecated [JotDown](https://github.com/arpitjalan/omarchy-jotdown) option are separate projects with their own licenses. See the [wallpaper sources and photo credits](docs/appearance.md#sources).
 
 Deck's code and documentation are available under the [MIT License](LICENSE). The license doesn't cover the Starbay names and logos, or the photographs visible in screenshots.

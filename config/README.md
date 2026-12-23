@@ -51,7 +51,7 @@ Run `./check.sh --flight-kit "$HOME/flight-kit"` from Deck to see linked sources
 | Try another theme | Use **Super+Ctrl+T**. | Choose a stock theme. Switch back to Starship Dawn in the same picker. Omarchy generates the app colors. |
 | Change how diffs look | In `~/flight-kit/zed/settings.json`, find `diff_view_style`. The starter uses unified diffs. | Open a diff. Restore the previous value to undo. |
 | Add a shortcut | Open **Super+K** and check the chord. Put a new `o.bind` in `~/.config/hypr/bindings.lua`. | Save, check `hyprctl configerrors` and search again. Remove just your new line to undo. Deck keeps your line when you undo the kit. |
-| Keep a note | With JotDown enabled and the shortcut free, use **Super+Ctrl+J**. | Reopen from another workspace. Notes live in your documents folder under `JotDown` by default. Removing the shortcut leaves the notes alone. |
+| Keep a note | [Add Logbook's Quick Log](#keep-notes-on-one-key) on **Alt+A**. | Press it again to hide the window. Remove your line to undo. Your notes stay where Logbook keeps them. |
 | Close the player when a playlist ends | In `~/flight-kit/mpv/deck.conf`, change `keep-open=yes` to `keep-open=no`. | Play a short file. Change it back to hold the last frame again. |
 | Add an app | Edit [`packages.list`](../flight-kit/packages.list) in your Flight Kit copy. | Preview again and review the package transaction before installing. |
 
@@ -59,12 +59,12 @@ Use `./uninstall.sh --flight-kit "$HOME/flight-kit" --dry-run` to preview removi
 
 ## Check the Deck shortcuts
 
-The two shortcut definitions live in Deck. Flight Kit setup offers the volume keys by default and the notes shortcut with `--with-jotdown`. In an Omarchy session, run `./config/hypr/check.sh` from this checkout. It reads Hyprland's active bindings, the keyboard map and Omarchy's plugin list. It does not edit files, reload Hyprland or enable plugins.
+The two shortcut definitions live in Deck. Flight Kit setup offers the volume keys by default. The JotDown shortcut is only for the [deprecated](../docs/handbook.md#notes) `--with-jotdown` option. In an Omarchy session, run `./config/hypr/check.sh` from this checkout. It reads Hyprland's active bindings, the keyboard map and Omarchy's plugin list. It does not edit files, reload Hyprland or enable plugins.
 
 | File | What it adds | When to leave it out |
 | --- | --- | --- |
 | [volume.lua](hypr/volume.lua) | **Super+Ctrl+↑ / ↓** adjusts volume while held | Either arrow shortcut is occupied. |
-| [jotdown.lua](hypr/jotdown.lua) | **Super+Ctrl+J** toggles the notes panel | You declined notes, the plugin is absent or disabled, or the key is occupied. |
+| [jotdown.lua](hypr/jotdown.lua) | **Super+Ctrl+J** toggles the JotDown panel. Deprecated. | You use Logbook or no notes, the plugin is absent or disabled, or the key is occupied. |
 
 An occupied shortcut may already be yours. Even a matching description is a reason to leave it alone. Check **Super+K** before deciding. Review unusual per-device layouts and hardware remaps separately.
 
@@ -81,3 +81,21 @@ o.bind("SUPER + CTRL + Y", "Next wallpaper", "omarchy theme bg next")
 ```
 
 Save, check `hyprctl configerrors` and try the shortcut. Remove the line to undo.
+
+## Keep notes on one key
+
+[Logbook](https://logbook.starbayhq.com/) is a notebook you run yourself. Your notes are Markdown files in one folder. [Try it on this computer](https://github.com/starbayhq/logbook#try-it) or [run it on a server](https://github.com/starbayhq/logbook#run-it-on-a-server) for all your devices. It is a separate project, so Deck neither installs nor removes it.
+
+Its small window, [Quick Log](https://github.com/starbayhq/logbook/blob/main/docs/entry-window.md), needs Chrome, Chromium, Brave or Edge. From the Logbook folder, copy the script.
+
+```sh
+install -D desktop/logbook-entry ~/.local/bin/logbook-entry
+```
+
+If **Alt+A** is free, add this line to your own `bindings.lua`. If Logbook runs on a server, use its address instead, such as the HTTPS one from Tailscale.
+
+```lua
+o.bind("ALT + A", "Quick Log", "~/.local/bin/logbook-entry http://127.0.0.1:1248")
+```
+
+Save, check `hyprctl configerrors`, press **Alt+A** and sign in once. The same key hides the window. To undo, remove the line and `~/.local/bin/logbook-entry`. Your notes stay.

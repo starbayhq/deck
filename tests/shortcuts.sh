@@ -273,6 +273,7 @@ echo "$line" >>"$keys"
 run 0 ./check.sh --flight-kit "$tmp/kit"
 assert_report 'any(.actions[]; .key=="keys" and .status=="present")'
 run 3 ./install.sh --flight-kit "$tmp/kit" --with-jotdown --dry-run
+grep -q -- '--with-jotdown is deprecated' "$tmp/log"
 assert_report 'any(.actions[]; .key=="keys" and .status=="conflict" and (.effect|contains("undo")) and (.effect|contains("yourself")|not))'
 apply ./uninstall.sh --flight-kit "$tmp/kit"
 { cat "$STOCK"; echo "$line"; } | cmp - "$keys"

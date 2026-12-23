@@ -2,7 +2,7 @@
 
 First selection · 21 December 2026
 
-The first trial paired Starship Dawn with three applications, volume keys and an optional notes workflow. We chose those pieces so someone could open a terminal, edit a project and capture a thought using familiar Omarchy keys.
+The first trial paired Starship Dawn with three applications, volume keys and an optional notes workflow. JotDown has since been [deprecated in favor of Logbook](handbook.md#notes). We chose those pieces so someone could open a terminal, edit a project and capture a thought using familiar Omarchy keys.
 
 **Today there are two choices.** On a fresh workstation, `./install.sh` offers Dawn and leaves applications and shortcuts alone. For the app selection below, [copy the starter Flight Kit](../config/README.md#keep-a-personal-file-in-flight-kit) and review it separately. Your copy holds the editable settings and package list. The shortcut definitions stay in Deck.
 
@@ -13,7 +13,7 @@ The first trial paired Starship Dawn with three applications, volume keys and an
 | Open the session | Public [Starship Dawn](https://github.com/arpitjalan/omarchy-starship-dawn), starting with Flight 14 Dawn. Deep teal behind ivory text, a rose-to-apricot focus border. | Keep an existing theme, wallpaper or checkout. Use Omarchy's own picker. |
 | **Super+Enter** | Ghostty with [12 pt text](../flight-kit/ghostty/deck.conf). | Keep the generated theme include, font family, login shell and system scaling. Review a change of terminal. |
 | **Super+Shift+N** | Zed with Omazed, [unified diffs, the project panel on the left and fewer panel buttons](../flight-kit/zed/settings.json). | Preserve font sizes, extensions, AI choices and existing preferences. Review text associations separately. |
-| **Super+Ctrl+J** | Offer the public [JotDown](https://github.com/arpitjalan/omarchy-jotdown) plugin and [one shortcut](../config/hypr/jotdown.lua). | Explain the plugin's service and local note storage. Add the binding only with the enabled plugin and a free chord. Never touch notes on removal. |
+| **Super+Ctrl+J**, now deprecated | Offer the public [JotDown](https://github.com/arpitjalan/omarchy-jotdown) plugin and [one shortcut](../config/hypr/jotdown.lua). | Explain the plugin's service and local note storage. Add the binding only with the enabled plugin and a free chord. Never touch notes on removal. |
 | **Super+Ctrl+↑ / ↓** | [Repeatable volume keys](../config/hypr/volume.lua) for keyboards without a media row. | Skip conflicting bindings. Keep the Omarchy menu, power panel, window swaps and built-in shortcut search. |
 | Watch a video | [mpv](../flight-kit/mpv/deck.conf) fits large windows within 80% of the screen, holds the final frame and resets zoom and pan between files. | Preserve media associations, controls, language, history, hardware decoding and preferred codecs. |
 
@@ -36,7 +36,7 @@ The reference is packaged Omarchy **4.6.1-1 stable x86**. `omarchy pkg defaults 
 We reviewed 15 package requests, 23 setup tasks and 18 Stow files against the [public starter](../flight-kit/). We kept the parts someone could try in a first session, change independently and undo without an account.
 
 - **Deck** offers Dawn and the six wallpapers already on the workstation.
-- **The starter** pairs Ghostty, Zed and mpv with small native settings. Omazed follows the active theme. Volume keys are optional and JotDown needs explicit consent.
+- **The starter** pairs Ghostty, Zed and mpv with small native settings. Omazed follows the active theme. Volume keys are optional. JotDown needs explicit consent and is deprecated.
 - **Omarchy** continues to manage system updates, hardware, shell defaults and window behavior.
 - **Your copy** is the place for extra packages, project tools and personal settings. Keep accounts, credentials and machine-specific policy out of a public template.
 

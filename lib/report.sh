@@ -59,7 +59,7 @@ show() {
         if [[ $operation == install && $applied == false ]] && (( ${#changes[@]} || blocked )); then
             echo "  Edits to linked settings take effect when the app reads them."
             echo "  Keep your launchers with --keep-terminal or --keep-editor."
-            echo "  Use --skip-volume to leave out volume keys or --with-jotdown to add notes."
+            echo "  Use --skip-volume to leave out volume keys."
         fi
     elif [[ $choices == dawn && $operation == install && $applied == false ]]; then
         echo "  Starship Dawn  /  Your apps, launchers and shortcuts stay yours."

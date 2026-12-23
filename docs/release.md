@@ -39,7 +39,7 @@ Start from a fresh Omarchy login with public sources only. Use a sample project 
 2. Recognize the wallpaper, borders and typography. Check readability on a notebook-sized display.
 3. Launch a terminal and editor with familiar shortcuts. Make a change and read a diff.
 4. Move between workspaces, discover shortcuts and adjust volume without dedicated media keys.
-5. Capture and reopen a note from another workspace after accepting JotDown.
+5. [Add Logbook's Quick Log](../config/README.md#keep-notes-on-one-key). Write a line, hide the window and show it from another workspace. While the deprecated `--with-jotdown` option ships, capture and reopen a note there too.
 6. Open a local video in mpv and verify that unrelated file associations are intact.
 7. Change the theme in Omarchy, verify that the apps follow it, then switch back.
 8. Recheck, rerun and edit a setting in the copy. Undo Deck. Verify that Flight Kit still works. Disconnect Flight Kit and confirm the edited files and notes survive.
@@ -61,7 +61,7 @@ Check the log for the saved note, font edit, restored colors, mapped windows, vi
 | Trial | Passing result |
 | --- | --- |
 | Fresh Omarchy, Dawn alone | The first wallpaper and six-image rotation work. Apps, launchers and shortcuts stay unchanged. `./check.sh` passes without a personal checkout. |
-| Public starter | Copy the kit and install missing packages from the configured mirrors. Sign back in. Complete all eight walkthrough steps. Try notes declined and accepted in separate runs. In the reference session, run `./tests/workstation.sh` and press the keys. |
+| Public starter | Copy the kit and install missing packages from the configured mirrors. Sign back in. Complete all eight walkthrough steps. Try the deprecated JotDown option in a separate run. In the reference session, run `./tests/workstation.sh` and press the keys. |
 | Agent and customized home | Ask an agent to [prepare a copy](../README.md#ask-your-agent) while retaining the launchers and keys. Check its diff and JSON preview. An edit after review invalidates approval. An occupied shortcut or broken link stops setup before writes. After resolving it, apply a newly authorized plan. Personal overrides remain visible. |
 | Omarchy update | On the customized guest, save a note and change a linked setting. Record the starting versions, use Omarchy’s own update workflow, reboot and record the resulting versions. Verify Dawn and the kit separately. A repeat setup makes no changes and requests no credentials. |
 | Recovery | Rehearse interruption and resume, then remove Deck first. Repeat from a snapshot with the kit removed first. The other installation still works. Edited files, links, notes and unrelated defaults survive. The report identifies packages left installed. |

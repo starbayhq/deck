@@ -12,7 +12,7 @@ usage() {
     cat <<'HELP'
 ./install.sh [--archives DIRECTORY]              Starship Dawn
 ./install.sh --flight-kit DIRECTORY [--keep-terminal] [--keep-editor]
-             [--skip-volume] [--with-jotdown] [--archives DIRECTORY]
+             [--skip-volume] [--archives DIRECTORY]
 ./install.sh --packages FILE                    Repository packages only
 ./check.sh   [same selection options] [--json]
 ./uninstall.sh [--flight-kit DIRECTORY]
@@ -21,6 +21,7 @@ Preview install or undo with --dry-run [--json]. To apply noninteractively,
 repeat the same choices with --yes --expect-plan ID [--json].
 Deck and Flight Kit have separate recovery records. Packages stay installed.
 Earlier selections still support --only dawn,ghostty,zed,mpv,volume,jotdown.
+--with-jotdown is deprecated and still works. For notes, see docs/handbook.md.
 HELP
 }
 
@@ -149,7 +150,9 @@ deck() {
             --skip-volume) volume=0 ;;
             --keep-terminal) terminal=0 ;;
             --keep-editor) editor=0 ;;
-            --with-jotdown) notes=1 ;;
+            --with-jotdown)
+                notes=1
+                echo "--with-jotdown is deprecated and still works. For a new setup, see Notes in docs/handbook.md." >&2 ;;
             --archives)
                 [[ -d ${2:-} ]] || stop 2 "Expected a readable archive directory."
                 archives=$(realpath -e -- "$2")
