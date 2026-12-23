@@ -50,9 +50,8 @@ When guided setup links the starter's Ghostty file, it shows [a first edit](../R
 - **Packages.** Setup uses local pacman metadata to list missing packages and dependencies. Installation uses the configured mirrors, sudo and normal package hooks. Zed needs a Vulkan driver first. In a virtual machine, run `omarchy pkg add vulkan-swrast`. On hardware, install the one for your GPU. Omazed's package suggests running `omazed setup`. You can skip it, because Deck sets up the same theme hook and palette. If you do run it, Omazed adds a font hook of its own, which undo leaves alone. A palette and theme hook you already had from Omazed stay yours.
 - **Ghostty and Zed.** The kit links terminal settings and Zed's global settings. Local editor settings supply the Omarchy font and Omazed theme. A packaged generator and theme hook refresh the palette. The starter sets **Super+Enter** and **Super+Shift+N** launchers and leaves file associations alone. Setup opens neither app.
 - **mpv and volume.** The player holds the last frame and caps floating video size. Setup checks the active keymap before adding **Super+Ctrl+↑ / ↓** to stock bindings and reloading Hyprland. New volume bindings work across Hyprland submaps, including launchers. A conflicting chord in another submap blocks setup. A [personal link](personalization.md) stays in charge.
-- **JotDown, deprecated.** `--with-jotdown` still works for people who rely on it. [Use Logbook for a new setup](handbook.md#notes). The [reviewed plugin](https://github.com/arpitjalan/omarchy-jotdown/tree/1468c7968f32901369f01d8b3e7233a2fbcb1be1) runs an unsandboxed overlay and service. Setup validates the plugin, enables it through Omarchy's shell settings and adds **Super+Ctrl+J** if free. Currency lookup may contact jsDelivr when opened.
 
-Setup downloads selected public archives over HTTPS and checks SHA-256. For a guest without network access, pass `--archives DIR` to preview and apply with `dawn.tar.gz` for Dawn or `jotdown.tar.gz` for notes from the linked revisions. Packages must already be installed or available in pacman's cache.
+Setup downloads Dawn's public archive over HTTPS and checks SHA-256. For a guest without network access, pass `--archives DIR` to preview and apply with `dawn.tar.gz` from the [pinned revision](https://github.com/arpitjalan/omarchy-starship-dawn/tree/25f8a859b8cade302baa353131e532f593d4b13d). Packages must already be installed or available in pacman's cache.
 
 ## Install a separate package list
 
@@ -132,7 +131,7 @@ Undo takes out Deck's own lines from your Ghostty config, `mpv.conf` and shortcu
 
 A personal config that loads `deck.conf` keeps that file. Start relative `include` paths in `mpv.conf` with `~~/` so Deck can check them. mpv looks for a bare name in whatever folder you start it from. A `config.user` added after Ghostty setup keeps its include. One you had before setup goes back to how it was. [See the personalization trials](personalization.md) for details.
 
-Omarchy stores the dock and plugins in one file. If you change other settings after enabling JotDown through Deck, the removal preview can now show just the deletion of Deck's JotDown entry. If you removed JotDown through Omarchy, undo clears what is left of it. If another shortcut of yours still opens it, the plugin stays. So do the related files and backups after a changed or duplicated entry, a linked file or formatting that cannot be preserved.
+Omarchy stores the dock and plugins in one file. If an earlier setup enabled a plugin through Deck, undo removes just that entry and keeps your other changes. If you removed the plugin through Omarchy, undo clears what is left of it. If another shortcut of yours still opens it, the plugin stays. So do the related files and backups after a changed or duplicated entry, a linked file or formatting that cannot be preserved.
 
 Zed adds settings of its own as you use it. While Deck's theme and font are unchanged, undo removes only those two and keeps the rest. If you changed either one or added comments, the related Zed files stay for your review. If you set up the kit again later, what is left in `~/.config/zed/settings.json` stays in control. To use the kit's settings, move that file aside and preview again.
 
@@ -142,7 +141,7 @@ The kit's Omazed hook regenerates `~/.config/zed/themes/omazed.json` on a theme 
 
 ## Trial results
 
-Two offline Omarchy 4.6.1 guests used cached packages, software Vulkan, Ghostty 1.4.0, Zed 1.30.2, Omazed 2.3.0 and mpv 0.42.0. We exercised terminal approval and cancellation, both launcher opt-outs, notes on and off, a theme round trip, a terminated write and resume, and restoration with an edited mpv config. The original Ghostty config, bindings, shell settings and MIME associations matched their prior checksums. A 14 pt override and sample note survived.
+Two offline Omarchy 4.6.1 guests used cached packages, software Vulkan, Ghostty 1.4.0, Zed 1.30.2, Omazed 2.3.0 and mpv 0.42.0. We exercised terminal approval and cancellation, both launcher opt-outs, a theme round trip, a terminated write and resume, and restoration with an edited mpv config. The original Ghostty config, bindings, shell settings and MIME associations matched their prior checksums. A 14 pt override and sample note survived.
 
 The unattended trial stopped on missing sudo authorization. A temporary grant limited to the exact package command in the disposable guest let all 16 actions complete. The grant was removed before the no-op rerun. Deck itself never changes sudo policy.
 

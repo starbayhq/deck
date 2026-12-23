@@ -14,11 +14,10 @@ To mix existing settings with a starter copy, set up your own files first. Keep 
 | `~/.config/ghostty/config` | A readable personal link keeps control of all settings and includes. The kit skips its terminal files. |
 | `~/.config/ghostty/config.user` | A personal size in an existing stock configuration with one final personal include wins. If the kit is already linked, the report shows both its source and the personal override. |
 | `~/.config/xdg-terminals.list` | A customized regular file stays yours when `omarchy default terminal` confirms Ghostty. Use `--keep-terminal` for a different launcher, a link or a Hyprland-specific preference. |
-| `~/.config/omarchy/shell.json` | After Deck enables JotDown, you can change the dock or add other plugins through Omarchy. Removal keeps those changes when it can identify the original JotDown entry exactly. |
 | `~/.config/mpv/mpv.conf` | A readable link keeps control of playback. Setup skips both player files. A different regular file needs review. |
 | `~/.config/zed/global_settings.json` | An existing file keeps control of diffs and panels. A fresh setup links this path to `zed/settings.json` in your copy. |
 | `~/.config/zed/settings.json` | An existing local file keeps control even if there is no global file. Setup skips the kit's editor files and theme hook. On a fresh setup this file sets the font and Omazed theme. Later edits are preserved. |
-| `~/.config/hypr/bindings.lua` | A readable link controls the shortcuts. Setup never executes that file, reloads it or promises those keys work. If you request JotDown with linked bindings, enable your own plugin first. |
+| `~/.config/hypr/bindings.lua` | A readable link controls the shortcuts. Setup never executes that file, reloads it or promises those keys work. |
 
 [Zed loads global settings before local ones](https://github.com/zed-industries/zed/blob/main/crates/settings/src/settings_store.rs). With only an existing global file, setup checks for a JSON object without `theme` or `buffer_font_family` before adding local settings. Comments, trailing commas and competing values need review. Earlier single-file installations keep their layout until removal.
 
@@ -86,7 +85,7 @@ Review the recovered history and both diffs in `to`. If a step fails, inspect wh
 
 ## Restore a private folder
 
-For a dedicated folder such as JotDown notes or local project uploads, stop writers first. Use only a trusted backup. Set `from` to the absolute source path and `to` to a new folder in an existing private directory you own. Check both locations locally. If the destination already exists, keep it and choose another location.
+For a dedicated folder such as notes or local project uploads, stop writers first. Use only a trusted backup. Set `from` to the absolute source path and `to` to a new folder in an existing private directory you own. Check both locations locally. If the destination already exists, keep it and choose another location.
 
 This optional Bash step copies regular files and folders, preserves modification times and compares the contents before publishing. It rejects links and never merges directories.
 
@@ -130,9 +129,8 @@ The helper records a checksum under `~/.local/state/starbay-webapps`. After prev
 The disposable guest used cached packages, software Vulkan and the public archives. The user's running session and personal repository stayed untouched.
 
 - **Dawn alone.** Two changes prepared and selected the theme. The package inventory, Foot and Plain launchers, bindings, Ghostty config, plugin list and shell settings stayed the same. A separate linked Dawn checkout needed manual selection, then passed verification and removal without any writes.
-- **Copied starter.** With the packages already installed, the starter applied 12 changes or 14 with notes. Editing the copy changed Ghostty to 14 pt, mpv to a 60% cap and Zed's project panel to the right. Moving it back worked with the editor open. The volume keys changed the guest audio from 100% to 95% and back. JotDown reopened on another workspace.
-- **Restored notes.** In another guest, JotDown showed two restored notes with the original dates. Switching back showed the newer local note. Both folders and the restored trash kept their files.
-- **Personal launcher and dock.** A kit with Ghostty, mpv and JotDown kept a commented terminal list. After changing the dock through Omarchy, verification passed and a second setup made no changes. Moving the dock after an undo preview invalidated the approval. With a fresh preview, removal kept the dock settings and the original terminal list byte for byte.
+- **Copied starter.** With the packages already installed, the starter applied 12 changes. Editing the copy changed Ghostty to 14 pt, mpv to a 60% cap and Zed's project panel to the right. Moving it back worked with the editor open. The volume keys changed the guest audio from 100% to 95% and back.
+- **Personal launcher and dock.** A kit with Ghostty, mpv and a notes plugin kept a commented terminal list. After changing the dock through Omarchy, verification passed and a second setup made no changes. Moving the dock after an undo preview invalidated the approval. With a fresh preview, removal kept the dock settings and the original terminal list byte for byte.
 - **Independent recovery.** We tried both setup orders and removed each first in separate runs. Removing Dawn returned to Tokyo Night with the Flight Kit working. Removing Flight Kit first left Dawn active. A theme-generated Omazed palette passed verification, while a manual edit protected the editor group. The three edited source files and a saved note retained their checksums. Both checks and no-change reruns passed after reboot.
 - **Package edit.** Adding `tree` proposed just that package. An unattended attempt returned `waiting` without sudo authorization. After a separate Omarchy install from a signed cache, a new preview needed no changes. Removal reported the retained package.
 - **Agent request.** An agent created a copy in an empty home and changed four files for 14 pt Ghostty, a right-hand Zed panel, `tree` and the three opt-outs. In the guest, that configuration kept Foot, Plain and all the original bindings. The linked settings worked and disconnecting the kit preserved the copy.

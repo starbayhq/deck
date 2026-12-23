@@ -25,19 +25,11 @@ From a trusted Deck checkout on the [tested Omarchy version](v0.1.md), start wit
 
 When restoring a copy, check `packages.missing` in the [JSON report](installation.md#agents-and-scripts) before installing anything. If you see `other-kit`, inspect the kit already linked on that machine. Keep the original path and recovery files intact.
 
-## Notes
+## Where can I keep notes?
 
-For a new setup, use [Logbook](https://logbook.starbayhq.com/). It keeps Markdown files on your own computer or server and opens with one key. [Add it after setup](../config/README.md#keep-notes-on-one-key). Deck doesn't install it, because you choose where it runs.
+[Logbook](https://logbook.starbayhq.com/) is a notebook you run yourself, for all your devices. It keeps your notes as Markdown files and opens with one key. [Add it after setup](../config/README.md#keep-notes-on-one-key). Deck doesn't install it, because you choose where it runs.
 
-**JotDown is deprecated.** `--with-jotdown` still works and prints a notice. If you already use it, nothing changes. Checks, repeat runs and undo keep working.
-
-To move to Logbook:
-
-1. Check the folder shown in JotDown, usually `~/Documents/JotDown`. Wait for saves to finish, close the overlay and back up that folder privately, including `trash/` and modification times.
-2. Copy the notes into the folder Logbook serves. [Try it on a copy first](https://github.com/starbayhq/logbook/blob/main/docs/server.md#come-from-another-app). Check a recent note in Logbook before going on.
-3. Undo the kit and set it up again without `--with-jotdown`. Deck saves your choice of JotDown, so leaving the option out of a repeat run isn't enough. Undo removes the plugin if Deck installed it and keeps your notes. If the new preview keeps your local Zed settings, [move that file aside first](installation.md#interruptions-and-removal).
-
-To stay with JotDown on a new machine, let sync finish or [restore the backup into a new folder](personalization.md#restore-a-private-folder). Keep any existing notes separate. Open JotDown with **Super+Ctrl+J** and press **Ctrl+O**. Use **←** to go up a folder, highlight the restored folder and press **Enter**. Check a recent note and its date. Switch back the same way to see the previous notes.
+Moving machines? Back up the folder Logbook serves, or any other notes folder, and [restore it into a new one](personalization.md#restore-a-private-folder).
 
 ## Can I edit these files after setup?
 

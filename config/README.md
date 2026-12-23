@@ -59,16 +59,15 @@ Use `./uninstall.sh --flight-kit "$HOME/flight-kit" --dry-run` to preview removi
 
 ## Check the Deck shortcuts
 
-The two shortcut definitions live in Deck. Flight Kit setup offers the volume keys by default. The JotDown shortcut is only for the [deprecated](../docs/handbook.md#notes) `--with-jotdown` option. In an Omarchy session, run `./config/hypr/check.sh` from this checkout. It reads Hyprland's active bindings, the keyboard map and Omarchy's plugin list. It does not edit files, reload Hyprland or enable plugins.
+The volume shortcuts live in Deck. Flight Kit setup offers them by default. In an Omarchy session, run `./config/hypr/check.sh` from this checkout. It reads Hyprland's active bindings, the keyboard map and Omarchy's plugin list. It does not edit files, reload Hyprland or enable plugins.
 
 | File | What it adds | When to leave it out |
 | --- | --- | --- |
 | [volume.lua](hypr/volume.lua) | **Super+Ctrl+↑ / ↓** adjusts volume while held | Either arrow shortcut is occupied. |
-| [jotdown.lua](hypr/jotdown.lua) | **Super+Ctrl+J** toggles the JotDown panel. Deprecated. | You use Logbook or no notes, the plugin is absent or disabled, or the key is occupied. |
 
 An occupied shortcut may already be yours. Even a matching description is a reason to leave it alone. Check **Super+K** before deciding. Review unusual per-device layouts and hardware remaps separately.
 
-If you prefer to manage shortcuts yourself, leave them out of Flight Kit setup. For a free shortcut you want, copy the corresponding `o.bind` lines into `~/.config/hypr/bindings.lua` once. Keep the surrounding file intact. Save, check `hyprctl configerrors`, then press the keys. Repeating the check should now report those keys as taken. To undo, remove only the lines you added. Before disabling JotDown, remove its binding and let pending note saves finish.
+If you prefer to manage shortcuts yourself, leave them out of Flight Kit setup. For a free shortcut you want, copy the corresponding `o.bind` lines into `~/.config/hypr/bindings.lua` once. Keep the surrounding file intact. Save, check `hyprctl configerrors`, then press the keys. Repeating the check should now report those keys as taken. To undo, remove only the lines you added.
 
 Agents can use `./config/hypr/check.sh --json`. Exit 0 means the choices are available or skipped. Exit 1 means at least one conflict. Exit 2 means the inspection could not finish. Resolve the problem reported on stderr before editing. An available key still requires a decision to add it.
 

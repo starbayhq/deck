@@ -6,7 +6,7 @@
 
 The [appearance](appearance.md), [workstation](workstation.md), [installer](installation.md) and [personalization](personalization.md) trials cover Omarchy 4.6.1 guests with cached packages. They include both setup orders, reboot, a second run with no changes and independent removal. The mixed guest used stand-in files.
 
-A separate rebuild used a local Deck export and a personal kit in a clean 4.6.1 guest. The package report identified 17 missing requests out of 18 while Zed was waiting for a Vulkan driver. After selecting a suitable guest driver, both Dawn and the kit with JotDown installed from live sources. Following an offline reboot, both approved reruns made no changes and Ghostty picked up a live size edit. This tests the personal setup path. Account access, physical hardware and the public newcomer walkthrough remain open.
+A separate rebuild used a local Deck export and a personal kit in a clean 4.6.1 guest. The package report identified 17 missing requests out of 18 while Zed was waiting for a Vulkan driver. After selecting a suitable guest driver, both Dawn and the kit installed from live sources. Following an offline reboot, both approved reruns made no changes and Ghostty picked up a live size edit. This tests the personal setup path. Account access, physical hardware and the public newcomer walkthrough remain open.
 
 ## 1. Prepare the candidate
 
@@ -39,7 +39,7 @@ Start from a fresh Omarchy login with public sources only. Use a sample project 
 2. Recognize the wallpaper, borders and typography. Check readability on a notebook-sized display.
 3. Launch a terminal and editor with familiar shortcuts. Make a change and read a diff.
 4. Move between workspaces, discover shortcuts and adjust volume without dedicated media keys.
-5. [Add Logbook's Quick Log](../config/README.md#keep-notes-on-one-key). Write a line, hide the window and show it from another workspace. While the deprecated `--with-jotdown` option ships, capture and reopen a note there too.
+5. [Add Logbook's Quick Log](../config/README.md#keep-notes-on-one-key). Write a line, hide the window and show it from another workspace.
 6. Open a local video in mpv and verify that unrelated file associations are intact.
 7. Change the theme in Omarchy, verify that the apps follow it, then switch back.
 8. Recheck, rerun and edit a setting in the copy. Undo Deck. Verify that Flight Kit still works. Disconnect Flight Kit and confirm the edited files and notes survive.
@@ -54,14 +54,14 @@ On an x86-64 KVM host, use QEMU with user networking, OVMF and a read-only copy 
 
 The [runner](../tests/vm.sh) checks the pinned image digest and creates a disposable disk. It transfers the public export on a read-only drive, with no host directory or forwarded port. Set `OVMF_DIR` or `QEMU_DATA_DIR` if firmware or QEMU data lives outside the Arch defaults. Run as an ordinary user. The runner discards the temporary disks and logs on exit.
 
-The [guest script](../tests/vm-guest.bash) updates Omarchy, boots again, installs Dawn and a copy of the starter with JotDown, then boots without a network adapter. The first two boots need package mirrors and HTTPS downloads. In the guest, the update process has temporary sudo access in a private mount namespace. The installer gets a separate grant restricted to the package command. Software graphics and monitor settings apply only to this VM.
+The [guest script](../tests/vm-guest.bash) updates Omarchy, boots again, installs Dawn and a copy of the starter with a notes plugin, then boots without a network adapter. The first two boots need package mirrors and HTTPS downloads. In the guest, the update process has temporary sudo access in a private mount namespace. The installer gets a separate grant restricted to the package command. Software graphics and monitor settings apply only to this VM.
 
 Check the log for the saved note, font edit, restored colors, mapped windows, video playback, offline reruns and independent undo. The virtual sound device is silent. Use the [walkthrough](#the-release-walkthrough) to check actual keystrokes, note editing, visual quality and hardware separately.
 
 | Trial | Passing result |
 | --- | --- |
 | Fresh Omarchy, Dawn alone | The first wallpaper and six-image rotation work. Apps, launchers and shortcuts stay unchanged. `./check.sh` passes without a personal checkout. |
-| Public starter | Copy the kit and install missing packages from the configured mirrors. Sign back in. Complete all eight walkthrough steps. Try the deprecated JotDown option in a separate run. In the reference session, run `./tests/workstation.sh` and press the keys. |
+| Public starter | Copy the kit and install missing packages from the configured mirrors. Sign back in. Complete all eight walkthrough steps. In the reference session, run `./tests/workstation.sh` and press the keys. |
 | Agent and customized home | Ask an agent to [prepare a copy](../README.md#ask-your-agent) while retaining the launchers and keys. Check its diff and JSON preview. An edit after review invalidates approval. An occupied shortcut or broken link stops setup before writes. After resolving it, apply a newly authorized plan. Personal overrides remain visible. |
 | Omarchy update | On the customized guest, save a note and change a linked setting. Record the starting versions, use Omarchy’s own update workflow, reboot and record the resulting versions. Verify Dawn and the kit separately. A repeat setup makes no changes and requests no credentials. |
 | Recovery | Rehearse interruption and resume, then remove Deck first. Repeat from a snapshot with the kit removed first. The other installation still works. Edited files, links, notes and unrelated defaults survive. The report identifies packages left installed. |
@@ -75,7 +75,7 @@ Check the log for the saved note, font edit, restored colors, mapped windows, vi
 | Dawn | The pinned HTTPS download passed verification. The first image was Flight 14 Dawn. Six advances returned to it. Installed packages, launchers, bindings, shell settings and MIME defaults matched the baseline. |
 | Starter | The guest needed a Vulkan driver. We installed `vulkan-swrast` separately. The agent stopped for sudo. A temporary guest grant limited to the reviewed package command allowed ten packages to download from the configured mirrors. We removed the grant after the transaction. Ghostty 1.4.0-2, Zed 1.30.2-1 and Omazed 2.3.0-1 joined the existing mpv 1:0.42.0-3. |
 | Approval | Editing Ghostty during the download returned `stale` with packages installed and settings untouched. A fresh preview allowed setup to finish. A changed Zed palette blocked Dawn removal. Catppuccin Latte generated light editor colors and the kit verified after the round trip. |
-| Session | The workstation check passed with notes off and on in separate runs. After reboot we launched Ghostty and Zed with the keys, checked a Git diff, found the shortcuts, lowered and raised volume and reopened a JotDown note on another workspace. Ghostty read 12, 14 and 12 pt without reinstalling. See [virtual GPU limits](v0.1.md#running-in-a-virtual-machine) for the Zed warning and mpv playback workaround. |
+| Session | The workstation check passed with notes off and on in separate runs. After reboot we launched Ghostty and Zed with the keys, checked a Git diff, found the shortcuts, lowered and raised volume and reopened a note on another workspace. Ghostty read 12, 14 and 12 pt without reinstalling. See [virtual GPU limits](v0.1.md#running-in-a-virtual-machine) for the Zed warning and mpv playback workaround. |
 | Agent | An agent prepared a separate copy from the README request. A later edit invalidated the preview. A broken mpv link blocked setup before writes. After resolving it, an authorized plan installed `tree` 2.3.2-1 and linked the right-hand Zed panel. Foot, Plain and the original bindings remained. A linked 17 pt personal override took precedence over 14 pt in the copy and survived removal. |
 | Update | `omarchy update -y` upgraded 17 packages within 4.6.1, including Omazed 2.3.1-1 and backgrounds 2026.12.21-1. We booted the new kernel from the guest's updated boot image, moving from 7.3.6-17 to 7.3.10-4. Both checks passed, both repeats made zero changes without credentials and the note and edited kit matched their checksums. |
 | Recovery | We removed each scope first from the same post-update snapshot. The remaining scope verified. Both orders restored Tokyo Night, launchers, bindings, shell settings and MIME defaults, retained the note and kit and reported packages left installed. Separately, terminating setup just after the Ghostty link left 13 pending actions. A new review resumed all 13. |
@@ -92,7 +92,7 @@ Two more guests used the same image and a guided terminal install. A separate ag
 
 23 December 2026 · the same image, booted without updating it, with an empty package cache and a guided terminal install. We cloned the public repository and followed the README.
 
-- Declining the first preview changed nothing. Dawn installed without adding packages. The kit preview stopped for a Vulkan driver, then installed after `vulkan-swrast`. Both checks passed after a reboot and the shortcuts opened Ghostty and Zed. JotDown and video were left to the VM rehearsal.
+- Declining the first preview changed nothing. Dawn installed without adding packages. The kit preview stopped for a Vulkan driver, then installed after `vulkan-swrast`. Both checks passed after a reboot and the shortcuts opened Ghostty and Zed. Notes and video were left to the VM rehearsal.
 - Saving a new font size changed nothing, even in a new window. Ghostty runs as one process and needs a reload. The instructions now say to press Ctrl+Shift+Comma.
 - Opening Zed twice made it save a setting of its own. Undo then treated the file as edited and left Deck's theme behind. Undo now removes only Deck's theme and font from that file.
 
@@ -102,10 +102,10 @@ We repeated the trial from a clone of the corrected version before publishing it
 
 23 December 2026 · the same image and terminal install, from a clone of the next version. We wanted to know what happens once someone starts using the setup.
 
-- The launchers, volume keys and JotDown worked right after setup, without signing out.
+- The launchers and volume keys worked right after setup, without signing out.
 - We added the shortcut from [the guide](../config/README.md#add-one-shortcut-of-your-own), a line in `mpv.conf` and another theme, then ran `omazed setup` as its package suggests. Earlier versions refused to install anything more after edits like these. Both checks now pass and adding `tree` previewed as one change.
 - Both removals finished with nothing preserved for review. They kept the theme, the shortcut and the mpv line. The files we compared otherwise matched the untouched machine, apart from the font hook that `omazed setup` adds and default cities that Omarchy's clock widget saved in `shell.json`.
-- In a second guest we removed JotDown with `omarchy plugin remove`, changed what a volume key does and loaded `deck.conf` through another mpv file. The kit still passed its check. Undo kept `deck.conf` while mpv needed it. After we followed the advice in the preview, it finished.
+- In a second guest we removed a notes plugin with `omarchy plugin remove`, changed what a volume key does and loaded `deck.conf` through another mpv file. The kit still passed its check. Undo kept `deck.conf` while mpv needed it. After we followed the advice in the preview, it finished.
 - The scripted VM rehearsal now makes the same edits before its reboot and offline checks.
 - Someone who already used Omazed could not connect a kit, because setup refused a palette it had no record of. Setup now leaves a palette alone if Omazed would write it again or a theme hook updates it. The scripted rehearsal connects and removes a kit beside an existing Omazed setup, then checks that its hook and palette are unchanged.
 
