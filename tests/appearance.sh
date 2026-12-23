@@ -1,0 +1,61 @@
+#!/usr/bin/env bash
+# Offline by default. Pass --online or the reviewed tarball for the native preview.
+set -euo pipefail
+repo=$(cd -- "$(dirname -- "$0")/.." && pwd)
+prepare="$repo/themes/prepare-dawn.sh"
+tmp=$(mktemp -d)
+trap 'rm -rf -- "$tmp"' EXIT
+export HOME="$tmp" XDG_CONFIG_HOME="$tmp/config" XDG_CACHE_HOME="$tmp/cache"
+export XDG_STATE_HOME="$tmp/state" XDG_DATA_HOME="$tmp/data"
+unset DISPLAY WAYLAND_DISPLAY DBUS_SESSION_BUS_ADDRESS HYPRLAND_INSTANCE_SIGNATURE
+
+expect_refusal() {
+    local message=$1
+    shift
+    if "$prepare" "$@" >"$tmp/out" 2>"$tmp/error" || [[ -s $tmp/out ]] ||
+        ! grep -Fq "$message" "$tmp/error"; then
+        cat "$tmp/error" >&2
+        echo "Expected a refusal containing '$message'." >&2
+        exit 1
+    fi
+}
+
+parent="$tmp/theme trial"
+dawn="$parent/starship-dawn"
+mkdir -p "$dawn/.git" "$dawn/backgrounds"
+echo personal >"$dawn/backgrounds/1-flight14-dawn.webp"
+expect_refusal untouched "$parent" "$tmp/missing"
+[[ -d $dawn/.git && $(<"$dawn/backgrounds/1-flight14-dawn.webp") == personal ]]
+mv "$dawn" "$tmp/existing"
+ln -s "$tmp/existing" "$dawn"
+expect_refusal untouched "$parent" "$tmp/missing"
+[[ $(readlink "$dawn") == "$tmp/existing" ]]
+mv "$tmp/existing" "$tmp/moved"
+expect_refusal untouched "$parent" "$tmp/missing"
+[[ -L $dawn && ! -e $dawn ]]
+unlink "$dawn"
+ln -s "$parent" "$tmp/link"
+expect_refusal 'not a link' "$tmp/link/" "$tmp/missing"
+echo damaged >"$tmp/archive"
+expect_refusal 'does not match' "$parent" "$tmp/archive"
+[[ -z $(ls -A "$parent") ]]
+echo "Existing themes, personal wallpaper, links and archive checks passed."
+
+if (( $# == 0 )); then
+    echo "SKIP native Dawn preview (pass --online or DAWN.tar.gz)"
+    exit 0
+fi
+if [[ $1 == --online ]]; then shift; fi
+[[ $("$prepare" "$parent" "$@") == "$dawn" ]]
+stock=/usr/share/omarchy/themes
+sources=(starship/backgrounds/{2-flight14-dawn,1-starbase,3-engine-cluster,4-morning-pad}.webp
+         everforest/backgrounds/1-tree-tops.webp kanagawa/backgrounds/1-kanagawa.jpg)
+files=("$dawn"/backgrounds/*)
+[[ ${#files[@]} == 6 && ${files[0]##*/} == 1-flight14-dawn.webp ]]
+for i in "${!sources[@]}"; do
+    cmp "$stock/${sources[i]}" "${files[i]}"
+done
+OMARCHY_PATH=/usr/share/omarchy omarchy agent look theme "$dawn" --out "$tmp/preview.png" | tee "$tmp/report"
+grep -Fxq 'problems: none' "$tmp/report"
+[[ -s $tmp/preview.png ]]
+echo "Dawn wallpaper order and native preview passed."

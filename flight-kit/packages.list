@@ -1,0 +1,6 @@
+# One repository package per line. Add your own or drop what you don't use.
+# Keep zed and omazed together for Omarchy theme support.
+ghostty
+zed
+omazed
+mpv

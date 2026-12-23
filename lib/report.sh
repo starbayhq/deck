@@ -1,0 +1,127 @@
+# Show one inspection to a person or an agent. Nothing here changes a file.
+json_report() {
+    # Package names were validated without whitespace. Preserve list order,
+    # even when a prerequisite blocks dependency resolution.
+    jq -s --arg size "$1" --arg id "$id" --arg op "$operation" --arg choices "$choices" --arg flight_kit "$flight_kit" \
+        --arg requested "${requested[*]}" --arg missing "${missing[*]}" --arg list "$package_list" \
+        --argjson applied "$applied" --argjson blocked "$blocked" --slurpfile previous "$work/previous" \
+        '{plan_id:$id, operation:$op, selection:$choices, applied:$applied,
+          ready:($blocked == 0), actions:., changes:$previous} +
+          (if $size != "" then {ghostty_font_size:($size|tonumber)} else {} end) +
+          (if $flight_kit != "" then {flight_kit:$flight_kit} else {} end) +
+          (if $list != "" then {package_list:$list} else {} end) +
+          (if ($flight_kit != "" or $list != "") and $op != "uninstall" then
+             {packages:{requested:($requested|split(" ")),missing:($missing|split(" "))}}
+           else {} end)' "$work/actions"
+}
+
+# Read just the size in Ghostty's settings. A personal include can win even
+# when the kit link is correct. A running Ghostty has to reload before even a
+# new window uses the result. Never print the whole config.
+ghostty_size() {
+    ghostty +show-config --changes-only=false |
+        awk '$1 == "font-size" && $2 == "=" && $3 ~ /^[0-9]+([.][0-9]+)?$/ {print $3; found++}
+             END {if (found != 1) exit 1}'
+}
+
+first_edit() {
+    local file="$flight_kit/ghostty/deck.conf"
+    [[ $1 == 12 && ! -e $HOME/.config/ghostty/config.user && ! -L $HOME/.config/ghostty/config.user &&
+       $file -ef $HOME/${targets[ghostty]} ]] || return 0
+    jq -se 'any(.[]; .key=="ghostty")' "$work/previous" >/dev/null || return 0
+    cmp -s "$file" flight-kit/ghostty/deck.conf || return 0
+    printf '\n  %sMake it yours%s\n' "$accent" "$reset"
+    printf '  omarchy launch editor %q\n' "$file"
+    echo '  Change font-size = 12 to font-size = 14 and save.'
+    echo '  Press Ctrl+Shift+Comma in Ghostty to reload. Set it back to 12 to undo.'
+}
+
+show() {
+    local size='' accent='' reset=''
+    if [[ -n $flight_kit && $operation != uninstall ]] && (( ! dry && ! blocked && ! ${#changes[@]} )) &&
+        jq -se 'any(.[]; .key=="ghostty")' "$work/actions" >/dev/null && command -v ghostty >/dev/null; then
+        size=$(ghostty_size) || size=''
+    fi
+    if (( json )); then
+        json_report "$size"
+        reported=1
+        return
+    fi
+    if [[ -t 1 && -z ${NO_COLOR:-} ]]; then
+        accent=$'\033[1;38;2;255;171;115m'
+        reset=$'\033[0m'
+    fi
+    printf '\n%sStarbay Deck%s   /   Omarchy\n\n' "$accent" "$reset"
+    if [[ -n $package_list ]]; then
+        printf '  Packages only  %s\n  No app settings or theme changes. Packages stay installed.\n\n' "$package_list"
+    elif [[ -n $flight_kit ]]; then
+        printf '  Flight Kit  %s\n\n' "$flight_kit"
+        if [[ $operation == install && $applied == false ]] && (( ${#changes[@]} || blocked )); then
+            echo "  Edits to linked settings take effect when the app reads them."
+            echo "  Keep your launchers with --keep-terminal or --keep-editor."
+            echo "  Use --skip-volume to leave out volume keys or --with-jotdown to add notes."
+        fi
+    elif [[ $choices == dawn && $operation == install && $applied == false ]]; then
+        echo "  Starship Dawn  /  Your apps, launchers and shortcuts stay yours."
+    fi
+    if [[ $operation == install && $applied == true && $blocked == 0 && ${#changes[@]} == 0 ]]; then
+        printf '  Changes applied and verified  %s\n' "$(wc -l <"$work/previous")"
+        jq -r 'select(.status == "preserved") | "  Kept  \(.target)\n    \(.effect)"' "$work/actions"
+    elif [[ $operation == uninstall && $applied == true && $blocked == 0 && ${#changes[@]} == 0 ]]; then
+        printf '  Undone and verified  %s\n' "$(wc -l <"$work/previous")"
+        jq -r '"  \(if .status == "preserved" then "Kept  " else "" end)\(.target)\n    \(.effect)"' "$work/actions"
+    else
+        # Keep blocking instructions visible after long package lists and diffs.
+        jq -rs --arg home "$HOME/" 'sort_by(.status | IN("conflict","waiting","failed")) | .[] |
+        "  \(.status)  \(.target | if startswith($home) then "~/" + ltrimstr($home) else . end)\n    \(.effect)" +
+        (if .source and .status == "present" then "\n    Linked to \(.source)" else "" end) +
+        (if .diff then "\n" + .diff else "" end)' "$work/actions"
+    fi
+    if (( blocked )); then
+        echo "Resolve the items above, then preview again."
+    elif (( ${#changes[@]} )); then
+        # Keep package privileges and launcher changes next to the prompt
+        # even if the full plan has scrolled off the screen.
+        if [[ $operation == install && -n $flight_kit ]]; then
+            printf '\n  %sFlight Kit%s   /   Pending changes  %s\n' "$accent" "$reset" "${#changes[@]}"
+            if (( ${#missing[@]} )); then printf '  Install with sudo    %s and dependencies\n' "${missing[*]}"; fi
+            if [[ -v observed[terminal] ]]; then echo '  Default terminal     Ghostty'; fi
+            if [[ -v observed[editor] ]]; then echo '  Default editor       Zed'; fi
+            if [[ -v observed[plugin] ]]; then echo '  Enable JotDown       Unsandboxed overlay and service'; fi
+        fi
+        if (( dry )); then printf '\nReview ID  %s\n' "$id"; fi
+    elif [[ $operation == uninstall ]]; then
+        if jq -se 'any(.[]; .status=="preserved")' "$work/actions" >/dev/null; then
+            echo "Deck kept the files above and their backups for you to review."
+        else
+            echo "Nothing left to undo."
+        fi
+    else
+        if [[ $choices == dawn && $applied == true ]]; then
+            printf '\nStarship Dawn is active.\n'
+            if (( ! yes )); then echo '  Try Super+2 for a clear view if workspace 2 is empty.'; fi
+        elif [[ -n $flight_kit ]]; then
+            printf '\nYour Flight Kit is ready.\n'
+        elif [[ $choices != dawn ]]; then
+            printf '\nYour selection is ready.\n'
+        fi
+        if selected ghostty && (( terminal )) && opens_ghostty; then echo "  Super+Enter      Open Ghostty"; fi
+        if selected zed && (( editor )) && opens_zed; then echo "  Super+Shift+N    Open Zed"; fi
+        if jq -se 'any(.[]; .key=="keys" and .status=="present")' "$work/actions" >/dev/null; then
+            if selected volume; then echo "  Super+Ctrl+↑/↓   Adjust volume"; fi
+            if selected jotdown && jq -se 'map({key,value:.status}) | from_entries | (.plugin // .jotdown) == "present"' \
+                "$work/actions" >/dev/null; then echo "  Super+Ctrl+J     Capture a note"; fi
+            echo "  Super+K          Find shortcuts"
+        fi
+        if selected dawn; then echo "  Super+Ctrl+Space Pick a wallpaper"; fi
+        if [[ -n $size ]]; then printf '  Ghostty          %s pt in your settings\n' "$size"; fi
+        if [[ $applied == true && $yes == 0 && $choices == dawn && ! -e $HOME/flight-kit && ! -L $HOME/flight-kit &&
+              ! -e $HOME/.local/state/starbay-flight-kit/flight-kit && ! -e $HOME/.local/state/starbase-flight-kit/flight-kit ]]; then
+            printf '\n  Want Ghostty, Zed and mpv too? Copy the starter, then preview it from Deck.\n'
+            echo '  mkdir "$HOME/flight-kit" && cp -R flight-kit/. "$HOME/flight-kit/"'
+            echo '  ./install.sh --flight-kit "$HOME/flight-kit" --dry-run'
+        elif [[ $applied == true && $yes == 0 && -n $flight_kit ]]; then
+            first_edit "$size"
+        fi
+    fi
+}

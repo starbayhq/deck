@@ -1,0 +1,206 @@
+# The host supplies this script to the disposable image only.
+set -Eeuo pipefail
+[[ $PWD == /run/deck-trial && $EUID == 0 && -b /dev/vdb && $(systemd-detect-virt) == kvm &&
+   $(readlink /proc/self/ns/mnt) != "$(readlink /proc/1/ns/mnt)" ]] || exit 2
+phase=$1
+[[ $phase == update || $phase == setup || $phase == offline ]]
+trap 'echo "Deck trial failed on guest line $LINENO"' ERR
+trap 'systemctl --no-block poweroff' EXIT
+echo
+echo "Deck trial $phase on $(uname -r)"
+[[ $(id -u omarchy) == 1000 ]]
+if [[ $phase != offline ]]; then
+    # Only DHCP, the QEMU resolver and public HTTPS from the test guest.
+    nft -f - <<'RULES'
+table inet decktrial {
+    chain output {
+        type filter hook output priority 0; policy drop;
+        oifname "lo" accept
+        udp dport 67 accept
+        ip daddr 10.0.2.3 meta l4proto { udp, tcp } th dport 53 accept
+        ip daddr { 10.0.0.0/8, 127.0.0.0/8, 169.254.0.0/16, 172.16.0.0/12, 192.168.0.0/16 } drop
+        meta nfproto ipv4 tcp dport 443 accept
+    }
+}
+RULES
+fi
+
+# Borrow only the test user's desktop variables, never source a profile.
+user=(runuser -u omarchy -- env HOME=/home/omarchy XDG_RUNTIME_DIR=/run/user/1000
+    DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/1000/bus TERM=xterm-256color)
+for attempt in {1..90}; do
+    if "${user[@]}" systemctl --user is-active --quiet graphical-session.target 2>/dev/null; then break; fi
+    sleep 1
+done
+mapfile -t session < <("${user[@]}" systemctl --user show-environment |
+    grep -E '^(HYPRLAND_INSTANCE_SIGNATURE|WAYLAND_DISPLAY|DISPLAY|XDG_CURRENT_DESKTOP|OMARCHY_PATH|XDG_DATA_DIRS|XDG_SESSION_TYPE)=')
+user+=("${session[@]}")
+for attempt in {1..60}; do
+    if "${user[@]}" timeout 3 omarchy-shell idle status >/dev/null 2>&1; then break; fi
+    sleep .5
+done
+timeout 5 "${user[@]}" omarchy-shell idle status >/dev/null
+"${user[@]}" hyprctl -j monitors | jq -e 'length>0' >/dev/null
+echo 'Deck trial graphical session ready'
+# Mount only inside this service's private namespace. The desktop itself
+# never gets these grants and no rule survives the end of the process.
+grant() {
+    cp -p /etc/sudoers /run/deck-trial/sudoers
+    printf 'omarchy ALL=(root) NOPASSWD: %s\n' "$1" >>/run/deck-trial/sudoers
+    visudo -cf /run/deck-trial/sudoers
+    mount --bind /run/deck-trial/sudoers /etc/sudoers
+}
+if [[ $phase == update ]]; then
+    grant ALL
+    (cd /home/omarchy; "${user[@]}" omarchy update -y </dev/null)
+    umount /etc/sudoers
+    echo 'Deck trial passed update'
+    exit
+fi
+
+owner() { "${user[@]}" "$@"; }
+home=/home/omarchy
+deck=$home/starbay-deck
+kit=$home/flight-kit
+shortcut='o.bind("SUPER + CTRL + Y", "Next wallpaper", "omarchy theme bg next")'
+install_step() {
+    local preview id
+    preview=$(owner ./install.sh "$@" --dry-run --json)
+    id=$(jq -er 'select(.ready and all(.actions[]; .status=="present" or .status=="pending"))
+        | .plan_id' <<<"$preview")
+    owner ./install.sh "$@" --yes --expect-plan "$id" --json |
+        jq -e --arg mode "$phase" '.ready and
+            (if $mode=="offline" then .applied==false and .changes==[] else .applied end)' >/dev/null
+    owner ./check.sh "$@" --json | jq -e '.ready and all(.actions[]; .status=="present")' >/dev/null
+}
+
+if [[ $phase == setup ]]; then
+    owner tar -xzf - -C "$home" <public.tar.gz
+    cd "$deck"
+    owner mkdir "$kit"
+    owner cp -R flight-kit/. "$kit/"
+    owner omarchy hyprland monitor resolution 1440x900
+    pacman -Q >/run/deck-trial/before
+    install_step
+    pacman -Q | cmp - /run/deck-trial/before
+    [[ $(owner omarchy theme current) == 'Starship Dawn' ]]
+    echo 'Deck trial Dawn installed without package changes'
+    args=(--flight-kit "$kit" --with-jotdown)
+    if ! pacman -T vulkan-driver >/dev/null; then
+        rc=0
+        plan=$(owner ./install.sh "${args[@]}" --dry-run --json) || rc=$?
+        [[ $rc == 3 ]]
+        jq -e 'any(.actions[]; .reason=="missing-provider" and .requires=="vulkan-driver")' <<<"$plan" >/dev/null
+        pacman -S --needed --noconfirm vulkan-swrast
+    fi
+    plan=$(owner ./install.sh "${args[@]}" --dry-run --json)
+    packages=$(jq -er 'select(.ready and .packages.requested==["ghostty","zed","omazed","mpv"])
+       | .packages.missing | select(all(.[]; IN("ghostty","zed","omazed","mpv"))) | join(" ")' <<<"$plan")
+    if [[ -n $packages ]]; then grant "/usr/bin/pacman -S --noconfirm --needed -- $packages"; fi
+    install_step "${args[@]}"
+    if [[ -n $packages ]]; then umount /etc/sudoers; fi
+    owner ./tests/workstation.sh
+    owner omarchy-shell shell summon arpitjalan.jotdown '{"text":"A sample note"}'
+    for attempt in {1..40}; do
+        if grep -qrFx 'A sample note' "$home/Documents/JotDown" 2>/dev/null; then break; fi
+        sleep .5
+    done
+    grep -qrFx 'A sample note' "$home/Documents/JotDown"
+    echo 'Deck trial JotDown saved a sample note'
+    owner sed -i 's/^font-size = 12$/font-size = 14/' "$kit/ghostty/deck.conf"
+    # What someone does next. Follow the guide, tweak a file, obey Omazed's package message.
+    owner tee -a "$home/.config/hypr/bindings.lua" <<<"$shortcut" >/dev/null
+    owner tee -a "$home/.config/mpv/mpv.conf" <<<'volume=60' >/dev/null
+    owner omazed setup >/dev/null
+    [[ $(stat -c %a "$home/.config/omarchy/hooks/theme-set.d/omazed") != 700 ]]
+    owner ./check.sh "${args[@]}" --json | jq -e '.ready and all(.actions[]; .status=="present")' >/dev/null
+    echo 'Deck trial later edits left the kit ready'
+    echo 'Deck trial passed setup'
+    exit
+fi
+
+[[ -z $(ip route show default) ]]
+cd "$deck"
+args=(--flight-kit "$kit" --with-jotdown)
+[[ $(owner omarchy hyprland monitor resolution) == 1440x900 ]]
+owner ./tests/workstation.sh | jq -e '.jotdown_enabled and all(.checks[]; .)' >/dev/null
+owner ./check.sh "${args[@]}" --json | jq -e '(.ghostty_font_size|tonumber)==14' >/dev/null
+grep -qrFx 'A sample note' "$home/Documents/JotDown"
+echo 'Deck trial desktop, saved note and personal font edit survived reboot'
+
+# Check generated palettes after the real hooks finish in both directions.
+colors=("$home/.local/state/omarchy/current/theme/ghostty.conf" "$home/.config/zed/themes/omazed.json")
+sha256sum "${colors[@]}" > /run/deck-trial/colors
+for theme in tokyo-night starship-dawn; do
+    owner env OMARCHY_THEME_WAIT=1 OMARCHY_THEME_SYNC_FROM=deck-trial omarchy theme set "$theme"
+    [[ $(<"$home/.local/state/omarchy/current/theme.name") == "$theme" ]]
+    if [[ $theme == tokyo-night ]]; then
+        ! sha256sum -c --quiet /run/deck-trial/colors >/dev/null 2>&1 || exit 1
+    fi
+done
+sha256sum -c --quiet /run/deck-trial/colors
+install_step
+install_step "${args[@]}"
+echo 'Deck trial restored palettes and repeated both plans offline without changes'
+
+# Verify mapped windows on the actual compositor, not just running processes.
+window() {
+    for attempt in {1..120}; do
+        if owner hyprctl -j clients | jq -e --arg class "$1" \
+            'any(.[]; .mapped and (.class|test($class;"i")))' >/dev/null; then return; fi
+        sleep .3
+    done
+    owner hyprctl -j clients | jq -c '[.[].class]'
+    owner journalctl --user -u deck-trial-zed --no-pager -n 8
+    return 1
+}
+owner systemd-run --user --collect --quiet ghostty --gtk-single-instance=false
+window 'ghostty'
+# zeditor starts the GUI as a child and exits before the window is mapped.
+owner systemd-run --user --unit=deck-trial-zed --collect --quiet --property=ExitType=cgroup \
+    --setenv=ZED_ALLOW_EMULATED_GPU=1 zeditor "$kit/ghostty/deck.conf"
+window 'zed'
+# Opening Zed again makes it save a setting beside Deck's. Undo has to cope.
+owner systemd-run --user --collect --quiet --property=ExitType=cgroup \
+    --setenv=ZED_ALLOW_EMULATED_GPU=1 zeditor
+for attempt in {1..40}; do
+    if grep -q cli_default_open_behavior "$home/.config/zed/settings.json"; then
+        echo 'Deck trial Zed added its own setting'
+        break
+    fi
+    sleep .5
+done
+echo 'Deck trial Ghostty and Zed windows opened'
+owner ffmpeg -nostdin -loglevel error -f lavfi -i testsrc2=s=480x270:r=24 \
+    -f lavfi -i sine=frequency=440 -t 5 -c:v mpeg4 -c:a aac "$home/clip.mp4"
+owner mpv --keep-open=no --vo=gpu --gpu-api=opengl --gpu-sw=yes --ao=pipewire \
+    --term-status-msg='Frame ${estimated-frame-number}' "$home/clip.mp4" >/run/deck-trial/player 2>&1 &
+player=$!
+window '^mpv$'
+wait "$player"
+grep -Fq 'AO: [pipewire]' /run/deck-trial/player
+grep -Fq 'VO: [gpu]' /run/deck-trial/player
+grep -Eq 'Frame [1-9][0-9]+' /run/deck-trial/player
+echo 'Deck trial video frames and PipeWire playback verified'
+
+undo_step() {
+    local id
+    id=$(owner ./uninstall.sh "$@" --dry-run --json |
+        jq -er 'select(.ready and any(.actions[]; .status=="pending") and
+            all(.actions[]; .status!="preserved")) | .plan_id')
+    owner ./uninstall.sh "$@" --yes --expect-plan "$id" --json |
+        jq -e '.ready and .applied and all(.actions[]; .status=="present")' >/dev/null
+}
+undo_step
+owner ./check.sh "${args[@]}" --json | jq -e '.ready and (.ghostty_font_size|tonumber)==14' >/dev/null
+undo_step --flight-kit "$kit"
+[[ ! -L $home/.config/ghostty/deck.conf && ! -e $home/.config/zed/themes/omazed.json ]]
+if [[ -e $home/.config/zed/settings.json ]]; then
+    jq -e 'has("theme") or has("buffer_font_family") | not' "$home/.config/zed/settings.json" >/dev/null
+fi
+grep -qx 'font-size = 14' "$kit/ghostty/deck.conf"
+{ cat /usr/share/omarchy/config/hypr/bindings.lua; echo "$shortcut"; } | cmp - "$home/.config/hypr/bindings.lua"
+[[ $(<"$home/.config/mpv/mpv.conf") == volume=60 && ! -L $home/.config/mpv/deck.conf ]]
+grep -qrFx 'A sample note' "$home/Documents/JotDown"
+echo 'Deck trial removed both scopes and kept the edited copy, later edits and note'
+echo 'Deck trial passed offline'

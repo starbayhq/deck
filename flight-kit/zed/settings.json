@@ -1,0 +1,6 @@
+{
+  "diff_view_style": "unified",
+  "project_panel": { "dock": "left" },
+  "collaboration_panel": { "button": false },
+  "debugger": { "button": false }
+}

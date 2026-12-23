@@ -1,0 +1,149 @@
+# Install Deck and make it yours
+
+Start with Omarchy in a virtual machine you can throw away. Run the commands from the Deck checkout as the signed-in workstation owner, with the standard user directories. Use a Hyprland session for theme and shortcut changes.
+
+## Start with a preview
+
+```sh
+./install.sh --dry-run
+./install.sh
+./check.sh
+```
+
+On a fresh workstation these commands cover Starship Dawn only. Setup keeps other themes, apps, launchers and services. Put any intentional removals in a separate step in your own Flight Kit. See the [handbook](handbook.md) for the distinction between skipping, undoing and removing. Review the pending changes before confirming in a terminal. Answer `y` or `yes` to apply. Anything else changes nothing. Conflicts stop setup before any writes.
+
+Deck verifies the [pinned theme](https://github.com/arpitjalan/omarchy-starship-dawn/tree/25f8a859b8cade302baa353131e532f593d4b13d) before running its wallpaper helper. It copies six local images and asks Omarchy to switch themes. This changes the wallpaper, retints running apps, reloads terminals and runs existing theme hooks. Check your hooks first. If you edit or rename one after the preview, even through a link, Deck asks for a new review. If it can't read one, it won't switch themes. Omarchy can use elevated privileges for browser and splash colors. Deck suppresses Herdr theme propagation for this switch.
+
+## Optional Flight Kit
+
+Your kit can use any current Omarchy theme. To start one, choose a **new** directory. If it already exists, leave it alone and inspect it before doing anything else.
+
+```sh
+mkdir "$HOME/flight-kit" && cp -R flight-kit/. "$HOME/flight-kit/"
+```
+
+Review your copy. Keep the folder in place while apps use it. [The starter guide](../flight-kit/README.md) explains each file. Setup reads the lists as data and links native preferences to your copy. New installs reject the starter inside Deck so future changes to that template cannot silently alter your preferences. Only use settings you trust. Apps can execute commands through their own configuration.
+
+```sh
+./install.sh --flight-kit "$HOME/flight-kit" --dry-run
+./install.sh --flight-kit "$HOME/flight-kit"
+./check.sh --flight-kit "$HOME/flight-kit"
+```
+
+| To customize your first setup | What to change in your copy |
+| --- | --- |
+| Leave out Zed | Remove `zed` and `omazed` from `packages.list`. |
+| Keep both launchers | Uncomment `--keep-terminal` and `--keep-editor` in `options.list`. |
+| Leave all shortcuts alone | Uncomment `--skip-volume` and leave notes off. |
+| Add another repository package | Add its name on a line in `packages.list`, then preview again. |
+
+The same three opt-outs work on the command line. For notes, explicitly add `--with-jotdown` to the preview and apply commands. Choose the shortcut set together on first setup. To change it later, undo the kit and set it up again. Setup only adds to Omarchy's original files, so restore any you edited first. For shortcuts, `omarchy refresh config hypr/bindings.lua` does that and keeps a backup. Omarchy ships no `mpv.conf`, so move yours aside and copy your lines back afterwards. You can also [add a single shortcut yourself](../config/README.md#check-the-deck-shortcuts). Removing a package line does not reverse earlier changes.
+
+A run that applies changes saves its command-line choices for later checks and repeat runs. A no-change run saves nothing. Use `options.list` for choices that should persist in the copy. Each preview reads the current lists.
+
+If a requested package or dependency conflicts with an installed build, Deck names the pair and stops before sudo. To keep your current build, remove the competing request from your copy and preview again. The check uses local pacman metadata, `expac` and `vercmp` from Omarchy. It catches declared conflicts in either direction. Pacman still makes the final transaction checks.
+
+When guided setup links the starter's Ghostty file, it shows [a first edit](../README.md#make-your-first-edit) in the terminal. You choose whether to open the file. A personal `config.user` or a customized Ghostty file suppresses the suggestion. The guide stays out of previews and repeated runs. [Find more edits](../config/README.md).
+
+### What the starter changes
+
+- **Packages.** Setup uses local pacman metadata to list missing packages and dependencies. Installation uses the configured mirrors, sudo and normal package hooks. Zed needs a Vulkan driver first. In a virtual machine, run `omarchy pkg add vulkan-swrast`. On hardware, install the one for your GPU. Omazed's package suggests running `omazed setup`. You can skip it, because Deck sets up the same theme hook and palette. If you do run it, Omazed adds a font hook of its own, which undo leaves alone.
+- **Ghostty and Zed.** The kit links terminal settings and Zed's global settings. Local editor settings supply the Omarchy font and Omazed theme. A packaged generator and theme hook refresh the palette. The starter sets **Super+Enter** and **Super+Shift+N** launchers and leaves file associations alone. Setup opens neither app.
+- **mpv and volume.** The player holds the last frame and caps floating video size. Setup checks the active keymap before adding **Super+Ctrl+↑ / ↓** to stock bindings and reloading Hyprland. New volume bindings work across Hyprland submaps, including launchers. A conflicting chord in another submap blocks setup. A [personal link](personalization.md) stays in charge.
+- **Optional JotDown.** The [reviewed plugin](https://github.com/arpitjalan/omarchy-jotdown/tree/1468c7968f32901369f01d8b3e7233a2fbcb1be1) runs an unsandboxed overlay and service. Setup validates the plugin, enables it through Omarchy's shell settings and adds **Super+Ctrl+J** if free. Currency lookup may contact jsDelivr when opened.
+
+Setup downloads selected public archives over HTTPS and checks SHA-256. For a guest without network access, pass `--archives DIR` to preview and apply with `dawn.tar.gz` for Dawn or `jotdown.tar.gz` for notes from the linked revisions. Packages must already be installed or available in pacman's cache.
+
+## Install a separate package list
+
+For tools you only need on some workstations, keep a separate file with one repository package name per line. Package groups and virtual names are refused, because Deck could not verify them afterwards. Blank lines and lines beginning with `#` are fine. From Deck, preview your file, confirm the transaction and check it again.
+
+```bash
+list="$HOME/flight-kit/tools.list"
+./install.sh --packages "$list" --dry-run
+./install.sh --packages "$list"
+./check.sh --packages "$list"
+```
+
+Use `--packages` on its own. Even if you list an app like Ghostty, Deck skips its settings, launchers, themes and shortcuts. It leaves both saved selections untouched. Normal package hooks still run. Removing a line leaves installed software in place. There is no package uninstall through Deck.
+
+## Agents and scripts
+
+Ask an agent to create a copy or edit [your kit](../flight-kit/AGENTS.md) in plain language. File edits do not require installation. For a setup request, choose one scope. For Dawn use `args=()`. For the kit use the following example from Deck.
+
+```bash
+args=(--flight-kit "$HOME/flight-kit")
+preview=$(./install.sh "${args[@]}" --dry-run --json)
+jq . <<<"$preview"
+```
+
+Keep the JSON private. Diffs can contain personal settings. Check the exit code, `ready` and every action. For a kit, `flight_kit` is the directory, `source` identifies an editable linked file when applicable and `target` shows where the app reads it. Check `preserved` actions for skipped preferences. A plan ID identifies the review. Apply only after the owner has authorized the scope.
+
+```bash
+id=$(jq -er 'select(.ready) | .plan_id' <<<"$preview")
+./install.sh "${args[@]}" --yes --expect-plan "$id" --json
+./check.sh "${args[@]}" --json
+```
+
+The installer rechecks the plan under a lock. It also checks the kit after package installation and before creating links. If you edit a reviewed setting during a download, packages can already be installed when setup returns `stale`. Review a fresh preview before continuing.
+
+JSON goes to stdout and progress goes to stderr. `actions` describes the current state and `changes` lists the work performed. A repeat run should return `applied: false` and an empty `changes` list. Failure can return just a `status` and `message`.
+
+For a separate list, set `args=(--packages "$list")` before previewing. Verify `selection` is `packages` and `package_list` matches the resolved file path. The reviewed plan covers the path and contents. A change during installation can return `stale` after packages have been installed.
+
+For either package scope, `packages.requested` lists the names in file order. `packages.missing` lists the ones still absent, even if a prerequisite blocks installation. Both arrays exclude extra dependencies. Review the package action for transaction details. A check can return `ready: true` and exit 1 when work is still pending.
+
+If Zed needs a driver, the waiting package action reports `reason: "missing-provider"` and `requires: "vulkan-driver"`. Choose a provider for the actual hardware and preview again. A pending package action includes `elevation.required` and `elevation.interactive`, an argument list for installing the missing packages in an owner terminal if needed. Review the transaction before running it. After a manual install or a partial transaction, repeat the same preview and use its new plan ID. A completed package action needs no elevation.
+
+Exit 2 with `status: "other-kit"` means a different Flight Kit path owns the recorded settings. This can happen when checking a restored copy on a machine already in use. Return to the original kit for inspection. Keep the existing links and recovery records intact.
+
+For a fully configured kit, `ghostty_font_size` reports the point size in Ghostty's settings when available. A running Ghostty uses it after a reload with **Ctrl+Shift+Comma**. The field is absent from previews and when the size cannot be verified. A personal include may override the linked file. If shortcut inspection fails after virtual keyboard input, press a key on the workstation keyboard and repeat the preview. Keep the original shortcuts until the active layout can be checked.
+
+| Exit | Meaning |
+| --- | --- |
+| 0 | Preview available, work verified, nothing pending, or a person declined the prompt |
+| 1 | A read-only check found pending work |
+| 2 | Check the arguments, environment or inputs |
+| 3 | A conflict, missing prerequisite or failed verification needs attention |
+| 4 | The plan changed or another apply holds the lock |
+
+Other command failures can propagate their own exit codes. An agent uses `sudo -n` for the package transaction. On `waiting` resolve the named prerequisite before another preview. Never pass credentials to Deck.
+
+## Interruptions and removal
+
+If interrupted, preview the same selection again. Already verified files stay in place.
+
+Setup is not a lock. Change your theme, default apps or any of these files whenever you like, then keep using the kit. Checks mark a file you changed as `preserved`, or `present` if Deck's lines in it still work. A deleted file needs an undo first. If Deck or Omarchy later recommends something else, your working setup stays as it is.
+
+Keep the owner-only recovery records in `~/.local/state/starbay-deck` and `~/.local/state/starbay-flight-kit`. They hold per-file records and original copies.
+
+Let notes finish saving. Preview just the scope you want to undo.
+
+```sh
+./uninstall.sh --dry-run
+./uninstall.sh --flight-kit "$HOME/flight-kit" --dry-run
+```
+
+Remove `--dry-run` from the one you want. It shows the same changes and asks before undoing them. Agents add `--json` to that preview, then use its own authorized `--yes --expect-plan "$undo_id" --json` with the same scope.
+
+Removing Dawn restores the original theme if Dawn is still active. A later choice stays in place. Disconnecting a kit removes unchanged links the installer created and restores original files and permissions. Your kit, installed packages, app data and notes stay with you. Removal reports packages from proposed transactions that are still installed.
+
+Undo takes out Deck's own lines from your Ghostty config, `mpv.conf` and shortcuts, and keeps everything you added around them. If those lines were changed or something else still needs them, the file, its related settings and their backups are marked `preserved`. The preview says how to finish. Another edited file is kept the same way. A different default app or theme you picked later simply stays.
+
+A personal config that loads `deck.conf` keeps that file. Start relative `include` paths in `mpv.conf` with `~~/` so Deck can check them. mpv looks for a bare name in whatever folder you start it from. A `config.user` added after Ghostty setup keeps its include. One you had before setup goes back to how it was. [See the personalization trials](personalization.md) for details.
+
+Omarchy stores the dock and plugins in one file. If you change other settings after enabling JotDown through Deck, the removal preview can now show just the deletion of Deck's JotDown entry. If you removed JotDown through Omarchy, undo clears what is left of it. If another shortcut of yours still opens it, the plugin stays. So do the related files and backups after a changed or duplicated entry, a linked file or formatting that cannot be preserved.
+
+Zed adds settings of its own as you use it. While Deck's theme and font are unchanged, undo removes only those two and keeps the rest. If you changed either one or added comments, the related Zed files stay for your review. If you set up the kit again later, what is left in `~/.config/zed/settings.json` stays in control. To use the kit's settings, move that file aside and preview again.
+
+The kit's Omazed hook regenerates `~/.config/zed/themes/omazed.json` on a theme change. If you edited that palette, Deck won't switch themes while any of your theme hooks mentions Omazed, whatever its name. Undo keeps Dawn for the same reason. Save your edits separately and review the hook before switching themes in Omarchy.
+
+**Earlier installations.** Existing recovery records under `~/.local/state/starbase-deck` or `~/.local/state/starbase-flight-kit` still work in place. No migration command is needed. If both old and new directories for the same scope contain records, setup stops so you can check both sets of backups. Review plain `./check.sh` and `./uninstall.sh --dry-run` for the earlier combined setup. The earlier `--only` choices remain available for targeted trials. They use that original history and install copies. A Flight Kit uses its own history and links.
+
+## Trial results
+
+Two offline Omarchy 4.6.1 guests used cached packages, software Vulkan, Ghostty 1.4.0, Zed 1.30.2, Omazed 2.3.0 and mpv 0.42.0. We exercised terminal approval and cancellation, both launcher opt-outs, notes on and off, a theme round trip, a terminated write and resume, and restoration with an edited mpv config. The original Ghostty config, bindings, shell settings and MIME associations matched their prior checksums. A 14 pt override and sample note survived.
+
+The unattended trial stopped on missing sudo authorization. A temporary grant limited to the exact package command in the disposable guest let all 16 actions complete. The grant was removed before the no-op rerun. Deck itself never changes sudo policy.
+
+The [v0.1 rehearsal](release.md#guest-results) adds live downloads and an update within Omarchy 4.6.1. A new user's first session, physical hardware and upgrades between Omarchy releases remain open.

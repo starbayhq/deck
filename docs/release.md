@@ -1,0 +1,145 @@
+# Release Starbay Deck v0.1
+
+**In testing.** The [preview notes](v0.1.md) cover what works in a guest. The first trials below transferred a local export because the public repository was still empty. Setup has since been repeated from a [public clone](#public-clone-trial). Watching a first-time user is still open.
+
+## What we know
+
+The [appearance](appearance.md), [workstation](workstation.md), [installer](installation.md) and [personalization](personalization.md) trials cover Omarchy 4.6.1 guests with cached packages. They include both setup orders, reboot, a second run with no changes and independent removal. The mixed guest used stand-in files.
+
+A separate rebuild used a local Deck export and a personal kit in a clean 4.6.1 guest. The package report identified 17 missing requests out of 18 while Zed was waiting for a Vulkan driver. After selecting a suitable guest driver, both Dawn and the kit with JotDown installed from live sources. Following an offline reboot, both approved reruns made no changes and Ghostty picked up a live size edit. This tests the personal setup path. Account access, physical hardware and the public newcomer walkthrough remain open.
+
+## 1. Prepare the candidate
+
+- [x] Record the tested snapshot, image, architecture and package versions. Use a sample project and no personal accounts. Preserve the clean image for repeat trials.
+- [x] Review the candidate tree and screenshots. Exclude historical briefs, local captures, the detailed personal inventory and all Git metadata.
+- [x] Include the [MIT License](../LICENSE) and [credits](../README.md#credits-and-license). The license leaves out the photographs in screenshots.
+- [x] Run the [contributor checks](../CONTRIBUTING.md#check-your-work) from the unpacked candidate. Run `git diff --check` in the source checkout. Record failures and skips.
+
+The [exporter](../tools/export-release.sh) uses the current working files, including uncommitted edits. Review [every listed path](../tools/release-files) and its contents. A file list cannot detect private text added to a public file. Use a new directory for each candidate.
+
+```sh
+trial=$(mktemp -d)
+./tools/export-release.sh >"$trial/deck.tar.gz" &&
+  tar -xzf "$trial/deck.tar.gz" -C "$trial" &&
+  sha256sum "$trial/deck.tar.gz" &&
+  cd "$trial/starbay-deck"
+```
+
+Record the archive checksum with the test results. The public repository starts with a single commit of the reviewed export. Never push earlier development history, branches or tags there.
+
+## 2. Rehearse setup and recovery
+
+Use [the installation guide](installation.md) for previews, approval and removal. Compare the package list, launchers, shortcuts, file associations, user links and edited files before and after each run.
+
+### The release walkthrough
+
+Start from a fresh Omarchy login with public sources only. Use a sample project and no personal accounts. Record what worked, what needed manual intervention and what was missing.
+
+1. Preview and install Dawn alone. Verify that the package set, launchers and shortcuts did not change. Copy the public starter, review the separate Flight Kit preview, apply it and sign back in.
+2. Recognize the wallpaper, borders and typography. Check readability on a notebook-sized display.
+3. Launch a terminal and editor with familiar shortcuts. Make a change and read a diff.
+4. Move between workspaces, discover shortcuts and adjust volume without dedicated media keys.
+5. Capture and reopen a note from another workspace after accepting JotDown.
+6. Open a local video in mpv and verify that unrelated file associations are intact.
+7. Change the theme in Omarchy, verify that the apps follow it, then switch back.
+8. Recheck, rerun and edit a setting in the copy. Undo Deck. Verify that Flight Kit still works. Disconnect Flight Kit and confirm the edited files and notes survive.
+
+### Repeat the public VM trial
+
+On an x86-64 KVM host, use QEMU with user networking, OVMF and a read-only copy of [Omarchy 4.6.1 build 544](https://nightly.omarchy.org/stable/4.6.1/544/omarchy-4.6.1.qcow2). Verify the [published checksum](https://nightly.omarchy.org/stable/4.6.1/544/omarchy-4.6.1.qcow2.sha256). Review the working tree and [export list](../tools/release-files) first. Allow 8 GiB of guest memory and space for the overlay under `TMPDIR`.
+
+```sh
+./tests/vm.sh --run /path/to/omarchy-4.6.1.qcow2
+```
+
+The [runner](../tests/vm.sh) checks the pinned image digest and creates a disposable disk. It transfers the public export on a read-only drive, with no host directory or forwarded port. Set `OVMF_DIR` or `QEMU_DATA_DIR` if firmware or QEMU data lives outside the Arch defaults. Run as an ordinary user. The runner discards the temporary disks and logs on exit.
+
+The [guest script](../tests/vm-guest.bash) updates Omarchy, boots again, installs Dawn and a copy of the starter with JotDown, then boots without a network adapter. The first two boots need package mirrors and HTTPS downloads. In the guest, the update process has temporary sudo access in a private mount namespace. The installer gets a separate grant restricted to the package command. Software graphics and monitor settings apply only to this VM.
+
+Check the log for the saved note, font edit, restored colors, mapped windows, video playback, offline reruns and independent undo. The virtual sound device is silent. Use the [walkthrough](#the-release-walkthrough) to check actual keystrokes, note editing, visual quality and hardware separately.
+
+| Trial | Passing result |
+| --- | --- |
+| Fresh Omarchy, Dawn alone | The first wallpaper and six-image rotation work. Apps, launchers and shortcuts stay unchanged. `./check.sh` passes without a personal checkout. |
+| Public starter | Copy the kit and install missing packages from the configured mirrors. Sign back in. Complete all eight walkthrough steps. Try notes declined and accepted in separate runs. In the reference session, run `./tests/workstation.sh` and press the keys. |
+| Agent and customized home | Ask an agent to [prepare a copy](../README.md#ask-your-agent) while retaining the launchers and keys. Check its diff and JSON preview. An edit after review invalidates approval. An occupied shortcut or broken link stops setup before writes. After resolving it, apply a newly authorized plan. Personal overrides remain visible. |
+| Omarchy update | On the customized guest, save a note and change a linked setting. Record the starting versions, use Omarchy’s own update workflow, reboot and record the resulting versions. Verify Dawn and the kit separately. A repeat setup makes no changes and requests no credentials. |
+| Recovery | Rehearse interruption and resume, then remove Deck first. Repeat from a snapshot with the kit removed first. The other installation still works. Edited files, links, notes and unrelated defaults survive. The report identifies packages left installed. |
+
+## Guest results
+
+22 December 2026 · [Omarchy 4.6.1 build 544](https://nightly.omarchy.org/stable/4.6.1/544/omarchy-4.6.1.qcow2.sha256) · x86-64 · QEMU, 1280 × 800. The original image was read-only. Each run used a separate disk overlay. The package cache started empty. The [walkthrough](#the-release-walkthrough) used a sample Git project and a synthetic video.
+
+| Trial | Observed result |
+| --- | --- |
+| Dawn | The pinned HTTPS download passed verification. The first image was Flight 14 Dawn. Six advances returned to it. Installed packages, launchers, bindings, shell settings and MIME defaults matched the baseline. |
+| Starter | The guest needed a Vulkan driver. We installed `vulkan-swrast` separately. The agent stopped for sudo. A temporary guest grant limited to the reviewed package command allowed ten packages to download from the configured mirrors. We removed the grant after the transaction. Ghostty 1.4.0-2, Zed 1.30.2-1 and Omazed 2.3.0-1 joined the existing mpv 1:0.42.0-3. |
+| Approval | Editing Ghostty during the download returned `stale` with packages installed and settings untouched. A fresh preview allowed setup to finish. A changed Zed palette blocked Dawn removal. Catppuccin Latte generated light editor colors and the kit verified after the round trip. |
+| Session | The workstation check passed with notes off and on in separate runs. After reboot we launched Ghostty and Zed with the keys, checked a Git diff, found the shortcuts, lowered and raised volume and reopened a JotDown note on another workspace. Ghostty read 12, 14 and 12 pt without reinstalling. See [virtual GPU limits](v0.1.md#running-in-a-virtual-machine) for the Zed warning and mpv playback workaround. |
+| Agent | An agent prepared a separate copy from the README request. A later edit invalidated the preview. A broken mpv link blocked setup before writes. After resolving it, an authorized plan installed `tree` 2.3.2-1 and linked the right-hand Zed panel. Foot, Plain and the original bindings remained. A linked 17 pt personal override took precedence over 14 pt in the copy and survived removal. |
+| Update | `omarchy update -y` upgraded 17 packages within 4.6.1, including Omazed 2.3.1-1 and backgrounds 2026.12.21-1. We booted the new kernel from the guest's updated boot image, moving from 7.3.6-17 to 7.3.10-4. Both checks passed, both repeats made zero changes without credentials and the note and edited kit matched their checksums. |
+| Recovery | We removed each scope first from the same post-update snapshot. The remaining scope verified. Both orders restored Tokyo Night, launchers, bindings, shell settings and MIME defaults, retained the note and kit and reported packages left installed. Separately, terminating setup just after the Ghostty link left 13 pending actions. A new review resumed all 13. |
+
+### First edit rehearsal
+
+Two more guests used the same image and a guided terminal install. A separate agent reading the exported README had trouble telling which parts produced the screenshot and which file to edit. The README now names both steps and points to the copy. This was a rehearsal. The newcomer trial below is still open.
+
+- At 1280 × 800 the package list scrolled out of view before confirmation. The installer now repeats the sudo and launcher changes at the prompt. Unresolved prerequisites appear after the diffs.
+- After simulated typing, Wayland briefly reported a layout without arrow keys. Setup stopped. Pressing a key on the guest keyboard and repeating the preview restored shortcut inspection.
+- The first-edit command opened the linked file in Zed. We stayed in restricted mode, saved 14 pt, opened a new Ghostty window and restored 12 pt. Both the terminal check and JSON reflected the edit. With a personal 17 pt override the installer identified the controlling file and omitted the exercise.
+
+### Public clone trial
+
+23 December 2026 · the same image, booted without updating it, with an empty package cache and a guided terminal install. We cloned the public repository and followed the README.
+
+- Declining the first preview changed nothing. Dawn installed without adding packages. The kit preview stopped for a Vulkan driver, then installed after `vulkan-swrast`. Both checks passed after a reboot and the shortcuts opened Ghostty and Zed. JotDown and video were left to the VM rehearsal.
+- Saving a new font size changed nothing, even in a new window. Ghostty runs as one process and needs a reload. The instructions now say to press Ctrl+Shift+Comma.
+- Opening Zed twice made it save a setting of its own. Undo then treated the file as edited and left Deck's theme behind. Undo now removes only Deck's theme and font from that file.
+
+We repeated the trial from a clone of the corrected version before publishing it. The open window went from 12 to 14 pt and back in 16 scripted seconds. Both removals finished with nothing preserved. The files, launchers and shortcuts we compared matched the untouched machine, apart from the one line Zed had added to its own settings.
+
+### Later edits
+
+23 December 2026 · the same image and terminal install, from a clone of the next version. We wanted to know what happens once someone starts using the setup.
+
+- The launchers, volume keys and JotDown worked right after setup, without signing out.
+- We added the shortcut from [the guide](../config/README.md#add-one-shortcut-of-your-own), a line in `mpv.conf` and another theme, then ran `omazed setup` as its package suggests. Earlier versions refused to install anything more after edits like these. Both checks now pass and adding `tree` previewed as one change.
+- Both removals finished with nothing preserved for review. They kept the theme, the shortcut and the mpv line. The files we compared otherwise matched the untouched machine, apart from the font hook that `omazed setup` adds and default cities that Omarchy's clock widget saved in `shell.json`.
+- In a second guest we removed JotDown with `omarchy plugin remove`, changed what a volume key does and loaded `deck.conf` through another mpv file. The kit still passed its check. Undo kept `deck.conf` while mpv needed it. After we followed the advice in the preview, it finished.
+- The scripted VM rehearsal now makes the same edits before its reboot and offline checks.
+
+Reproduce the installer fingerprint from the exported folder with Bash. It excludes documentation, screenshots and tests.
+
+```sh
+export LC_ALL=C
+sha256sum check.sh install.sh uninstall.sh lib/*.sh config/hypr/* themes/*.sh flight-kit/{options.list,packages.list,*/*} | sha256sum
+# Update and recovery    3f4c5e05b96b9913df2b908d94fe1e616f5b83a84bd642c29e2bf8e09451e7a5
+# Guided first edit      0e1919ee91f590e3069da7eceadc75b41892a9cde6f0affe617191d4cdd112af
+# Published preview      f9574da389627c32d1acb2fe00d1dadc3517b268f3c5ded68a907f343a37f4ae
+# First edit and undo    52ee975cc42d409864a9c97f2957a571b67061018d2c3425a770a46bc5affe7c
+# Later edits            e4361eae074185d26137659f7e7ff9ff227661a6887adcf74c2da4275131a508
+```
+
+## 3. Publish the preview
+
+For each trial record the revision, versions, setup choices, outcome, manual intervention and remaining limits. Keep local diffs and raw JSON private. Repeat affected trials after fixes.
+
+Hold release if a public workflow needs a private checkout, a change exceeds its approval, or a personal edit is lost. A skipped or untested configuration stays outside the stated support range.
+
+- [x] Prepare [preview notes](v0.1.md) with tested versions, known limits, update guidance and both removal paths. Include a [contributor guide](../CONTRIBUTING.md) and checks.
+- [x] Review notebook, wide and notes screenshots for private content and credit Omarchy, Dawn and the [asset sources](appearance.md#sources). Keep full-photo captures local.
+- [x] Publish the reviewed export to [starbayhq/deck](https://github.com/starbayhq/deck) once the contributor checks and the VM trial pass on the same archive. Keep the README's testing notice.
+- [x] In a fresh guest, clone the public repository and repeat setup, the checks and both removals from the README alone.
+
+## 4. Watch a first session
+
+Start with a fresh login and the public README. Give the participant this goal without pointing out a command or file.
+
+> Get your workstation looking like the screenshot. Open your editor and a terminal, make the terminal text easier to read, then put the size back. Show me what you'd keep.
+
+Record the first place they pause, the time from deciding to resize the text to seeing the change, whether they can undo it and any help you gave. Keep names and session recordings out of the report.
+
+- [ ] Give a newcomer the public README and observe the first five minutes without coaching. Record what they want to keep, where they hesitate and which step needs a better explanation.
+- [ ] Time the first edit. Can they find the Ghostty size, change 12 pt to 14 pt, confirm the result and undo it in under a minute without rerunning setup?
+- [ ] Check a physical notebook before claiming hardware support. Record display scale, readability, battery controls and volume keys. Check floating video on mixed-scale displays before claiming that configuration.
+- [ ] Tag v0.1 after the newcomer session and recovery checks pass. Repeat affected trials after fixes.

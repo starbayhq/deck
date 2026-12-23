@@ -1,0 +1,86 @@
+# Starbay Deck
+
+**Install Deck. Make it yours with a Flight Kit.**
+
+[deck.starbayhq.com](https://deck.starbayhq.com) · [Starbay on GitHub](https://github.com/starbayhq)
+
+Deck brings [Starship Dawn](https://github.com/arpitjalan/omarchy-starship-dawn) and six wallpapers to [Omarchy](https://omarchy.org/). **A fresh Deck install adds and selects the theme only.** Your other themes, apps and shortcuts stay in place. A Flight Kit is your own folder of app settings and packages. The optional [starter](flight-kit/) adds the tools and settings shown below.
+
+[Open the Deck handbook](docs/handbook.md) to see what changes, make your first edit or bring your existing setup.
+
+[![A real Git diff in Ghostty beside Zed, both using Starship Dawn.](docs/screenshots/dawn-notebook.png)](docs/appearance.md)
+
+*For this view, install Dawn, then set up the starter Flight Kit. Open Ghostty and Zed side by side with your own project. [See the wide view and the story behind the colors](docs/appearance.md).*
+
+## Try Deck
+
+**v0.1 is in testing.** Start with a fresh [Omarchy 4.6.1](docs/v0.1.md#running-in-a-virtual-machine) in a virtual machine you can throw away. We haven't tested physical hardware yet. Clone Deck and run these commands as the signed-in user. The installer asks before applying changes.
+
+```sh
+git clone https://github.com/starbayhq/deck.git
+cd deck
+./install.sh --dry-run
+./install.sh
+./check.sh
+```
+
+Keep the `deck` folder. To go back, run `./uninstall.sh` from it. It shows the changes and asks first. [See what undo keeps](docs/installation.md#interruptions-and-removal).
+
+On a fresh login, try **Super+2** to see Dawn on an empty workspace and **Super+1** to return. Use **Super+Ctrl+Space** to pick a wallpaper. If the look is all you wanted, you're done. [Preview Dawn](docs/appearance.md#try-the-colors-without-changing-your-session) or [review setup and recovery](docs/installation.md).
+
+## Take the starter Flight Kit for a spin
+
+Want the setup in the screenshot? Copy the [starter](flight-kit/) once to a **new** directory. If you have a Flight Kit already, leave it in place and borrow the pieces you like.
+
+```sh
+mkdir "$HOME/flight-kit" && cp -R flight-kit/. "$HOME/flight-kit/"
+```
+
+The starter makes Ghostty and Zed your default terminal and editor, configures mpv and adds **Super+Ctrl+↑ / ↓** for volume. Review your copy before setup.
+
+- In `~/flight-kit/packages.list`, remove apps you don't want. Zed needs a Vulkan driver. In a virtual machine, run `omarchy pkg add vulkan-swrast` first. To skip Zed, remove both `zed` and `omazed`.
+- In `~/flight-kit/options.list`, uncomment `--keep-terminal`, `--keep-editor` or `--skip-volume` to keep your current choices.
+- For [JotDown](https://github.com/arpitjalan/omarchy-jotdown) notes on **Super+Ctrl+J**, add `--with-jotdown` to the first two commands below. [Adding it later](docs/installation.md#optional-flight-kit) takes more steps.
+
+Run these commands from Deck. The preview lists missing packages and their dependencies. Installing packages requires sudo.
+
+```sh
+./install.sh --flight-kit "$HOME/flight-kit" --dry-run
+./install.sh --flight-kit "$HOME/flight-kit"
+./check.sh --flight-kit "$HOME/flight-kit"
+```
+
+With the starter defaults, **Super+Enter** now opens Ghostty and **Super+Shift+N** opens Zed. **Super+K** shows shortcuts. [Using a software-only VM?](docs/v0.1.md#running-in-a-virtual-machine) Zed may warn about the virtual GPU.
+
+## Make your first edit
+
+Open your copy's terminal settings in your default editor.
+
+```sh
+omarchy launch editor "$HOME/flight-kit/ghostty/deck.conf"
+```
+
+If Zed asks about an unrecognized project, **Stay in Restricted Mode** is enough for this edit. Change `font-size = 12` to `font-size = 14` and save. Then press **Ctrl+Shift+Comma** in Ghostty to reload its settings. Your open window changes right away. Set it back to `12` and reload to undo. No installer rerun needed. If nothing changes, run `./check.sh --flight-kit "$HOME/flight-kit"` from Deck to see the effective size and [check for a personal override](config/README.md#make-the-terminal-a-little-bigger).
+
+Keep your copy in place while the apps use it. [Make another edit](config/README.md) or [bring existing settings](docs/personalization.md). To disconnect the kit, run `./uninstall.sh --flight-kit "$HOME/flight-kit"` from Deck. Your copy, packages and notes stay. Undoing Dawn is separate.
+
+## Ask your agent
+
+Open the Deck checkout in your coding agent and try this.
+
+> Create my Flight Kit in `~/flight-kit`. Make Ghostty 14 pt, put Zed’s project panel on the right, and add `tree`. Keep my current launchers and shortcuts. Show me the preview before installing anything.
+
+The [agent guide](flight-kit/AGENTS.md) travels with your copy. Next time, open that folder and ask for a change in plain language. You can also edit the same files by hand.
+
+## Project notes
+
+- [v0.1 release checklist and walkthrough](docs/release.md)
+- [Curation decisions](docs/curation.md) · [First working session](docs/workstation.md)
+- [Installation, JSON previews and removal](docs/installation.md) · [What we tested](docs/personalization.md)
+- [v0.1 preview notes](docs/v0.1.md) · [Contributing and running tests](CONTRIBUTING.md)
+
+## Credits and license
+
+Deck is built on [Omarchy](https://omarchy.org/) and uses its commands, themes and wallpapers. [Starship Dawn](https://github.com/arpitjalan/omarchy-starship-dawn) and the optional [JotDown](https://github.com/arpitjalan/omarchy-jotdown) plugin are separate projects with their own licenses. See the [wallpaper sources and photo credits](docs/appearance.md#sources).
+
+Deck's code and documentation are available under the [MIT License](LICENSE). The license doesn't cover the photographs visible in screenshots.

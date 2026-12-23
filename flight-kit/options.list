@@ -1,0 +1,4 @@
+# To keep a current default, remove the leading "# " on its line.
+# --keep-terminal
+# --keep-editor
+# --skip-volume

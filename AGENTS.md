@@ -1,0 +1,19 @@
+# Working on Starbay Deck
+
+## When someone asks for their own Flight Kit
+
+Work in their copy. The public [starter Flight Kit](flight-kit/) is the template. To create a new one, use the requested destination or `$HOME/flight-kit`. Inspect it first, including broken symlinks. For a new destination run `mkdir "$dest" && cp -R flight-kit/. "$dest/"` from Deck. Never merge the template into an existing folder. For an existing Flight Kit follow its own instructions and preserve its layout.
+
+Read the copy's [agent guide](flight-kit/AGENTS.md) and edit only the requested preferences. Keep setup, package installation, activation of Dawn and removal separate from creating a copy. Use the same reviewed JSON interface as a person. Never apply the starter to the owner's running session as a development test.
+
+## When changing Deck itself
+
+Deck succeeds when a stranger with a fresh Omarchy workstation can enjoy the setup from public sources alone, then make it their own in a Flight Kit. The [release walkthrough](docs/release.md#the-release-walkthrough) tests that promise. The [curation audit](docs/curation.md) explains the first selection.
+
+- Keep Deck useful to a stranger with only a fresh Omarchy workstation and a public Deck checkout. Flight Kit is optional. Never source private scripts or put personal paths, accounts, credentials or hardware rules in the selection.
+- Stock setup adds themes only. Keep removals of existing software, themes and services out of Deck and the starter. An owner can document a separate removal in their personal kit. Undo restores only Deck's recorded changes. Keep the [handbook](docs/handbook.md) in sync with the user experience.
+- When a personal Flight Kit exposes a problem with setup, inspection or removal, fix it in Deck if other kits would benefit. Reproduce it with a public test fixture. Keep the personal choice in its own kit.
+- Prefer native Omarchy commands, themes and user settings. Check the tested package version before assuming a new override is necessary. Leave upstream files and the owner's running session alone during development.
+- Keep configuration fragments small and independently reviewable. Preserve user edits, existing links and conflicting shortcuts. A new application should earn its place in the release walkthrough.
+- Run `./tests/curation.sh`, `./tests/flight-kit.sh`, `./tests/personalization.sh` and `git diff --check` after changing the selection. Report skips. Validate visual changes, installs, updates and recovery in a disposable Omarchy guest before claiming support.
+- Keep future installer commands labeled as planned until they work. Separate inspection from mutation, make the same behavior available to people and agents, and verify each applied change.
