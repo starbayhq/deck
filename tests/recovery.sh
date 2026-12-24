@@ -203,16 +203,16 @@ linked_hooks() {
     for path in theme-set theme-set.d/mine; do
         echo 'echo first' >"$HOME/dotfiles/hook"
         ln -s "$HOME/dotfiles/hook" "$hooks/$path"
-        preview ./install.sh
+        preview ./install.sh --only dawn
         echo 'echo second' >"$HOME/dotfiles/hook"
-        run 4 ./install.sh --yes --expect-plan "$id"
+        run 4 ./install.sh --only dawn --yes --expect-plan "$id"
         rm "$hooks/$path"
     done
     # A script can act on the name it was called by.
     ln -s "$HOME/dotfiles/hook" "$hooks/theme-set.d/a"
-    preview ./install.sh
+    preview ./install.sh --only dawn
     mv "$hooks/theme-set.d/a" "$hooks/theme-set.d/b"
-    run 4 ./install.sh --yes --expect-plan "$id"
+    run 4 ./install.sh --only dawn --yes --expect-plan "$id"
     rm "$hooks/theme-set.d/b"
     # Nobody can approve a hook that Deck failed to read.
     ln -s "$HOME/dotfiles/hook" "$hooks/theme-set.d/mine"
@@ -220,20 +220,20 @@ linked_hooks() {
 if [[ $(readlink /proc/self/fd/0) == */dotfiles/hook ]]; then exit 1; fi
 exec /usr/bin/sha256sum "$@"
 SH
-    run 3 ./install.sh --dry-run
+    run 3 ./install.sh --only dawn --dry-run
     assert_report 'any(.actions[]; .key=="theme" and .status=="conflict" and (.target|endswith("/hooks")))'
     rm "$tmp/bin/sha256sum" "$hooks/theme-set.d/mine"
     # The same applies to an edit after the review, just before the switch.
     ln -s "$HOME/dotfiles/hook" "$hooks/theme-set.d/mine"
-    preview ./install.sh
+    preview ./install.sh --only dawn
     fake mv <<'SH'
 /usr/bin/mv "$@" || exit
 if [[ ${!#} == */starbay-deck/theme ]]; then echo 'echo third' >"$HOME/dotfiles/hook"; fi
 SH
-    run 4 ./install.sh --yes --expect-plan "$id"
+    run 4 ./install.sh --only dawn --yes --expect-plan "$id"
     rm "$tmp/bin/mv"
     [[ ! -e $HOME/switched ]]
-    apply ./install.sh
+    apply ./install.sh --only dawn
     [[ $(<"$HOME/switched") == starship-dawn ]]
     # Someone already went back. Undo has nothing to switch, so no hook runs.
     echo tokyo-night >"$HOME/.local/state/omarchy/current/theme.name"
@@ -623,9 +623,9 @@ later_theme() {
     export HYPRLAND_INSTANCE_SIGNATURE=synthetic
     stage_dawn
     local name="$HOME/.local/state/omarchy/current/theme.name" theme
-    apply ./install.sh
+    apply ./install.sh --only dawn
     echo everforest >"$name"
-    run 0 ./check.sh
+    run 0 ./check.sh --only dawn
     assert_report 'any(.actions[]; .key=="theme" and .status=="preserved" and (.effect|contains("everforest")))'
     apply ./uninstall.sh
     [[ $(<"$name") == everforest && ! -e $HOME/.config/omarchy/themes/starship-dawn ]]
@@ -633,19 +633,19 @@ later_theme() {
     stage_dawn
     echo mine >"$name"
     mkdir "$HOME/.config/omarchy/themes/mine"
-    run 3 ./install.sh --dry-run
+    run 3 ./install.sh --only dawn --dry-run
     assert_report 'any(.actions[]; .key=="theme" and .status=="conflict" and (.effect|contains("custom theme mine") and contains("pick a stock theme")))'
     # Dawn from omarchy theme install stays yours. Deck checks it but never selects or removes it.
     rm -r "$HOME/.local/state/starbay-deck"
     echo starship-dawn >"$name"
     mv "$HOME/.config/omarchy/themes/starship-dawn/backgrounds" "$HOME/"
-    run 3 ./check.sh
+    run 3 ./check.sh --only dawn
     assert_report 'any(.actions[]; .key=="dawn" and .status=="conflict" and (.effect|contains("setup-wallpapers")))'
     mv "$HOME/backgrounds" "$HOME/.config/omarchy/themes/starship-dawn/"
-    run 0 ./check.sh
+    run 0 ./check.sh --only dawn
     assert_report '[.actions[] | select(.key=="dawn" or .key=="theme") | .status]==["preserved","present"]'
     echo tokyo-night >"$name"
-    run 3 ./install.sh --dry-run
+    run 3 ./install.sh --only dawn --dry-run
     assert_report 'any(.actions[]; .key=="theme" and .status=="conflict" and (.effect|contains("your own copy")))'
 }
 

@@ -19,6 +19,7 @@ docs/screenshots/dawn-notebook.png
 docs/screenshots/dawn-wide.png
 docs/v0.1.md
 docs/workstation.md
+enable.sh
 flight-kit/AGENTS.md
 flight-kit/README.md
 flight-kit/ghostty/deck.conf
@@ -31,6 +32,7 @@ lib/appearance.sh
 lib/archives.sh
 lib/deck.sh
 lib/files.sh
+lib/plugins.sh
 lib/report.sh
 lib/selection.sh
 lib/shortcuts.sh
@@ -41,6 +43,7 @@ tests/flight-kit.sh
 tests/installer.sh
 tests/mpv-window.sh
 tests/personalization.sh
+tests/plugins.sh
 tests/project.sh
 tests/recovery.sh
 tests/release.sh

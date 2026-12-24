@@ -4,15 +4,16 @@
 
 ## What does a fresh install change?
 
-Deck adds Starship Dawn, prepares six wallpapers from Omarchy's own collection and selects the theme. Existing themes stay in the picker. Your terminal, editor, apps, shortcuts and services stay yours. Switching themes changes the wallpaper and app colors and runs Omarchy's existing theme hooks.
+Deck adds Starship Dawn, prepares six wallpapers from Omarchy's own collection and selects the theme. It also installs three plugins, [Hatchway, Dockside and Comet](installation.md#the-three-plugins), and leaves them turned off. Existing themes stay in the picker. Your terminal, editor, apps, shortcuts and services stay yours. Switching themes changes the wallpaper and app colors and runs Omarchy's existing theme hooks.
 
-From a trusted Deck checkout on the [tested Omarchy version](v0.1.md), start with `./install.sh --dry-run`. Expect only the Dawn files and theme switch. Read the [installation guide](installation.md) before applying. Use **Super+Ctrl+T** to switch back to a favorite at any time.
+From a trusted Deck checkout on the [tested Omarchy version](v0.1.md), start with `./install.sh --dry-run`. Expect the Dawn files, the three plugins and the theme switch. Read the [installation guide](installation.md) before applying. Use **Super+Ctrl+T** to switch back to a favorite at any time.
 
 ## Where should I start?
 
 | I want to… | Open |
 | --- | --- |
 | See Dawn before switching | [Preview the theme](appearance.md#try-the-colors-without-changing-your-session) |
+| Turn on the launcher, dock and cursor | [Turn on the plugins](../README.md#turn-on-the-plugins) |
 | Add another theme and keep my current one active | [Add a theme without switching](appearance.md#add-a-theme-without-switching) |
 | Try the apps and shortcuts in the screenshots | [Copy the starter Flight Kit](../flight-kit/README.md) |
 | Install a list of tools without changing my setup | [Use a separate package list](installation.md#install-a-separate-package-list) |
@@ -21,7 +22,7 @@ From a trusted Deck checkout on the [tested Omarchy version](v0.1.md), start wit
 | Keep my Bash files, links and overrides | [Bring existing settings](personalization.md) |
 | Save work I haven't pushed | [Keep a private Git backup](personalization.md#keep-local-git-work) of a Flight Kit or project, including tracked edits. |
 | Ask an agent to set up my copy | [Review the same plan in JSON](installation.md#agents-and-scripts) |
-| See what Deck owns | Run `./check.sh` for the theme or `./check.sh --flight-kit "$HOME/flight-kit"` for your copy. |
+| See what Deck owns | Run `./check.sh` for the theme and plugins or `./check.sh --flight-kit "$HOME/flight-kit"` for your copy. |
 
 When restoring a copy, check `packages.missing` in the [JSON report](installation.md#agents-and-scripts) before installing anything. If you see `other-kit`, inspect the kit already linked on that machine. Keep the original path and recovery files intact.
 
@@ -37,8 +38,10 @@ Yes. Add a shortcut to `bindings.lua`, a line to `mpv.conf` or pick another them
 
 ## What if I want less?
 
+**Skip the plugins.** Run `./install.sh --only dawn`. If you have them already, leave them off. They do nothing until you turn them on.
+
 **Skip an app.** Leave it out of your copy's `packages.list` before setup. Deleting a line later leaves installed software in place.
 
-**Undo a Deck change.** [Preview recovery](installation.md#interruptions-and-removal) for Dawn or your Flight Kit. Undo uses the record of what Deck changed. It takes out Deck's own lines and keeps installed packages, personal files and later edits.
+**Undo a Deck change.** [Preview recovery](installation.md#interruptions-and-removal) for Deck or your Flight Kit. Undo uses the record of what Deck changed. It takes out Deck's own lines and keeps installed packages, personal files and later edits.
 
 **Remove something I already had.** Document that choice in your own Flight Kit. Check what depends on it, use the appropriate Omarchy command separately and verify the result. Stock Deck and the starter have no removal list. Deck never executes scripts from your kit.

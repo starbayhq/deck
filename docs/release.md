@@ -35,14 +35,15 @@ Use [the installation guide](installation.md) for previews, approval and removal
 
 Start from a fresh Omarchy login with public sources only. Use a sample project and no personal accounts. Record what worked, what needed manual intervention and what was missing.
 
-1. Preview and install Dawn alone. Verify that the package set, launchers and shortcuts did not change. Copy the public starter, review the separate Flight Kit preview, apply it and sign back in.
+1. Preview and run setup. Verify that Dawn is active, that `./enable.sh` lists the three plugins as off, and that the package set, launchers and shortcuts did not change. Copy the public starter, review the separate Flight Kit preview, apply it and sign back in.
 2. Recognize the wallpaper, borders and typography. Check readability on a notebook-sized display.
 3. Launch a terminal and editor with familiar shortcuts. Make a change and read a diff.
 4. Move between workspaces, discover shortcuts and adjust volume without dedicated media keys.
 5. [Add Logbook's Quick Log](../config/README.md#keep-notes-on-one-key). Write a line, hide the window and show it from another workspace.
 6. Open a local video in mpv and verify that unrelated file associations are intact.
 7. Change the theme in Omarchy, verify that the apps follow it, then switch back.
-8. Recheck, rerun and edit a setting in the copy. Undo Deck. Verify that Flight Kit still works. Disconnect Flight Kit and confirm the edited files and notes survive.
+8. Run `./enable.sh all`. Open Hatchway with Ctrl+Alt+Space, answer Dockside's question and look at the new cursor. Turn one off again.
+9. Recheck, rerun and edit a setting in the copy. Undo Deck. Verify that Flight Kit still works. Disconnect Flight Kit and confirm the edited files and notes survive.
 
 ### Repeat the public VM trial
 
@@ -54,14 +55,14 @@ On an x86-64 KVM host, use QEMU with user networking, OVMF and a read-only copy 
 
 The [runner](../tests/vm.sh) checks the pinned image digest and creates a disposable disk. It transfers the public export on a read-only drive, with no host directory or forwarded port. Set `OVMF_DIR` or `QEMU_DATA_DIR` if firmware or QEMU data lives outside the Arch defaults. Run as an ordinary user. The runner discards the temporary disks and logs on exit.
 
-The [guest script](../tests/vm-guest.bash) updates Omarchy, boots again, installs Dawn and a copy of the starter with a notes plugin, then boots without a network adapter. The first two boots need package mirrors and HTTPS downloads. In the guest, the update process has temporary sudo access in a private mount namespace. The installer gets a separate grant restricted to the package command. Software graphics and monitor settings apply only to this VM.
+The [guest script](../tests/vm-guest.bash) updates Omarchy, boots again, installs Dawn, the plugins and a copy of the starter with a notes plugin, then boots without a network adapter. The first two boots need package mirrors and HTTPS downloads. In the guest, the update process has temporary sudo access in a private mount namespace. The installer gets a separate grant restricted to the package command. Software graphics and monitor settings apply only to this VM.
 
 Check the log for the saved note, font edit, restored colors, mapped windows, video playback, offline reruns and independent undo. The virtual sound device is silent. Use the [walkthrough](#the-release-walkthrough) to check actual keystrokes, note editing, visual quality and hardware separately.
 
 | Trial | Passing result |
 | --- | --- |
-| Fresh Omarchy, Dawn alone | The first wallpaper and six-image rotation work. Apps, launchers and shortcuts stay unchanged. `./check.sh` passes without a personal checkout. |
-| Public starter | Copy the kit and install missing packages from the configured mirrors. Sign back in. Complete all eight walkthrough steps. In the reference session, run `./tests/workstation.sh` and press the keys. |
+| Fresh Omarchy, no kit | The first wallpaper and six-image rotation work. The three plugins are installed and turned off. Apps, launchers and shortcuts stay unchanged. `./check.sh` passes without a personal checkout. |
+| Public starter | Copy the kit and install missing packages from the configured mirrors. Sign back in. Complete all nine walkthrough steps. In the reference session, run `./tests/workstation.sh` and press the keys. |
 | Agent and customized home | Ask an agent to [prepare a copy](../README.md#ask-your-agent) while retaining the launchers and keys. Check its diff and JSON preview. An edit after review invalidates approval. An occupied shortcut or broken link stops setup before writes. After resolving it, apply a newly authorized plan. Personal overrides remain visible. |
 | Omarchy update | On the customized guest, save a note and change a linked setting. Record the starting versions, use Omarchy’s own update workflow, reboot and record the resulting versions. Verify Dawn and the kit separately. A repeat setup makes no changes and requests no credentials. |
 | Recovery | Rehearse interruption and resume, then remove Deck first. Repeat from a snapshot with the kit removed first. The other installation still works. Edited files, links, notes and unrelated defaults survive. The report identifies packages left installed. |
@@ -116,6 +117,15 @@ We repeated the trial from a clone of the corrected version before publishing it
 - The [scripted VM rehearsal](#repeat-the-public-vm-trial) passed. Dawn installed without package changes. The sample note, the font edit and the later edits survived an offline reboot, and both repeat runs changed nothing.
 - Ghostty and Zed opened, the sample video played and both removals kept the edited copy. A kit also connected and disconnected beside an existing Omazed setup.
 - The rehearsal now prints the Omarchy version at each boot. Pressed keys, visual quality and hardware still need a person. Updating Omarchy between releases with Deck already installed is untested.
+
+### Plugins
+
+24 December 2026 · setup now installs Hatchway, Dockside and Comet and leaves them turned off.
+
+- **No guest has run this version yet.** The trials above installed Dawn without the plugins.
+- With `--online`, the [plugin test](../tests/plugins.sh) clones the three real plugins at their pinned commits into a temporary home, checks that they are off and undoes the setup.
+- Without it, the test uses stand-ins for the plugins and for Omarchy's plugin command. It covers turning them on, a second run with no changes, an interrupted setup, a plugin you updated, edited or removed, and undo.
+- Pressing the key, using the dock and seeing the cursor need a real session.
 
 Reproduce the installer fingerprint from the exported folder with Bash. It excludes documentation, screenshots and tests.
 

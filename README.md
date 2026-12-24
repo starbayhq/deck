@@ -4,7 +4,7 @@
 
 [deck.starbayhq.com](https://deck.starbayhq.com) · [Starbay on GitHub](https://github.com/starbayhq)
 
-Deck brings [Starship Dawn](https://github.com/starbayhq/starship-dawn) and six wallpapers to [Omarchy](https://omarchy.org/). **A fresh Deck install adds and selects the theme only.** Your other themes, apps and shortcuts stay in place. A Flight Kit is your own folder of app settings and packages. The optional [starter](flight-kit/) adds the tools and settings shown below.
+Deck brings [Starship Dawn](https://github.com/starbayhq/starship-dawn) and six wallpapers to [Omarchy](https://omarchy.org/), along with three optional plugins. **A fresh Deck install selects the theme and leaves the plugins turned off.** Your other themes, apps and shortcuts stay in place. A Flight Kit is your own folder of app settings and packages. The optional [starter](flight-kit/) adds the tools and settings shown below.
 
 [Open the Deck handbook](docs/handbook.md) to see what changes, make your first edit or bring your existing setup.
 
@@ -27,6 +27,23 @@ cd deck
 Keep the `deck` folder. To go back, run `./uninstall.sh` from it. It shows the changes and asks first. [See what undo keeps](docs/installation.md#interruptions-and-removal).
 
 On a fresh login, try **Super+2** to see Dawn on an empty workspace and **Super+1** to return. Use **Super+Ctrl+Space** to pick a wallpaper. If the look is all you wanted, you're done. [Preview Dawn](docs/appearance.md#try-the-colors-without-changing-your-session) or [review setup and recovery](docs/installation.md).
+
+## Turn on the plugins
+
+Setup also installs three plugins for the Omarchy desktop. Each stays off until you turn it on.
+
+- [**Hatchway**](https://github.com/starbayhq/hatchway) is a launcher for your apps, files and clipboard. Open it with **Ctrl+Alt+Space**.
+- [**Dockside**](https://github.com/starbayhq/dockside) is a dock that groups your open apps by workspace.
+- [**Comet**](https://github.com/starbayhq/comet) is a cursor that is easy to find.
+
+Turn them all on, or name the ones you want.
+
+```sh
+./enable.sh all
+./enable.sh comet
+```
+
+It says what changes and asks first. Run `./enable.sh` on its own to see which ones are on. Plugins run inside Omarchy's shell, without a sandbox. [Turn one off, update it or leave them all out](docs/installation.md#the-three-plugins).
 
 ## Take the starter Flight Kit for a spin
 
@@ -92,6 +109,6 @@ Each one is useful without the others. Deck doesn't install them.
 
 ## Credits and license
 
-Deck is built on [Omarchy](https://omarchy.org/) and uses its commands, themes and wallpapers. [Starship Dawn](https://github.com/starbayhq/starship-dawn) is part of Deck. It has its own repository and license, and you can use it without Deck. See the [wallpaper sources and photo credits](docs/appearance.md#sources).
+Deck is built on [Omarchy](https://omarchy.org/) and uses its commands, themes and wallpapers. [Starship Dawn](https://github.com/starbayhq/starship-dawn), [Hatchway](https://github.com/starbayhq/hatchway), [Dockside](https://github.com/starbayhq/dockside) and [Comet](https://github.com/starbayhq/comet) are part of Deck. Each has its own repository, license and credits, and you can use it without Deck. See the [wallpaper sources and photo credits](docs/appearance.md#sources).
 
 Deck's code and documentation are available under the [MIT License](LICENSE). The license doesn't cover the Starbay names and logos, or the photographs visible in screenshots.

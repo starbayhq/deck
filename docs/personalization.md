@@ -1,6 +1,6 @@
 # Bring your own settings
 
-Already have a working Bash or Stow setup? Keep it. Run `./install.sh --dry-run` for Dawn alone. There is no need to move a checkout, convert it to a new format or give Deck a path to it.
+Already have a working Bash or Stow setup? Keep it. Run `./install.sh --only dawn --dry-run` for Dawn alone. There is no need to move a checkout, convert it to a new format or give Deck a path to it.
 
 Starting fresh? [Copy the starter Flight Kit](../flight-kit/README.md). The copy belongs to you. Keep it somewhere permanent and edit the [native files](../config/README.md) there. Future versions of Deck leave your copy alone.
 

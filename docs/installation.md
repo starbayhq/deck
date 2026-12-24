@@ -10,9 +10,36 @@ Start with Omarchy in a virtual machine you can throw away. Run the commands fro
 ./check.sh
 ```
 
-On a fresh workstation these commands cover Starship Dawn only. Setup keeps other themes, apps, launchers and services. Put any intentional removals in a separate step in your own Flight Kit. See the [handbook](handbook.md) for the distinction between skipping, undoing and removing. Review the pending changes before confirming in a terminal. Answer `y` or `yes` to apply. Anything else changes nothing. Conflicts stop setup before any writes.
+On a fresh workstation these commands select Starship Dawn and install [three plugins](#the-three-plugins), turned off. Setup keeps other themes, apps, launchers and services. Put any intentional removals in a separate step in your own Flight Kit. See the [handbook](handbook.md) for the distinction between skipping, undoing and removing. Review the pending changes before confirming in a terminal. Answer `y` or `yes` to apply. Anything else changes nothing. Conflicts stop setup before any writes.
 
 Deck verifies the [pinned theme](https://github.com/starbayhq/starship-dawn/tree/5f501966b4096427ced56cc869866d0b5b71fcb6) before running its wallpaper helper. It copies six local images and asks Omarchy to switch themes. This changes the wallpaper, retints running apps, reloads terminals and runs existing theme hooks. Check your hooks first. If you edit or rename one after the preview, even through a link, Deck asks for a new review. If it can't read one, it won't switch themes. Omarchy can use elevated privileges for browser and splash colors. Deck suppresses Herdr theme propagation for this switch.
+
+## The three plugins
+
+Setup clones [Hatchway](https://github.com/starbayhq/hatchway), [Dockside](https://github.com/starbayhq/dockside) and [Comet](https://github.com/starbayhq/comet) over HTTPS into `~/.config/omarchy/plugins`, each at a commit we reviewed. They stay off until you turn them on. A plugin that is on runs inside Omarchy's shell, without a sandbox.
+
+```sh
+./enable.sh                  # See which ones are on
+./enable.sh all              # Turn on all three
+./enable.sh hatchway comet   # Or just the ones you name
+```
+
+The command says what changes and asks before it turns anything on. In a script, add `--yes`. If it says that Hatchway can't save anything yet, run `omarchy restart shell`.
+
+| Plugin | What turning it on does |
+| --- | --- |
+| Hatchway | Adds the `hatchway` command and opens with **Ctrl+Alt+Space**. From then on it keeps what you copy for a week. |
+| Dockside | Shows a dock. Its own dialog asks what to do with Omarchy's dock. |
+| Comet | Changes your cursor and adds the `comet` command. |
+
+| I want to… | Do this |
+| --- | --- |
+| Leave the plugins out | Run `./install.sh --only dawn`. Deck remembers the choice. |
+| Add them to an earlier Deck setup | Run `./install.sh --only dawn,hatchway,dockside,comet`. Name just the ones you want. |
+| Turn one off | Run `omarchy plugin disable starbay.comet`, or the same with `starbay.hatchway` or `starbay.dockside`. If Dockside hid Omarchy's dock, first set **Omarchy dock** back to **Visible** in its settings. |
+| Update one | Run `omarchy plugin update starbay.comet`. Deck accepts the newer version and never updates a plugin itself. |
+
+If you already have one of them, Deck keeps your copy and leaves it on or off as it is. A plugin you removed stays removed.
 
 ## Optional Flight Kit
 
@@ -51,7 +78,7 @@ When guided setup links the starter's Ghostty file, it shows [a first edit](../R
 - **Ghostty and Zed.** The kit links terminal settings and Zed's global settings. Local editor settings supply the Omarchy font and Omazed theme. A packaged generator and theme hook refresh the palette. The starter sets **Super+Enter** and **Super+Shift+N** launchers and leaves file associations alone. Setup opens neither app.
 - **mpv and volume.** The player holds the last frame and caps floating video size. Setup checks the active keymap before adding **Super+Ctrl+↑ / ↓** to stock bindings and reloading Hyprland. New volume bindings work across Hyprland submaps, including launchers. A conflicting chord in another submap blocks setup. A [personal link](personalization.md) stays in charge.
 
-Setup downloads Dawn's public archive over HTTPS and checks SHA-256. For a guest without network access, pass `--archives DIR` to preview and apply with `dawn.tar.gz` from the [pinned revision](https://github.com/starbayhq/starship-dawn/tree/5f501966b4096427ced56cc869866d0b5b71fcb6). Packages must already be installed or available in pacman's cache.
+Setup downloads Dawn's public archive over HTTPS and checks SHA-256. For a guest without network access, pass `--archives DIR` to preview and apply with `dawn.tar.gz` from the [pinned revision](https://github.com/starbayhq/starship-dawn/tree/5f501966b4096427ced56cc869866d0b5b71fcb6). Put `hatchway.bundle`, `dockside.bundle` and `comet.bundle` beside it, or add `--only dawn`. To make one, run `git bundle create comet.bundle main` in an up-to-date clone. Packages must already be installed or available in pacman's cache.
 
 ## Install a separate package list
 
@@ -68,7 +95,7 @@ Use `--packages` on its own. Even if you list an app like Ghostty, Deck skips it
 
 ## Agents and scripts
 
-Ask an agent to create a copy or edit [your kit](../flight-kit/AGENTS.md) in plain language. File edits do not require installation. For a setup request, choose one scope. For Dawn use `args=()`. For the kit use the following example from Deck.
+Ask an agent to create a copy or edit [your kit](../flight-kit/AGENTS.md) in plain language. File edits do not require installation. For a setup request, choose one scope. For Dawn and the plugins use `args=()`. For the kit use the following example from Deck.
 
 ```bash
 args=(--flight-kit "$HOME/flight-kit")
@@ -125,7 +152,7 @@ Let notes finish saving. Preview just the scope you want to undo.
 
 Remove `--dry-run` from the one you want. It shows the same changes and asks before undoing them. Agents add `--json` to that preview, then use its own authorized `--yes --expect-plan "$undo_id" --json` with the same scope.
 
-Removing Dawn restores the original theme if Dawn is still active. A later choice stays in place. Disconnecting a kit removes unchanged links the installer created and restores original files and permissions. Your kit, installed packages, app data and notes stay with you. Removal reports packages from proposed transactions that are still installed.
+Removing Dawn restores the original theme if Dawn is still active. A later choice stays in place. Undo also removes the plugins that are turned off. It keeps one that is on or that you changed, and the preview says how to finish. Disconnecting a kit removes unchanged links the installer created and restores original files and permissions. Your kit, installed packages, app data and notes stay with you. Removal reports packages from proposed transactions that are still installed.
 
 Undo takes out Deck's own lines from your Ghostty config, `mpv.conf` and shortcuts, and keeps everything you added around them. If those lines were changed or something else still needs them, the file, its related settings and their backups are marked `preserved`. The preview says how to finish. Another edited file is kept the same way. A different default app or theme you picked later simply stays.
 

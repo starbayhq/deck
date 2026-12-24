@@ -10,7 +10,9 @@
 # own local state and calls choose_state.
 usage() {
     cat <<'HELP'
-./install.sh [--archives DIRECTORY]              Starship Dawn
+./install.sh [--archives DIRECTORY]              Starship Dawn and three plugins, turned off
+./install.sh --only dawn                         Starship Dawn without the plugins
+./enable.sh all                                  Turn on Hatchway, Dockside and Comet
 ./install.sh --flight-kit DIRECTORY [--keep-terminal] [--keep-editor]
              [--skip-volume] [--archives DIRECTORY]
 ./install.sh --packages FILE                    Repository packages only
@@ -20,7 +22,8 @@ usage() {
 Preview install or undo with --dry-run [--json]. To apply noninteractively,
 repeat the same choices with --yes --expect-plan ID [--json].
 Deck and Flight Kit have separate recovery records. Packages stay installed.
-Earlier selections still support --only dawn,ghostty,zed,mpv,volume.
+Earlier selections still support --only dawn,ghostty,zed,mpv,volume. Plugins can
+be named there too: hatchway, dockside, comet.
 HELP
 }
 
@@ -46,6 +49,9 @@ cleanup() {
 }
 
 selected() { [[ ,$choices, == *,"$1",* ]]; }
+
+# Is this Deck's own setup, without a kit or an app?
+stock_selection() { [[ -z $flight_kit$package_list && $choices =~ ^(dawn|hatchway|dockside|comet)(,(dawn|hatchway|dockside|comet))*$ ]]; }
 
 # Every action contributes its observed inputs to the approval digest.
 row() {
@@ -202,12 +208,12 @@ deck() {
             if selected jotdown; then notes=1; fi
         fi
     fi
-    choices=${choices:-dawn}
-    if [[ -z $flight_kit && $choices == dawn && $terminal$editor$notes != 110 ]]; then
+    choices=${choices:-dawn,hatchway,dockside,comet}
+    if stock_selection && [[ $terminal$editor$notes != 110 ]]; then
         stop 2 "App and shortcut options need --flight-kit DIRECTORY. See --help."
     fi
     if (( notes )) && ! selected jotdown; then choices+=,jotdown; fi
-    [[ $operation == uninstall || -n $flight_kit$package_list || $choices =~ ^(dawn|ghostty|zed|mpv|volume|jotdown)(,(dawn|ghostty|zed|mpv|volume|jotdown))*$ ]] ||
+    [[ $operation == uninstall || -n $flight_kit$package_list || $choices =~ ^(dawn|hatchway|dockside|comet|ghostty|zed|mpv|volume|jotdown)(,(dawn|hatchway|dockside|comet|ghostty|zed|mpv|volume|jotdown))*$ ]] ||
         stop 2 "Unknown selection. See --help."
     if (( dry )) || [[ $operation == check ]]; then
         [[ $yes == 0 && -z $expected ]] || stop 2 "Inspection cannot accept apply flags."

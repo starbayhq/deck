@@ -11,7 +11,7 @@ done
 
 # An empty home needs an Omarchy session, but no package or binding probes.
 run 3 ./install.sh --dry-run
-assert_report '.selection=="dawn" and [.actions[].key]==["dawn","theme"]'
+assert_report '.selection=="dawn,hatchway,dockside,comet" and [.actions[].key]==["dawn","theme","hatchway","dockside","comet"]'
 assert_report 'has("packages")|not'
 run 2 ./install.sh --with-jotdown --dry-run
 run 2 ./install.sh --flight-kit flight-kit --dry-run
@@ -33,10 +33,10 @@ echo colors >"$dawn/colors.toml"
 cp "$dawn/colors.toml" "$current/theme/"
 touch "$current/background"
 echo tokyo-night >"$current/theme.name"
-run 3 ./install.sh --dry-run
+run 3 ./install.sh --only dawn --dry-run
 assert_report 'any(.actions[]; .key=="theme" and .status=="conflict")'
 echo starship-dawn >"$current/theme.name"
-apply ./install.sh
+apply ./install.sh --only dawn
 assert_report '(.applied|not) and [.actions[].status]==["preserved","present"]'
 [[ -L $dawn && ! -e $HOME/.local/state/starbay-deck ]]
 [[ $(<"${dawn%/*}/another-theme/colors.toml") == personal ]]

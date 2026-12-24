@@ -11,7 +11,7 @@ tar -xzf "$tmp/first.tar.gz" -C "$tmp"
 cd "$tmp/starbay-deck"
 diff -u <(sort tools/release-files) <(find . -type f -printf '%P\n' | sort)
 [[ -z $(find . -type l -print -quit) ]]
-for script in install.sh uninstall.sh check.sh themes/*.sh tests/*.sh config/hypr/*.sh tools/*.sh; do
+for script in install.sh uninstall.sh check.sh enable.sh themes/*.sh tests/*.sh config/hypr/*.sh tools/*.sh; do
     [[ -x $script ]] || { echo "Missing executable bit on $script" >&2; exit 1; }
 done
 

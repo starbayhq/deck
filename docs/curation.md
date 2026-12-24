@@ -4,7 +4,7 @@ First selection · 21 December 2026
 
 The first trial paired Starship Dawn with three applications and volume keys. We chose those pieces so someone could open a terminal and edit a project using familiar Omarchy keys.
 
-**Today there are two choices.** On a fresh workstation, `./install.sh` offers Dawn and leaves applications and shortcuts alone. For the app selection below, [copy the starter Flight Kit](../config/README.md#keep-a-personal-file-in-flight-kit) and review it separately. Your copy holds the editable settings and package list. The shortcut definitions stay in Deck.
+**Today there are two choices.** On a fresh workstation, `./install.sh` offers Dawn and [three plugins](installation.md#the-three-plugins) that stay off until you turn them on. It leaves applications and shortcuts alone. For the app selection below, [copy the starter Flight Kit](../config/README.md#keep-a-personal-file-in-flight-kit) and review it separately. Your copy holds the editable settings and package list. The shortcut definitions stay in Deck.
 
 ## The first session
 

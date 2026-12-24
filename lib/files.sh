@@ -11,6 +11,8 @@ declare -Ar targets=(
     [hook]=.config/omarchy/hooks/theme-set.d/omazed
     [jotdown]=.config/omarchy/plugins/arpitjalan.jotdown [plugin]=.config/omarchy/shell.json
     [keys]=.config/hypr/bindings.lua
+    [hatchway]=.config/omarchy/plugins/starbay.hatchway [dockside]=.config/omarchy/plugins/starbay.dockside
+    [comet]=.config/omarchy/plugins/starbay.comet
 )
 
 # A staged .record directory is published before Deck changes a target. One left
@@ -42,6 +44,8 @@ fingerprint() {
         echo absent
     elif [[ -f $path && -r $path && $(stat -c %h "$path") == 1 ]]; then
         { stat -c %a "$path"; cat -- "$path"; } | sha256sum | cut -d' ' -f1
+    elif [[ -d $path/.git && ! -L $path/.git && -f $path/manifest.json ]]; then
+        checkout_fingerprint "$path"
     elif [[ -d $path ]]; then
         # Include extra files, empty directories, permissions and link targets.
         tar --sort=name --mtime=@0 --owner=0 --group=0 -cf - -C "$path" . | sha256sum | cut -d' ' -f1
@@ -91,6 +95,9 @@ difference() {
 matches_record() {
     local key=$1 current=$2 path="$HOME/${targets[$1]}"
     [[ $current == "$(<"$state/$key/after")" ]] && return 0
+    case $key in
+        hatchway|dockside|comet) [[ -f $state/$key/done && -d $path ]] && updated_plugin "$path"; return ;;
+    esac
     [[ -f $state/$key/done && $current =~ ^[a-f0-9]{64}$ && -f $path ]] || return 1
     case $key in
         hook) [[ $({ echo 700; cat -- "$path"; } | sha256sum | cut -d' ' -f1) == "$(<"$state/hook/after")" ]] ;;
@@ -257,7 +264,7 @@ offer() {
 # interruption never leaves half of one there.
 stage_beside() {
     local parent=${2%/*}
-    case $1 in dawn|jotdown) parent=${parent%/*} ;; esac
+    case $1 in dawn|jotdown|hatchway|dockside|comet) parent=${parent%/*} ;; esac
     mktemp -d -- "$parent/.deck.XXXXXXXX"
 }
 
@@ -271,7 +278,7 @@ publish() {
     stage=$(stage_beside "$key" "$path")
     scratch=$stage
     case $key in
-        dawn|jotdown|palette) build_asset "$key" "$stage" ;;
+        dawn|jotdown|palette|hatchway|dockside|comet) build_asset "$key" "$stage" ;;
         *) cp -pP -- "${source_file[$key]}" "$stage/new" ;;
     esac
     new=$(fingerprint "$stage/new")
@@ -337,7 +344,7 @@ opens_jotdown() {
 
 plan_undo() {
     local key record path current before detail patch group why
-    local -a order=(keys plugin jotdown editor hook marker palette zed zed_defaults mpv_config mpv terminal ghostty_config ghostty theme dawn)
+    local -a order=(hatchway dockside comet keys plugin jotdown editor hook marker palette zed zed_defaults mpv_config mpv terminal ghostty_config ghostty theme dawn)
     local -A groups=([keys]=notes [plugin]=notes [jotdown]=notes
         [hook]=zed [marker]=zed [palette]=zed [zed]=zed
         [mpv_config]=mpv [ghostty_config]=ghostty [theme]=dawn)
@@ -379,6 +386,11 @@ plan_undo() {
                     keep[zed]="Deck can't confirm that Omazed wrote ~/${targets[palette]}. To finish, pick your theme again or move the file aside, and preview undo again"
                 fi
             fi
+        fi
+    done
+    for key in "${plugins[@]}"; do
+        if [[ -d $state/$key && ${observed[$key]} != absent ]] && plugin_on "$key"; then
+            keep[$key]="${key^} is turned on. To finish, ${plugin_removal[$key]} and preview undo again"
         fi
     done
     for key in mpv ghostty; do

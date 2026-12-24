@@ -61,6 +61,17 @@ first_edit() {
     echo '  Press Ctrl+Shift+Comma in Ghostty to reload. Set it back to 12 to undo.'
 }
 
+# Name the plugins that are ready, and the command that turns them on.
+plugins_off() {
+    local key names=''
+    for key in "${plugins[@]}"; do
+        if selected "$key" && [[ -d $HOME/${targets[$key]} ]] && ! plugin_on "$key"; then names+="${names:+, }${key^}"; fi
+    done
+    [[ -n $names ]] || return 0
+    printf '\n  Turned off  %s\n' "$names"
+    echo '  ./enable.sh all  Turn them on, or name the ones you want'
+}
+
 show() {
     local size='' accent='' reset=''
     local -a other
@@ -88,8 +99,9 @@ show() {
             echo "  Keep your launchers with --keep-terminal or --keep-editor."
             echo "  Use --skip-volume to leave out volume keys."
         fi
-    elif [[ $choices == dawn && $operation == install && $applied == false ]]; then
-        echo "  Starship Dawn  /  Your apps, launchers and shortcuts stay yours."
+    elif stock_selection && [[ $operation == install && $applied == false ]]; then
+        if selected dawn; then echo "  Starship Dawn  /  Your apps, launchers and shortcuts stay yours."; fi
+        if [[ $choices != dawn ]]; then echo "  Optional plugins  /  Installed, but off until you turn them on."; fi
     fi
     if [[ $operation == install && $applied == true && $blocked == 0 && ${#changes[@]} == 0 ]]; then
         printf '  Changes applied and verified  %s\n' "$(wc -l <"$work/previous")"
@@ -130,12 +142,12 @@ show() {
             printf '  %s\n' "${other% }"
         fi
     else
-        if [[ $choices == dawn && $applied == true ]]; then
+        if stock_selection && [[ $applied == true ]] && jq -se 'any(.[]; .key=="theme" and .status=="present")' "$work/actions" >/dev/null; then
             printf '\nStarship Dawn is active.\n'
             if (( ! yes )); then echo '  Try Super+2 for a clear view if workspace 2 is empty.'; fi
         elif [[ -n $flight_kit ]]; then
             printf '\nYour Flight Kit is ready.\n'
-        elif [[ $choices != dawn ]]; then
+        elif ! stock_selection || ! selected dawn; then
             printf '\nYour selection is ready.\n'
         fi
         if selected ghostty && (( terminal )) && opens_ghostty; then echo "  Super+Enter      Open Ghostty"; fi
@@ -147,8 +159,9 @@ show() {
             echo "  Super+K          Find shortcuts"
         fi
         if selected dawn; then echo "  Super+Ctrl+Space Pick a wallpaper"; fi
+        plugins_off
         if [[ -n $size ]]; then printf '  Ghostty          %s pt in your settings\n' "$size"; fi
-        if [[ $applied == true && $yes == 0 && $choices == dawn && ! -e $HOME/flight-kit && ! -L $HOME/flight-kit ]] &&
+        if [[ $applied == true && $yes == 0 && ! -e $HOME/flight-kit && ! -L $HOME/flight-kit ]] && stock_selection && selected dawn &&
             ! connected_kit >/dev/null; then
             printf '\n  Want Ghostty, Zed and mpv too? Copy the starter, then preview it from Deck.\n'
             echo '  mkdir "$HOME/flight-kit" && cp -R flight-kit/. "$HOME/flight-kit/"'

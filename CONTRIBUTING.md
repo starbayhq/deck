@@ -10,6 +10,7 @@ Run these from Deck as an ordinary user. The [release checklist](docs/release.md
 ./tests/release.sh
 ./tests/curation.sh
 ./tests/installer.sh
+./tests/plugins.sh --online
 ./tests/flight-kit.sh
 ./tests/personalization.sh
 ./tests/recovery.sh
@@ -21,6 +22,6 @@ Run these from Deck as an ordinary user. The [release checklist](docs/release.md
 ./tests/appearance.sh --online
 ```
 
-Run `git diff --check` in a Git checkout. Report failures and skips with your Omarchy version. The appearance test downloads the pinned Dawn archive. The optional [video test](docs/workstation.md#floating-video) uses a headless compositor. Add a file to [the release list](tools/release-files) only after reviewing it for public distribution.
+Run `git diff --check` in a Git checkout. Report failures and skips with your Omarchy version. The appearance test downloads the pinned Dawn archive. The plugin test clones Hatchway, Dockside and Comet at their pinned commits into a temporary home. Leave out `--online` to use stand-ins. The optional [video test](docs/workstation.md#floating-video) uses a headless compositor. Add a file to [the release list](tools/release-files) only after reviewing it for public distribution.
 
 Use a disposable Omarchy guest for real installs, upgrades and removal. Run `./tests/workstation.sh` only in a guest with the starter launchers and volume shortcuts. Press the keys, try an edit, rerun setup and verify recovery. Keep private paths, raw previews and full-wallpaper captures out of contributions.

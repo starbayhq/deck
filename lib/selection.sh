@@ -1,5 +1,6 @@
 # Deck owns only these additions. Omarchy owns the running session and packages.
 source lib/appearance.sh
+source lib/plugins.sh
 source lib/shortcuts.sh
 
 # The target of a new link can change while pacman waits for approval or
@@ -395,9 +396,13 @@ plan_terminal() {
 }
 
 plan_selection() {
+    local key
     plan_packages
     if [[ -n $package_list ]]; then return; fi
     if selected dawn; then plan_dawn; fi
+    for key in "${plugins[@]}"; do
+        if selected "$key"; then plan_plugin "$key"; fi
+    done
     if selected ghostty; then
         plan_ghostty
         if (( terminal )); then plan_terminal; fi
@@ -436,6 +441,7 @@ apply_changes() {
             mpv|mpv_config) label="Video playback" ;;
             zed_defaults|zed|palette|marker|hook|editor) label="Zed and editor colors" ;;
             jotdown|plugin) label="JotDown" ;;
+            hatchway|dockside|comet) label="Optional plugins, turned off" ;;
             keys) label="Keyboard shortcuts" ;;
         esac
         if [[ $label != "$last" ]]; then
@@ -475,6 +481,7 @@ apply_changes() {
                 fi
                 case $key in
                     jotdown|plugin) reload_notes "$key" ;;
+                    hatchway|dockside|comet) rescan_plugins ;;
                 esac
                 if [[ $operation == uninstall ]]; then rm -rf -- "$state/$key"; fi ;;
         esac
