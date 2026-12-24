@@ -1,16 +1,24 @@
 # Starbay Deck
 
-**Install Deck. Make it yours with a Flight Kit.**
+**Your workstation. At your command.**
 
 [deck.starbayhq.com](https://deck.starbayhq.com) · [Starbay on GitHub](https://github.com/starbayhq)
 
-Deck brings [Starship Dawn](https://github.com/starbayhq/starship-dawn) and six wallpapers to [Omarchy](https://omarchy.org/), along with three optional plugins. **A fresh Deck install selects the theme and leaves the plugins turned off.** Your other themes, apps and shortcuts stay in place. A Flight Kit is your own folder of app settings and packages. The optional [starter](flight-kit/) adds the tools and settings shown below.
+Deck is an opinionated, personal Linux workstation built on [Omarchy](https://omarchy.org/), a Linux desktop that you mostly use from the keyboard. Deck adds five parts to it. Use all of them, or only the ones you like.
 
-[Open the Deck handbook](docs/handbook.md) to see what changes, make your first edit or bring your existing setup.
+[![A desktop with The Great Wave as its wallpaper, a dark search window in the middle, a dock along the bottom and a black arrow for a cursor.](docs/screenshots/desktop.webp)](https://deck.starbayhq.com)
 
-[![A real Git diff in Ghostty beside Zed, both using Starship Dawn.](docs/screenshots/dawn-notebook.png)](docs/appearance.md)
+*Omarchy with all of Deck's plugins turned on, in Starship Dawn's colors. Hatchway is open in the middle, Dockside is at the bottom, and Comet is the arrow on the right. The wallpaper is Hokusai's The Great Wave off Kanagawa, one of the theme's six.*
 
-*For this view, install Dawn, then set up the starter Flight Kit. Open Ghostty and Zed side by side with your own project. [See the wide view and the story behind the colors](docs/appearance.md).*
+| Part | What it is | When you get it |
+| --- | --- | --- |
+| [**Starship Dawn**](https://github.com/starbayhq/starship-dawn) | The theme. It sets the colors of your desktop, from the terminal to the line around a window, and comes with six wallpapers. | On when you install Deck |
+| [**Hatchway**](https://github.com/starbayhq/hatchway) | The launcher. Press a key and type a few letters to open an app, find a file or paste something you copied earlier. | Off until you [turn it on](#turn-on-the-plugins) |
+| [**Dockside**](https://github.com/starbayhq/dockside) | The dock. A row of icons that shows which apps are open, and on which workspace. | Off until you [turn it on](#turn-on-the-plugins) |
+| [**Comet**](https://github.com/starbayhq/comet) | The cursor. A mouse pointer that you can find at a glance. | Off until you [turn it on](#turn-on-the-plugins) |
+| [**Flight Kit**](flight-kit/) | Your settings. A folder of text files that says which apps you want and how they are set up. | [Yours to add](#take-the-starter-flight-kit-for-a-spin) |
+
+Your other themes, apps and shortcuts stay in place. [Open the Deck handbook](docs/handbook.md) to see what changes, make your first edit or bring your existing setup.
 
 ## Try Deck
 
@@ -47,7 +55,11 @@ It says what changes and asks first. Run `./enable.sh` on its own to see which o
 
 ## Take the starter Flight Kit for a spin
 
-Want the setup in the screenshot? Copy the [starter](flight-kit/) once to a **new** directory. If you have a Flight Kit already, leave it in place and borrow the pieces you like.
+[![A real Git diff in Ghostty beside Zed, both using Starship Dawn.](docs/screenshots/dawn-notebook.png)](docs/appearance.md)
+
+*Ghostty and Zed as the starter sets them up. [See the wide view and the story behind the colors](docs/appearance.md).*
+
+A Flight Kit is your own folder of app settings and packages, and Deck comes with a small one to start from. Copy the [starter](flight-kit/) once to a **new** directory. If you have a Flight Kit already, leave it in place and borrow the pieces you like.
 
 ```sh
 mkdir "$HOME/flight-kit" && cp -R flight-kit/. "$HOME/flight-kit/"
