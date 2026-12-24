@@ -1,10 +1,10 @@
 # Pinned public snapshots. Preview and installation check the same digest.
 declare -Ar archive_source=(
-    [dawn]=omarchy-starship-dawn/tar.gz/25f8a859b8cade302baa353131e532f593d4b13d
-    [jotdown]=omarchy-jotdown/tar.gz/1468c7968f32901369f01d8b3e7233a2fbcb1be1
+    [dawn]=starbayhq/starship-dawn/tar.gz/5f501966b4096427ced56cc869866d0b5b71fcb6
+    [jotdown]=arpitjalan/omarchy-jotdown/tar.gz/1468c7968f32901369f01d8b3e7233a2fbcb1be1
 )
 declare -Ar archive_digest=(
-    [dawn]=215a6033a756f60c3d5f5585396e847e0bbcf3c2bf671f4cfa098a5c08a0d396
+    [dawn]=e7a008600615a90db268d9c951a012e3d5b5aec6385d9eecdace23177024eae3
     [jotdown]=fd8c82e9db3648b87cf4b0bb4e90dc45699c521cdf45de5ccb7e426f7ca91f71
 )
 
@@ -18,7 +18,7 @@ prepare_archive() {
     if [[ -n ${3:-} ]]; then
         cp -- "$3" "$file"
     else
-        curl -q -fsS "https://codeload.github.com/arpitjalan/${archive_source[$key]}" -o "$file" ||
+        curl -q -fsS "https://codeload.github.com/${archive_source[$key]}" -o "$file" ||
             stop 3 "Could not download $key. Check your connection, then preview again."
     fi
     verify_archive "$key" "$file" || { echo "The $key archive does not match the reviewed revision." >&2; return 1; }

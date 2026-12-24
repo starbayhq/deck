@@ -22,7 +22,7 @@ trial=$(mktemp -d)
 
 Open the printed preview path. Delete just that trial directory when finished. The preview is Omarchy's illustration. The captures above show the actual apps.
 
-[prepare-dawn.sh](../themes/prepare-dawn.sh) downloads [Dawn at 25f8a85](https://github.com/arpitjalan/omarchy-starship-dawn/tree/25f8a859b8cade302baa353131e532f593d4b13d) over HTTPS. For offline work pass the same GitHub source tarball as a second argument. It checks the archive's SHA-256 before unpacking and running Dawn's own `setup-wallpapers`. A different archive needs a fresh review. The helper creates a new `starship-dawn` under the supplied directory and prints just that path on success. It leaves existing destinations, including broken links, alone. It never selects the theme or runs the theme installer.
+[prepare-dawn.sh](../themes/prepare-dawn.sh) downloads [Dawn at 5f50196](https://github.com/starbayhq/starship-dawn/tree/5f501966b4096427ced56cc869866d0b5b71fcb6) over HTTPS. For offline work pass the same GitHub source tarball as a second argument. It checks the archive's SHA-256 before unpacking and running Dawn's own `setup-wallpapers`. A different archive needs a fresh review. The helper creates a new `starship-dawn` under the supplied directory and prints just that path on success. It leaves existing destinations, including broken links, alone. It never selects the theme or runs the theme installer.
 
 ## Add a theme without switching
 
@@ -46,6 +46,8 @@ To try it, use the Omarchy picker. To undo, switch away first, check for persona
 
 The [stable image](https://nightly.omarchy.org/stable/4.6.1/544/omarchy-4.6.1.qcow2) was booted in a disposable x86 VM. We transferred the reviewed archive, used the guest's theme directory as the destination and selected Dawn with `OMARCHY_THEME_WAIT=1 omarchy theme set starship-dawn`. Waiting lets an agent inspect the files after Omarchy runs its hooks.
 
+This trial used Dawn at 25f8a85. The pinned revision after it changes one color, the green behind btop's selected row, where the accent now measures 5.04∶1 instead of 3.54∶1. The guest trial hasn't been repeated with it.
+
 - Flight 14 Dawn appeared first. Six calls to `omarchy theme bg next` visited Starbase Liftoff, Engine Cluster, Morning Pad, Tree Tops, Kanagawa and Flight 14 Dawn again. A missing Kanagawa image stopped preparation before publishing a partial theme.
 - Ghostty's 12 pt JetBrainsMono Nerd Font stayed legible beside Zed at scale 1. In Ghostty, ivory on ink measured **10.79∶1** by relative luminance. Selected text used brighter ivory on green (**5.89∶1**). Omazed used its own translucent apricot selection.
 - The focused border ran from rose to apricot. A real Git diff showed sage additions and coral deletions. Both open apps followed Dawn → Tokyo Night → Dawn without restarting. We checked their process IDs, generated colors and the visible windows.
@@ -56,4 +58,4 @@ The [stable image](https://nightly.omarchy.org/stable/4.6.1/544/omarchy-4.6.1.qc
 
 ## Sources
 
-Dawn remains [independently installable](https://github.com/arpitjalan/omarchy-starship-dawn#installation). The snapshot includes its [MIT license](https://github.com/arpitjalan/omarchy-starship-dawn/blob/25f8a859b8cade302baa353131e532f593d4b13d/LICENSE) and [credits and wallpaper notices](https://github.com/arpitjalan/omarchy-starship-dawn/blob/25f8a859b8cade302baa353131e532f593d4b13d/NOTICE.md). Wallpaper files come from the user's local Omarchy package, tested at `2026.12.01-1`. Flight 14 Dawn is a SpaceX photograph. Keep full-photo captures local and review screenshots before publication.
+Dawn remains [independently installable](https://github.com/starbayhq/starship-dawn#installation). The snapshot includes its [MIT license](https://github.com/starbayhq/starship-dawn/blob/5f501966b4096427ced56cc869866d0b5b71fcb6/LICENSE) and [credits and wallpaper notices](https://github.com/starbayhq/starship-dawn/blob/5f501966b4096427ced56cc869866d0b5b71fcb6/NOTICE.md). Wallpaper files come from the user's local Omarchy package, tested at `2026.12.01-1`. Flight 14 Dawn is a SpaceX photograph. Keep full-photo captures local and review screenshots before publication.

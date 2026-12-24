@@ -10,7 +10,7 @@ The first trial paired Starship Dawn with three applications and volume keys. We
 
 | Experience | First trial | What remains under the user's control |
 | --- | --- | --- |
-| Open the session | Public [Starship Dawn](https://github.com/arpitjalan/omarchy-starship-dawn), starting with Flight 14 Dawn. Deep teal behind ivory text, a rose-to-apricot focus border. | Keep an existing theme, wallpaper or checkout. Use Omarchy's own picker. |
+| Open the session | Public [Starship Dawn](https://github.com/starbayhq/starship-dawn), starting with Flight 14 Dawn. Deep teal behind ivory text, a rose-to-apricot focus border. | Keep an existing theme, wallpaper or checkout. Use Omarchy's own picker. |
 | **Super+Enter** | Ghostty with [12 pt text](../flight-kit/ghostty/deck.conf). | Keep the generated theme include, font family, login shell and system scaling. Review a change of terminal. |
 | **Super+Shift+N** | Zed with Omazed, [unified diffs, the project panel on the left and fewer panel buttons](../flight-kit/zed/settings.json). | Preserve font sizes, extensions, AI choices and existing preferences. Review text associations separately. |
 | **Super+Ctrl+↑ / ↓** | [Repeatable volume keys](../config/hypr/volume.lua) for keyboards without a media row. | Skip conflicting bindings. Keep the Omarchy menu, power panel, window swaps and built-in shortcut search. |
@@ -28,7 +28,7 @@ The reference is packaged Omarchy **4.6.1-1 stable x86**. `omarchy pkg defaults 
 - Use [Omarchy's terminal installer](https://github.com/omacom/omarchy/blob/v4.6.1/bin/omarchy-install-terminal) deliberately. It selects the terminal and seeds only an absent directory. Prepare the base config before adding an include. Verify the actual package and effective default even after exit 0.
 - The [Zed installer](https://github.com/omacom/omarchy/blob/v4.6.1/bin/omarchy-install-editor-zed) requests both packages, runs theme setup and opens Zed. [Selecting the editor](https://github.com/omacom/omarchy/blob/v4.6.1/bin/omarchy-default-editor) also changes text handlers. Preview those effects. Do not feed the whole package list blindly to a package manager.
 - Keep native tiling, **Super+Tab**, **Super+K** and **Super+Space**. Inspect effective bindings at install time. The packaged defaults are only a baseline.
-- Use the public Dawn [wallpaper helper](https://github.com/arpitjalan/omarchy-starship-dawn/blob/25f8a859b8cade302baa353131e532f593d4b13d/setup-wallpapers) as the source map. It looks up six images on the machine. Never redistribute the photographs or replace a conflicting theme. Review missing assets before switching.
+- Use the public Dawn [wallpaper helper](https://github.com/starbayhq/starship-dawn/blob/5f501966b4096427ced56cc869866d0b5b71fcb6/setup-wallpapers) as the source map. It looks up six images on the machine. Never redistribute the photographs or replace a conflicting theme. Review missing assets before switching.
 
 ## Flight Kit audit
 

@@ -12,7 +12,7 @@ Start with Omarchy in a virtual machine you can throw away. Run the commands fro
 
 On a fresh workstation these commands cover Starship Dawn only. Setup keeps other themes, apps, launchers and services. Put any intentional removals in a separate step in your own Flight Kit. See the [handbook](handbook.md) for the distinction between skipping, undoing and removing. Review the pending changes before confirming in a terminal. Answer `y` or `yes` to apply. Anything else changes nothing. Conflicts stop setup before any writes.
 
-Deck verifies the [pinned theme](https://github.com/arpitjalan/omarchy-starship-dawn/tree/25f8a859b8cade302baa353131e532f593d4b13d) before running its wallpaper helper. It copies six local images and asks Omarchy to switch themes. This changes the wallpaper, retints running apps, reloads terminals and runs existing theme hooks. Check your hooks first. If you edit or rename one after the preview, even through a link, Deck asks for a new review. If it can't read one, it won't switch themes. Omarchy can use elevated privileges for browser and splash colors. Deck suppresses Herdr theme propagation for this switch.
+Deck verifies the [pinned theme](https://github.com/starbayhq/starship-dawn/tree/5f501966b4096427ced56cc869866d0b5b71fcb6) before running its wallpaper helper. It copies six local images and asks Omarchy to switch themes. This changes the wallpaper, retints running apps, reloads terminals and runs existing theme hooks. Check your hooks first. If you edit or rename one after the preview, even through a link, Deck asks for a new review. If it can't read one, it won't switch themes. Omarchy can use elevated privileges for browser and splash colors. Deck suppresses Herdr theme propagation for this switch.
 
 ## Optional Flight Kit
 
@@ -51,7 +51,7 @@ When guided setup links the starter's Ghostty file, it shows [a first edit](../R
 - **Ghostty and Zed.** The kit links terminal settings and Zed's global settings. Local editor settings supply the Omarchy font and Omazed theme. A packaged generator and theme hook refresh the palette. The starter sets **Super+Enter** and **Super+Shift+N** launchers and leaves file associations alone. Setup opens neither app.
 - **mpv and volume.** The player holds the last frame and caps floating video size. Setup checks the active keymap before adding **Super+Ctrl+↑ / ↓** to stock bindings and reloading Hyprland. New volume bindings work across Hyprland submaps, including launchers. A conflicting chord in another submap blocks setup. A [personal link](personalization.md) stays in charge.
 
-Setup downloads Dawn's public archive over HTTPS and checks SHA-256. For a guest without network access, pass `--archives DIR` to preview and apply with `dawn.tar.gz` from the [pinned revision](https://github.com/arpitjalan/omarchy-starship-dawn/tree/25f8a859b8cade302baa353131e532f593d4b13d). Packages must already be installed or available in pacman's cache.
+Setup downloads Dawn's public archive over HTTPS and checks SHA-256. For a guest without network access, pass `--archives DIR` to preview and apply with `dawn.tar.gz` from the [pinned revision](https://github.com/starbayhq/starship-dawn/tree/5f501966b4096427ced56cc869866d0b5b71fcb6). Packages must already be installed or available in pacman's cache.
 
 ## Install a separate package list
 

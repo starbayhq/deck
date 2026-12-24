@@ -4,7 +4,7 @@
 
 [deck.starbayhq.com](https://deck.starbayhq.com) · [Starbay on GitHub](https://github.com/starbayhq)
 
-Deck brings [Starship Dawn](https://github.com/arpitjalan/omarchy-starship-dawn) and six wallpapers to [Omarchy](https://omarchy.org/). **A fresh Deck install adds and selects the theme only.** Your other themes, apps and shortcuts stay in place. A Flight Kit is your own folder of app settings and packages. The optional [starter](flight-kit/) adds the tools and settings shown below.
+Deck brings [Starship Dawn](https://github.com/starbayhq/starship-dawn) and six wallpapers to [Omarchy](https://omarchy.org/). **A fresh Deck install adds and selects the theme only.** Your other themes, apps and shortcuts stay in place. A Flight Kit is your own folder of app settings and packages. The optional [starter](flight-kit/) adds the tools and settings shown below.
 
 [Open the Deck handbook](docs/handbook.md) to see what changes, make your first edit or bring your existing setup.
 
@@ -92,6 +92,6 @@ Each one is useful without the others. Deck doesn't install them.
 
 ## Credits and license
 
-Deck is built on [Omarchy](https://omarchy.org/) and uses its commands, themes and wallpapers. [Starship Dawn](https://github.com/arpitjalan/omarchy-starship-dawn) is a separate project with its own license. See the [wallpaper sources and photo credits](docs/appearance.md#sources).
+Deck is built on [Omarchy](https://omarchy.org/) and uses its commands, themes and wallpapers. [Starship Dawn](https://github.com/starbayhq/starship-dawn) is part of Deck. It has its own repository and license, and you can use it without Deck. See the [wallpaper sources and photo credits](docs/appearance.md#sources).
 
 Deck's code and documentation are available under the [MIT License](LICENSE). The license doesn't cover the Starbay names and logos, or the photographs visible in screenshots.
