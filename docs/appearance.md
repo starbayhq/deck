@@ -54,7 +54,7 @@ This trial used Dawn at 25f8a85. The pinned revision after it changes one color,
 - An existing theme, linked destinations and a personal background were preserved. These were isolated tests. A physical notebook, scaled monitor and user acceptance trial remain open.
 - The separate theme helper added a public Git theme over HTTPS without changing the active colors, wallpaper or shell settings. Omarchy listed the checkout in `omarchy theme extras`. A second run kept the existing copy. Selecting it through the picker, switching back and removing it with Omarchy all worked.
 
-`./tests/appearance.sh` checks conflicts and a damaged archive offline. Add `--online` or a local archive path to compare the six images byte-for-byte with the local package and run Omarchy's native preview check. This does not touch the active session.
+`./tests/appearance.sh` checks conflicts and a damaged archive offline. Add `--online` or a local archive path to compare the six images byte-for-byte with the local package and run Omarchy's native preview check on smaller copies. This does not touch the active session.
 
 ## Sources
 

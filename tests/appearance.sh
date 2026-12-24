@@ -54,8 +54,15 @@ files=("$dawn"/backgrounds/*)
 [[ ${#files[@]} == 6 && ${files[0]##*/} == 1-flight14-dawn.webp ]]
 for i in "${!sources[@]}"; do
     cmp "$stock/${sources[i]}" "${files[i]}"
+    read -r width height < <(magick identify -format '%w %h\n' "${files[i]}")
+    (( width >= 1920 && height >= 1080 ))
 done
-OMARCHY_PATH=/usr/share/omarchy omarchy agent look theme "$dawn" --out "$tmp/preview.png" | tee "$tmp/report"
+# Omarchy gives each image 30 seconds. On an ARM notebook a full-size one took 35.
+small="$tmp/small/starship-dawn"
+mkdir "$tmp/small"
+cp -R "$dawn" "$small"
+magick mogrify -resize '1920x1080^' "$small"/backgrounds/*
+OMARCHY_PATH=/usr/share/omarchy omarchy agent look theme "$small" --out "$tmp/preview.png" | tee "$tmp/report"
 grep -Fxq 'problems: none' "$tmp/report"
 [[ -s $tmp/preview.png ]]
 echo "Dawn wallpaper order and native preview passed."
