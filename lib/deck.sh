@@ -125,7 +125,7 @@ deck() {
     # Even a mistake in an earlier argument should get a JSON answer.
     for answer; do if [[ $answer == --json ]]; then json=1; fi; done
     exec 3>&1
-    local choices='' archives='' terminal=1 editor=1 notes=0 volume=1 flight_kit='' package_list=''
+    local choices='' archives='' terminal=1 editor=1 notes=0 volume=1 flight_kit='' typed_kit='' package_list=''
     local -a changes=() missing=() requested=()
     local -A source_file=() observed=() wanted=() kit_inputs=()
     while (( $# )); do
@@ -143,7 +143,7 @@ deck() {
                 shift ;;
             --flight-kit)
                 [[ -n ${2:-} ]] || stop 2 "Expected a Flight Kit directory."
-                flight_kit=$(realpath -m -- "$2") || stop 2 "Cannot resolve the Flight Kit directory."
+                flight_kit=$(realpath -m -- "$2") && typed_kit=$(realpath -ms -- "$2") || stop 2 "Cannot resolve the Flight Kit directory."
                 scope=flight-kit
                 shift ;;
             --skip-volume) volume=0 ;;
@@ -180,8 +180,10 @@ deck() {
         if [[ $operation == install && ! -f $state/flight-kit && $flight_kit -ef flight-kit ]]; then
             stop 2 "This is Deck's starter. Copy it to a new directory first, then preview your copy. See flight-kit/README.md."
         fi
+        # A moved kit can leave a link at its old path. Undo still goes by that path.
+        if [[ $operation == uninstall && -f $state/flight-kit && $typed_kit == "$(connected_kit)" ]]; then flight_kit=$typed_kit; fi
         if [[ -f $state/flight-kit ]] && ! printf '%s\0' "$flight_kit" | cmp -s - "$state/flight-kit"; then
-            stop 2 "Another Flight Kit owns these settings. Use its original path to preview removal first." other-kit
+            stop 2 "Another Flight Kit owns these settings: $(connected_kit). Use that path to preview removal first, even if the folder has moved." other-kit
         fi
     elif (( ! volume )); then
         stop 2 "--skip-volume requires --flight-kit."

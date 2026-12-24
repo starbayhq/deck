@@ -24,7 +24,7 @@ Try **Ctrl+Plus** in Ghostty, then **Ctrl+0** to reset. To keep a larger size, c
 font-size = 14
 ```
 
-Save, then press **Ctrl+Shift+Comma** in Ghostty to reload its settings. A new window alone keeps the old size while Ghostty is running. Check the size in your settings with `ghostty +show-config --changes-only=false | grep '^font-size '`. Set the line back to 12 and reload to undo.
+Save, then press **Ctrl+Shift+Comma** in Ghostty to reload its settings. A new window alone keeps the old size while Ghostty is running. Check the size in your settings with `ghostty +show-config --changes-only=false | grep '^font-size '`. Set the line back to 12 and reload to undo. This line also wins over `omarchy display text size`, which keeps scaling everything else.
 
 **If the size stays the same**, check the last lines of `~/.config/ghostty/config`. The starter setup keeps Omarchy's theme and font family and adds these includes.
 

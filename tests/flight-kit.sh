@@ -203,6 +203,9 @@ preview "${install[@]}"
 assert_report 'any(.actions[]; .key=="packages" and .diff=="tree 1.0")'
 assert_report '.packages=={requested:["mpv","tree"],missing:["tree"]}'
 [[ ! -e $player && ! -e $state ]]
+# Upgrading something that was already here doesn't make it Deck's.
+printf '%s\n' 'mpv 2.1||' 'tree 1.0||' >"$HOME/transaction"
+preview "${install[@]}"
 
 # Change only the bytes during the transaction. The link itself still points
 # at the reviewed path. No settings should have been published when we stop.
@@ -218,8 +221,8 @@ assert_report '.status=="stale" and (.message | contains("mpv/deck.conf"))'
 apply "${undo[@]}"
 assert_report 'has("packages")|not'
 [[ ! -e $state/flight-kit && -f $file ]]
-grep -Fxq tree "$state/packages"
-rm "$state/packages" "$HOME/installed"
+[[ $(<"$state/packages") == tree ]]
+rm "$state/packages" "$HOME/installed" "$HOME/transaction"
 echo "An edit during package installation stopped setup before linking."
 
 echo mpv >"$flight_kit/packages.list"
@@ -265,12 +268,32 @@ apply "$repo/install.sh" --flight-kit "$flight_kit"
 assert_report '(.applied|not) and .changes==[]'
 run 2 "$repo/uninstall.sh" --flight-kit "$tmp/other" --dry-run
 assert_report '.status=="other-kit" and (.ready|not)'
+jq -e --arg kit "$flight_kit" '.message|contains($kit)' "$tmp/result" >/dev/null
 cp -R "$flight_kit" "$tmp/recovered kit"
 run 2 "$repo/check.sh" --flight-kit "$tmp/recovered kit"
 assert_report '.status=="other-kit" and (.ready|not) and (has("flight_kit")|not)'
 [[ $player/deck.conf -ef $file ]]
 apply "$repo/uninstall.sh"
 [[ -L $player/deck.conf && -L $dawn ]]
+jq -e --arg kit "$flight_kit" '.also_recorded==["./uninstall.sh","--flight-kit",$kit,"--dry-run"]' "$tmp/result" >/dev/null
+"${cli_env[@]}" "$repo/uninstall.sh" --dry-run >"$tmp/screen"
+grep -Fxq "  ./uninstall.sh --flight-kit $(printf %q "$flight_kit") --dry-run" "$tmp/screen"
+if grep -q 'Nothing left' "$tmp/screen"; then exit 1; fi
+# A moved kit can leave a link behind. Its old path still previews undo.
+mv "$flight_kit" "$tmp/moved kit"
+ln -s "$tmp/moved kit" "$flight_kit"
+preview "${undo[@]}"
+run 2 "$repo/uninstall.sh" --flight-kit "$tmp/moved kit" --dry-run
+rm "$flight_kit"
+preview "${undo[@]}"
+mv "$tmp/moved kit" "$flight_kit"
+# The other scope is named after a kit's undo too.
+mkdir -p -m 700 "$HOME/.local/state/starbay-deck"
+mkdir "$HOME/.local/state/starbay-deck/dawn"
+echo absent >"$HOME/.local/state/starbay-deck/dawn/before"
+preview "${undo[@]}"
+assert_report '.also_recorded==["./uninstall.sh","--dry-run"]'
+rm -r "$HOME/.local/state/starbay-deck"
 legacy="$HOME/.local/state/starbase-flight-kit"
 mv "$state" "$legacy"
 run 0 "$repo/check.sh" --flight-kit "$flight_kit"

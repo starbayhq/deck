@@ -10,8 +10,10 @@ errors=$(hyprctl configerrors)
 
 # Check effective symbolic bindings, including ones hidden by the shortcut menu.
 # This is a smoke test, not authorization to add or replace a shortcut.
-jq -Men --argjson binds "$binds" --argjson plugins "$plugins" \
+# A busy session has more bindings than one argument can hold, so read them from stdin.
+jq -Me --argjson plugins "$plugins" \
     --arg terminal "$terminal" --arg editor "$editor" --arg errors "$errors" '
+    . as $binds |
     def keys($mask; $key):
         [$binds[] | select(.modmask == $mask and .submap == "" and .key != ""
             and (.key | split("+") | last | gsub("\\s"; "") | ascii_upcase) == $key)];
@@ -47,4 +49,4 @@ jq -Men --argjson binds "$binds" --argjson plugins "$plugins" \
                 else all(.[]; .description != "JotDown") end)
         }
     } | ., (if all(.checks[]; .) then empty else "Workstation checks failed.\n" | halt_error(1) end)
-'
+' <<<"$binds"

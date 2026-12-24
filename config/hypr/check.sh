@@ -70,7 +70,7 @@ if [[ ${1:-} == --json ]]; then
 else
     jq -r 'to_entries[] |
         if .value.status == "available" then "\(.value.keys) is available for \(.key).lua."
-        elif .value.status == "skip" then "Skip \(.key).lua. \(.value.reason)."
+        elif .value.status == "skip" then empty
         else "Skip \(.key).lua. Already using Super+Ctrl+\(.value.occupied | join(", Super+Ctrl+"))."
         end' <<<"$report"
 fi

@@ -10,11 +10,11 @@ To mix existing settings with a starter copy, set up your own files first. Keep 
 
 | Existing file | Behavior |
 | --- | --- |
-| `~/.config/omarchy/themes/starship-dawn` | Deck can verify an active linked checkout with matching colors and a wallpaper. It never switches to that link or takes it over. |
+| `~/.config/omarchy/themes/starship-dawn` | Deck can verify an active linked checkout, or a copy from `omarchy theme install` once you run its `setup-wallpapers` script and select it again, with matching colors and a wallpaper. It never switches to your copy or takes it over. |
 | `~/.config/ghostty/config` | A readable personal link keeps control of all settings and includes. The kit skips its terminal files. |
 | `~/.config/ghostty/config.user` | A personal size in an existing stock configuration with one final personal include wins. If the kit is already linked, the report shows both its source and the personal override. |
 | `~/.config/xdg-terminals.list` | A customized regular file stays yours when `omarchy default terminal` confirms Ghostty. Use `--keep-terminal` for a different launcher, a link or a Hyprland-specific preference. |
-| `~/.config/mpv/mpv.conf` | A readable link keeps control of playback. Setup skips both player files. A different regular file needs review. |
+| `~/.config/mpv/mpv.conf` | A readable link keeps control of playback. Setup skips both player files. A different regular file needs review. To leave playback alone, remove `mpv` from `packages.list`. |
 | `~/.config/zed/global_settings.json` | An existing file keeps control of diffs and panels. A fresh setup links this path to `zed/settings.json` in your copy. |
 | `~/.config/zed/settings.json` | An existing local file keeps control even if there is no global file. Setup skips the kit's editor files and theme hook. On a fresh setup this file sets the font and Omazed theme. Later edits are preserved. |
 | `~/.config/hypr/bindings.lua` | A readable link controls the shortcuts. Setup never executes that file, reloads it or promises those keys work. |

@@ -10,9 +10,10 @@ json_report() {
           (if $size != "" then {ghostty_font_size:($size|tonumber)} else {} end) +
           (if $flight_kit != "" then {flight_kit:$flight_kit} else {} end) +
           (if $list != "" then {package_list:$list} else {} end) +
+          (if $ARGS.positional != [] then {also_recorded:$ARGS.positional} else {} end) +
           (if ($flight_kit != "" or $list != "") and $op != "uninstall" then
              {packages:{requested:($requested|split(" ")),missing:($missing|split(" "))}}
-           else {} end)' "$work/actions"
+           else {} end)' "$work/actions" --args -- "${other[@]}"
 }
 
 # Read just the size in Ghostty's settings. A personal include can win even
@@ -22,6 +23,30 @@ ghostty_size() {
     ghostty +show-config --changes-only=false |
         awk '$1 == "font-size" && $2 == "=" && $3 ~ /^[0-9]+([.][0-9]+)?$/ {print $3; found++}
              END {if (found != 1) exit 1}'
+}
+
+# Deck and a kit are undone separately. Print the path of a connected one.
+connected_kit() {
+    local file path
+    for file in "$HOME"/.local/state/{starbay,starbase}-flight-kit/flight-kit; do
+        if [[ -f $file ]] && IFS= read -r -d '' path <"$file"; then printf '%s' "$path"; return; fi
+    done
+    return 1
+}
+
+# Undo leaves the other scope alone. Set the caller's `other` to the command that
+# previews it, or leave it empty.
+other_undo() {
+    local kit record
+    other=()
+    [[ $operation == uninstall ]] || return 0
+    if [[ -n $flight_kit ]]; then
+        for record in "$HOME"/.local/state/{starbay,starbase}-deck/*/before; do
+            if [[ -e $record ]]; then other=(./uninstall.sh --dry-run); fi
+        done
+    elif kit=$(connected_kit); then
+        other=(./uninstall.sh --flight-kit "$kit" --dry-run)
+    fi
 }
 
 first_edit() {
@@ -38,6 +63,8 @@ first_edit() {
 
 show() {
     local size='' accent='' reset=''
+    local -a other
+    other_undo
     if [[ -n $flight_kit && $operation != uninstall ]] && (( ! dry && ! blocked && ! ${#changes[@]} )) &&
         jq -se 'any(.[]; .key=="ghostty")' "$work/actions" >/dev/null && command -v ghostty >/dev/null; then
         size=$(ghostty_size) || size=''
@@ -93,8 +120,14 @@ show() {
     elif [[ $operation == uninstall ]]; then
         if jq -se 'any(.[]; .status=="preserved")' "$work/actions" >/dev/null; then
             echo "Deck kept the files above and their backups for you to review."
-        else
+        elif (( ! ${#other[@]} )); then
             echo "Nothing left to undo."
+        fi
+        if (( ${#other[@]} )); then
+            if [[ -n $flight_kit ]]; then echo "Deck's theme is separate. To undo it too, preview it first."
+            else echo "Your Flight Kit is still connected. To undo it too, preview it first."; fi
+            printf -v other '%q ' "${other[@]}"
+            printf '  %s\n' "${other% }"
         fi
     else
         if [[ $choices == dawn && $applied == true ]]; then
@@ -115,8 +148,8 @@ show() {
         fi
         if selected dawn; then echo "  Super+Ctrl+Space Pick a wallpaper"; fi
         if [[ -n $size ]]; then printf '  Ghostty          %s pt in your settings\n' "$size"; fi
-        if [[ $applied == true && $yes == 0 && $choices == dawn && ! -e $HOME/flight-kit && ! -L $HOME/flight-kit &&
-              ! -e $HOME/.local/state/starbay-flight-kit/flight-kit && ! -e $HOME/.local/state/starbase-flight-kit/flight-kit ]]; then
+        if [[ $applied == true && $yes == 0 && $choices == dawn && ! -e $HOME/flight-kit && ! -L $HOME/flight-kit ]] &&
+            ! connected_kit >/dev/null; then
             printf '\n  Want Ghostty, Zed and mpv too? Copy the starter, then preview it from Deck.\n'
             echo '  mkdir "$HOME/flight-kit" && cp -R flight-kit/. "$HOME/flight-kit/"'
             echo '  ./install.sh --flight-kit "$HOME/flight-kit" --dry-run'

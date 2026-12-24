@@ -201,11 +201,12 @@ personal_ghostty_include() {
             END {exit (bad || count != 1)}'
 }
 
-# The font menu writes the family into Omarchy's own file. Stage the packaged
-# file with the owner's font, so that choice is not taken for a custom config.
+# Omarchy's font and text size settings write into its own file. Stage the packaged
+# file with the owner's choices, so they are not taken for a custom config.
 stock_ghostty() {
-    FONT=$(grep -m1 '^font-family = ".*"$' "$1") awk '
-        ENVIRON["FONT"] != "" && /^font-family = ".*"$/ {print ENVIRON["FONT"]; next} {print}' \
+    FONT=$(grep -m1 '^font-family = ".*"$' "$1") SIZE=$(grep -m1 -Ex 'font-size = [0-9.]+' "$1") awk '
+        ENVIRON["FONT"] != "" && /^font-family = ".*"$/ {print ENVIRON["FONT"]; next}
+        ENVIRON["SIZE"] != "" && /^font-size = [0-9.]+$/ {print ENVIRON["SIZE"]; next} {print}' \
         /usr/share/omarchy/config/ghostty/config
 }
 
@@ -445,8 +446,11 @@ apply_changes() {
             packages)
                 unset OMARCHY_PKG_DEFER OMARCHY_PKG_QUEUE_FILE
                 # Keep the reviewed dependency list even if the transaction
-                # is interrupted. Undo reports only names still installed.
-                if [[ -n $state ]]; then cut -d' ' -f1 "$work/packages" >>"$state/packages"; fi
+                # is interrupted. Undo reports only names still installed. Leave
+                # out upgrades of packages that were here before.
+                if [[ -n $state ]]; then
+                    LC_ALL=C comm -13 <(pacman -Qq | LC_ALL=C sort) <(cut -d' ' -f1 "$work/packages" | LC_ALL=C sort) >>"$state/packages"
+                fi
                 if (( yes )); then
                     sudo -n pacman -S --noconfirm --needed -- "${missing[@]}" ||
                         stop 3 "Package installation needs attention. Run omarchy pkg add ${missing[*]}, then preview again." waiting

@@ -185,7 +185,7 @@ case "$*" in
         if { true >&3; } 2>/dev/null; then touch "$HOME/unexpected"; fi
         echo "$3" >"$HOME/.local/state/omarchy/current/theme.name"; echo "$3" >>"$HOME/switched" ;;
     'font current') cat "$HOME/font" 2>/dev/null || echo 'Test Font' ;;
-    'hyprland window transparency') echo opaque ;;
+    'hyprland window transparency') cat "$HOME/window" 2>/dev/null || echo opaque ;;
     'default editor') cat "$HOME/.local/state/omarchy/defaults/editor" ;;
     'default terminal') if grep -q ghostty "$HOME/.config/xdg-terminals.list"; then echo ghostty; else echo foot; fi ;;
     *) exit 1 ;;
@@ -255,6 +255,18 @@ edited_palette() {
     cp "$stock/themes/tokyo-night/colors.toml" "$HOME/.local/state/omarchy/current/theme/"
     apply ./install.sh --only zed --keep-editor
     preview ./install.sh --only dawn
+    # Omazed writes another palette for glassy windows, but only on the next theme
+    # change. This one comes from a later theme, so it no longer matches the record.
+    local palette="$HOME/.config/zed/themes/omazed.json" colors="$HOME/.local/state/omarchy/current/theme/colors.toml"
+    cp "$stock/themes/kanagawa/colors.toml" "$colors"
+    /usr/bin/omazed-generator.sh "$colors" "$HOME" /usr/bin/omazed-theme.tpl dark opaque >/dev/null
+    cat "$HOME/omazed.json" >"$palette"
+    echo glassy >"$HOME/window"
+    preview ./install.sh --only dawn
+    # Nothing is lost if the palette is gone.
+    mv "$HOME/.config/zed/themes/omazed.json" "$HOME/aside"
+    preview ./install.sh --only dawn
+    mv "$HOME/aside" "$HOME/.config/zed/themes/omazed.json"
     echo ' ' >>"$HOME/.config/zed/themes/omazed.json"
     run 3 ./install.sh --only dawn --dry-run
     assert_report 'any(.actions[]; .key=="theme" and .status=="conflict" and (.target|endswith("/omazed.json")))'
@@ -366,8 +378,8 @@ later_edits() {
     fresh "$FUNCNAME" ghostty mpv
     local config="$HOME/.config/ghostty/config" player="$HOME/.config/mpv/mpv.conf" line
     mkdir -p "${config%/*}"
-    # The font menu edits this file, with or without Ghostty installed.
-    sed 's/^font-family = .*/font-family = "A \& B \/ C"/' "$stock/config/ghostty/config" >"$config"
+    # The font menu and text size setting edit this file, with or without Ghostty installed.
+    sed 's/^font-family = .*/font-family = "A \& B \/ C"/; s/^font-size = .*/font-size = 14/' "$stock/config/ghostty/config" >"$config"
     cp "$config" "$HOME/original"
     apply "${install[@]}"
     apply "${undo[@]}"
@@ -592,12 +604,14 @@ interrupted_removal() {
     preview ./uninstall.sh
     fake rm <<'SH'
 for path; do
-    if [[ $path == */omarchy/themes/* ]]; then find "$path" -name colors.toml -delete; exit 73; fi
+    if [[ $path == */omarchy/.deck.* ]]; then find "$path" -name colors.toml -delete; exit 73; fi
 done
 exec /usr/bin/rm "$@"
 SH
     run 73 ./uninstall.sh --yes --expect-plan "$id"
     /usr/bin/rm "$tmp/bin/rm"
+    # Omarchy would list a leftover here as another theme.
+    [[ -z $(ls -A "${dawn%/*}") && -n $(ls -d "$HOME"/.config/omarchy/.deck.*) ]]
     apply ./uninstall.sh
     [[ ! -e $dawn && ! -e $HOME/.local/state/starbay-deck/dawn ]]
 }
@@ -620,11 +634,46 @@ later_theme() {
     echo mine >"$name"
     mkdir "$HOME/.config/omarchy/themes/mine"
     run 3 ./install.sh --dry-run
-    assert_report 'any(.actions[]; .key=="theme" and .status=="conflict" and (.effect|contains("custom theme mine")))'
+    assert_report 'any(.actions[]; .key=="theme" and .status=="conflict" and (.effect|contains("custom theme mine") and contains("pick a stock theme")))'
+    # Dawn from omarchy theme install stays yours. Deck checks it but never selects or removes it.
+    rm -r "$HOME/.local/state/starbay-deck"
+    echo starship-dawn >"$name"
+    mv "$HOME/.config/omarchy/themes/starship-dawn/backgrounds" "$HOME/"
+    run 3 ./check.sh
+    assert_report 'any(.actions[]; .key=="dawn" and .status=="conflict" and (.effect|contains("setup-wallpapers")))'
+    mv "$HOME/backgrounds" "$HOME/.config/omarchy/themes/starship-dawn/"
+    run 0 ./check.sh
+    assert_report '[.actions[] | select(.key=="dawn" or .key=="theme") | .status]==["preserved","present"]'
+    echo tokyo-night >"$name"
+    run 3 ./install.sh --dry-run
+    assert_report 'any(.actions[]; .key=="theme" and .status=="conflict" and (.effect|contains("your own copy")))'
+}
+
+# Omarchy would list a half-prepared theme. A hard kill must not leave one there.
+hidden_staging() (
+    fresh "$FUNCNAME"
+    source lib/files.sh
+    local themes="$HOME/.config/omarchy/themes" state="$HOME/records" work="$HOME/work" scratch='' journal=''
+    local -A observed=([dawn]=absent) wanted=([dawn]='')
+    mkdir "$state" "$work"
+    build_asset() { ls -A "$themes" >"$HOME/seen"; mkdir "$2/new"; echo colors >"$2/new/colors.toml"; }
+    publish dawn
+    [[ ! -s $HOME/seen && -f $themes/starship-dawn/colors.toml && $(ls -A "$themes") == starship-dawn ]]
+)
+
+# A blocked choice names the step that leaves it out.
+skipped_choice() {
+    fresh "$FUNCNAME" mpv
+    mkdir -p "$HOME/.config/mpv"
+    echo mine >"$HOME/.config/mpv/mpv.conf"
+    run 3 "${install[@]}" --dry-run
+    assert_report 'any(.actions[]; .key=="mpv_config" and .status=="conflict" and (.effect|contains("Remove mpv from your kit")))'
+    : >"$kit/packages.list"
+    run 0 "${install[@]}" --dry-run
 }
 
 if (( ! $# )); then
-    set -- later_edits later_defaults new_defaults interrupted_removal later_theme edit_during_undo interrupted_record package_group personal_include personal_ghostty_include \
+    set -- later_edits later_defaults new_defaults interrupted_removal later_theme skipped_choice hidden_staging edit_during_undo interrupted_record package_group personal_include personal_ghostty_include \
         linked_record linked_hooks edited_palette surviving_hook zed_adds_settings
 fi
 for check in "$@"; do

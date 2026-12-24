@@ -86,7 +86,7 @@ id=$(jq -er 'select(.ready) | .plan_id' <<<"$preview")
 
 The installer rechecks the plan under a lock. It also checks the kit after package installation and before creating links. If you edit a reviewed setting during a download, packages can already be installed when setup returns `stale`. Review a fresh preview before continuing.
 
-JSON goes to stdout and progress goes to stderr. `actions` describes the current state and `changes` lists the work performed. A repeat run should return `applied: false` and an empty `changes` list. Failure can return just a `status` and `message`.
+JSON goes to stdout and progress goes to stderr. `actions` describes the current state and `changes` lists the work performed. A repeat run should return `applied: false` and an empty `changes` list. Failure can return just a `status` and `message`. Undo covers one scope. If the other one still has records, `also_recorded` holds the arguments that preview its removal.
 
 For a separate list, set `args=(--packages "$list")` before previewing. Verify `selection` is `packages` and `package_list` matches the resolved file path. The reviewed plan covers the path and contents. A change during installation can return `stale` after packages have been installed.
 
@@ -94,7 +94,7 @@ For either package scope, `packages.requested` lists the names in file order. `p
 
 If Zed needs a driver, the waiting package action reports `reason: "missing-provider"` and `requires: "vulkan-driver"`. Choose a provider for the actual hardware and preview again. A pending package action includes `elevation.required` and `elevation.interactive`, an argument list for installing the missing packages in an owner terminal if needed. Review the transaction before running it. After a manual install or a partial transaction, repeat the same preview and use its new plan ID. A completed package action needs no elevation.
 
-Exit 2 with `status: "other-kit"` means a different Flight Kit path owns the recorded settings. This can happen when checking a restored copy on a machine already in use. Return to the original kit for inspection. Keep the existing links and recovery records intact.
+Exit 2 with `status: "other-kit"` means a different Flight Kit path owns the recorded settings. This can happen when checking a restored copy on a machine already in use, or after moving the kit. The message names the recorded path. Return to that kit for inspection. If you moved it, preview undo with the old path, even if a link is there now. Then set up the kit from its new place. Keep the existing links and recovery records intact.
 
 For a fully configured kit, `ghostty_font_size` reports the point size in Ghostty's settings when available. A running Ghostty uses it after a reload with **Ctrl+Shift+Comma**. The field is absent from previews and when the size cannot be verified. A personal include may override the linked file. If shortcut inspection fails after virtual keyboard input, press a key on the workstation keyboard and repeat the preview. Keep the original shortcuts until the active layout can be checked.
 
@@ -135,7 +135,7 @@ Omarchy stores the dock and plugins in one file. If an earlier setup enabled a p
 
 Zed adds settings of its own as you use it. While Deck's theme and font are unchanged, undo removes only those two and keeps the rest. If you changed either one or added comments, the related Zed files stay for your review. If you set up the kit again later, what is left in `~/.config/zed/settings.json` stays in control. To use the kit's settings, move that file aside and preview again.
 
-The kit's Omazed hook regenerates `~/.config/zed/themes/omazed.json` on a theme change. If you edited that palette, Deck won't switch themes while any of your theme hooks mentions Omazed, whatever its name. Undo keeps Dawn for the same reason. Save your edits separately and review the hook before switching themes in Omarchy.
+The kit's Omazed hook regenerates `~/.config/zed/themes/omazed.json` on a theme change. If you edited that palette, Deck won't switch themes while any of your theme hooks mentions Omazed, whatever its name. Undo keeps Dawn for the same reason. Without edits of yours, the same message means that Omazed was updated or removed since it wrote the file. Pick your theme again, or move the file aside. Save your edits separately and review the hook before switching themes in Omarchy.
 
 **Earlier installations.** Existing recovery records under `~/.local/state/starbase-deck` or `~/.local/state/starbase-flight-kit` still work in place. No migration command is needed. If both old and new directories for the same scope contain records, setup stops so you can check both sets of backups. Review plain `./check.sh` and `./uninstall.sh --dry-run` for the earlier combined setup. The earlier `--only` choices remain available for targeted trials. They use that original history and install copies. A Flight Kit uses its own history and links.
 

@@ -99,12 +99,16 @@ matches_record() {
     esac
 }
 
-# Would Omazed write this palette again for the current theme?
+# Would Omazed write this palette again for the current theme? It has one for
+# glassy windows, but turning those on or off changes nothing until the next theme.
 generates_palette() {
-    local path="$HOME/${targets[palette]}" stage
-    [[ $1 =~ ^[a-f0-9]{64}$ && -f $path ]] && stage=$(mktemp -d "$work/palette.XXXXXXXX") &&
-        build_asset palette "$stage" >/dev/null && chmod --reference="$path" "$stage/new" &&
-        [[ $1 == "$(fingerprint "$stage/new")" ]]
+    local path="$HOME/${targets[palette]}" stage window
+    [[ $1 =~ ^[a-f0-9]{64}$ && -f $path ]] || return 1
+    for window in opaque blurred; do
+        if stage=$(mktemp -d "$work/palette.XXXXXXXX") && build_asset palette "$stage" "$window" >/dev/null &&
+            chmod --reference="$path" "$stage/new" && [[ $1 == "$(fingerprint "$stage/new")" ]]; then return 0; fi
+    done
+    return 1
 }
 
 # Does this file load Deck's fragment, itself or through a file it includes?
@@ -184,6 +188,19 @@ stage_without_addition() {
 # Is everything Deck added still in the file, as Deck wrote it?
 keeps_addition() { stage_without_addition "$1" "$2" && uses_addition "$1" "$HOME/${targets[$1]}"; }
 
+# Name the step that leaves out a choice.
+how_to_skip() {
+    local package
+    case $1 in
+        terminal|editor) echo "Use --keep-$1"; return ;;
+        ghostty|ghostty_config) package=ghostty ;;
+        mpv|mpv_config) package=mpv ;;
+        zed|zed_defaults|palette|marker|hook) package=zed ;;
+    esac
+    if [[ -n $flight_kit && -n ${package:-} ]]; then echo "Remove $package from your kit's packages.list"
+    else echo "Exclude this choice"; fi
+}
+
 # Source is a staged file, or empty for a pinned download / generated palette.
 # Only an absent destination or an explicitly supplied stock file may change.
 offer() {
@@ -224,7 +241,7 @@ offer() {
     fi
     if [[ $current != absent ]]; then
         if [[ ! -f $path || ! -f $stock ]] || ! cmp -s "$path" "$stock"; then
-            row "$key" conflict "$path" "Keep the existing configuration. Exclude this choice to continue." "$current"
+            row "$key" conflict "$path" "Keep the existing configuration. $(how_to_skip "$key") to continue." "$current"
             return
         fi
         chmod --reference="$path" "$source"
@@ -236,6 +253,14 @@ offer() {
     row "$key" pending "$path" "$detail" "$current $next" "$patch"
 }
 
+# Omarchy lists every folder beside a theme or plugin. Work one level up, so an
+# interruption never leaves half of one there.
+stage_beside() {
+    local parent=${2%/*}
+    case $1 in dawn|jotdown) parent=${parent%/*} ;; esac
+    mktemp -d -- "$parent/.deck.XXXXXXXX"
+}
+
 # Prepare the recovery record before touching the target. Publishing the
 # record and publishing each new file are separate, resumable renames.
 publish() {
@@ -243,7 +268,7 @@ publish() {
     local before=${observed[$key]}
     [[ $(snapshot "$path") == "$before" ]] || stop 4 "Changed during setup. Preview $path again."
     mkdir -p -- "${path%/*}"
-    stage=$(mktemp -d -- "${path%/*}/.deck.XXXXXXXX")
+    stage=$(stage_beside "$key" "$path")
     scratch=$stage
     case $key in
         dawn|jotdown|palette) build_asset "$key" "$stage" ;;
@@ -350,6 +375,9 @@ plan_undo() {
                     esac
                 fi
                 keep[${groups[$key]:-$key}]="~/${targets[$key]} was edited or replaced. To finish, $why and preview undo again"
+                if [[ $key == palette ]]; then
+                    keep[zed]="Deck can't confirm that Omazed wrote ~/${targets[palette]}. To finish, pick your theme again or move the file aside, and preview undo again"
+                fi
             fi
         fi
     done
@@ -430,7 +458,7 @@ restore() {
             fi
             # Move it out of the way in one step. Deleting a folder takes many,
             # and half of one would look like your edit after an interruption.
-            scratch=$(mktemp -d -- "${path%/*}/.deck.XXXXXXXX")
+            scratch=$(stage_beside "$key" "$path")
             mv -T -- "$path" "$scratch/old"
             rm -rf -- "$scratch"
             scratch=

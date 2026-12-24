@@ -5,16 +5,16 @@ current_dir="$HOME/.local/state/omarchy/current"
 
 plan_dawn() {
     local path="$HOME/${targets[dawn]}"
-    if [[ -L $path && ! -d $state/dawn && ! -d $state/theme ]]; then
-        # A personal checkout can already supply Dawn. Never select a linked
-        # theme or run its hooks on the owner's behalf.
+    if [[ ( -L $path || -d $path ) && ! -d $state/dawn && ! -d $state/theme ]]; then
+        # A linked checkout or omarchy theme install can already supply Dawn.
+        # Never select that theme or run its hooks on the owner's behalf.
         if safe_path "${path%/*}" && [[ -d $path/backgrounds && -s $path/colors.toml && -f $path/colors.toml && -r $path/colors.toml ]]; then
             realpath -ez -- "$path" >>"$work/inputs"
             sha256sum <"$path/colors.toml" >>"$work/inputs"
-            row dawn preserved "$path" "Keep your Dawn checkout and wallpapers."
+            row dawn preserved "$path" "Keep your own copy of Dawn and its wallpapers."
             plan_theme
         else
-            row dawn conflict "$path" "Check your Dawn link, colors and backgrounds."
+            row dawn conflict "$path" "Your own copy of Dawn needs colors.toml and wallpapers in backgrounds. After omarchy theme install, run its setup-wallpapers script and select Dawn again."
         fi
         return
     fi
@@ -56,7 +56,7 @@ palette_window() {
 }
 
 build_asset() {
-    local key=$1 stage=$2 theme="$current_dir/theme" mode=dark
+    local key=$1 stage=$2 window=${3:-} theme="$current_dir/theme" mode=dark
     case $key in
         dawn|jotdown)
             prepare_archive "$key" "$stage" "${archives:+$archives/$key.tar.gz}"
@@ -68,7 +68,7 @@ build_asset() {
             if [[ -f $theme/light.mode ]] || grep -Eq '^mode[[:space:]]*=[[:space:]]*"light"' "$theme/colors.toml"; then
                 mode=light
             fi
-            if ! /usr/bin/omazed-generator.sh "$theme/colors.toml" "$stage" /usr/bin/omazed-theme.tpl "$mode" "$(palette_window)" >"$work/omazed.log"; then
+            if ! /usr/bin/omazed-generator.sh "$theme/colors.toml" "$stage" /usr/bin/omazed-theme.tpl "$mode" "${window:-$(palette_window)}" >"$work/omazed.log"; then
                 cat "$work/omazed.log" >&2
                 return 1
             fi
@@ -114,6 +114,7 @@ can_refresh_palette() {
         choose_state "$scope"
         [[ -d $state/palette ]] || continue
         observed[theme_palette]=$(snapshot "$HOME/${targets[palette]}")
+        [[ ${observed[theme_palette]} != absent ]] || continue
         matches_record palette "${observed[theme_palette]}" || return 1
     done
 }
@@ -163,15 +164,15 @@ plan_theme() {
             row theme failed "Appearance" "Check the active colors and wallpaper with Omarchy."
         fi
         return
-    elif [[ -L $HOME/${targets[dawn]} ]]; then
-        row theme conflict "Appearance" "Select your linked Dawn theme yourself in Omarchy before retrying."
+    elif [[ -e $HOME/${targets[dawn]} && ! -d $state/dawn ]]; then
+        row theme conflict "Appearance" "Select your own copy of Dawn in Omarchy before retrying."
         return
     elif [[ ! -d /usr/share/omarchy/themes/$current || -e $HOME/.config/omarchy/themes/$current ]]; then
-        row theme conflict "Appearance" "Keep your custom theme $current. Exclude dawn to continue."
+        row theme conflict "Appearance" "Keep your custom theme $current. Deck can only undo to a stock theme. To use Dawn, pick a stock theme first, then preview again."
         return
     fi
     if [[ $current != "$next" ]] && ! can_refresh_palette; then
-        row theme conflict "$HOME/${targets[palette]}" "Switching themes would overwrite your changed Zed palette. Review the Omazed hook first."
+        row theme conflict "$HOME/${targets[palette]}" "Deck can't confirm that Omazed wrote this Zed palette, and switching themes would overwrite it. Pick your theme again or move the file aside, then preview again."
         return
     fi
     if ! observed[theme_hooks]=$(theme_hooks); then
