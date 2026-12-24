@@ -4,7 +4,7 @@
 declare -ar plugins=(hatchway dockside comet)
 declare -Ar plugin_commit=(
     [hatchway]=b55964f1b5a26663b3e5306478372a341d27f8a0
-    [dockside]=9a2cba808fab263a4a841258083ee801a0ff7435
+    [dockside]=cc3f0764fe83168146dec9b919027cf013c772cd
     [comet]=94256aeb114763a48e3bc6b5a4b5c59e3b797ec6
 )
 declare -Ar plugin_about=(
