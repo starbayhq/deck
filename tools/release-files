@@ -10,6 +10,7 @@ config/hypr/jotdown.lua
 config/hypr/volume.lua
 docs/appearance.md
 docs/curation.md
+docs/first-session.md
 docs/handbook.md
 docs/installation.md
 docs/personalization.md

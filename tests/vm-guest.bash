@@ -7,7 +7,7 @@ phase=$1
 trap 'echo "Deck trial failed on guest line $LINENO"' ERR
 trap 'systemctl --no-block poweroff' EXIT
 echo
-echo "Deck trial $phase on $(uname -r)"
+echo "Deck trial $phase on Omarchy $(pacman -Q omarchy | cut -d" " -f2), kernel $(uname -r)"
 [[ $(id -u omarchy) == 1000 ]]
 if [[ $phase != offline ]]; then
     # Only DHCP, the QEMU resolver and public HTTPS from the test guest.

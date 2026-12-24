@@ -109,6 +109,14 @@ We repeated the trial from a clone of the corrected version before publishing it
 - The scripted VM rehearsal now makes the same edits before its reboot and offline checks.
 - Someone who already used Omazed could not connect a kit, because setup refused a palette it had no record of. Setup now leaves a palette alone if Omazed would write it again or a theme hook updates it. The scripted rehearsal connects and removes a kit beside an existing Omazed setup, then checks that its hook and palette are unchanged.
 
+### Omarchy 4.6.2
+
+24 December 2026 · the same image, updated from 4.6.1 to 4.6.2 with `omarchy update` before setup, on kernel 7.3.10-6.
+
+- The [scripted VM rehearsal](#repeat-the-public-vm-trial) passed. Dawn installed without package changes. The sample note, the font edit and the later edits survived an offline reboot, and both repeat runs changed nothing.
+- Ghostty and Zed opened, the sample video played and both removals kept the edited copy. A kit also connected and disconnected beside an existing Omazed setup.
+- The rehearsal now prints the Omarchy version at each boot. Pressed keys, visual quality and hardware still need a person. Updating Omarchy between releases with Deck already installed is untested.
+
 Reproduce the installer fingerprint from the exported folder with Bash. It excludes documentation, screenshots and tests.
 
 ```sh
@@ -120,6 +128,7 @@ sha256sum check.sh install.sh uninstall.sh lib/*.sh config/hypr/* themes/*.sh fl
 # First edit and undo    52ee975cc42d409864a9c97f2957a571b67061018d2c3425a770a46bc5affe7c
 # Later edits            e4361eae074185d26137659f7e7ff9ff227661a6887adcf74c2da4275131a508
 # Existing Omazed        1ab1d15f76b1fa1e1a9cf9e3a06cdfdb7fc65ab7c6aec0cd5efd4f440d980f60
+# Omarchy 4.6.2          494f0647a7aa8f9f34ed2391963f0aa274562785cc8fc5847aed63ad56ef909d
 ```
 
 ## 3. Publish the preview
@@ -135,11 +144,7 @@ Hold release if a public workflow needs a private checkout, a change exceeds its
 
 ## 4. Watch a first session
 
-Start with a fresh login and the public README. Give the participant this goal without pointing out a command or file.
-
-> Get your workstation looking like the screenshot. Open your editor and a terminal, make the terminal text easier to read, then put the size back. Show me what you'd keep.
-
-Record the first place they pause, the time from deciding to resize the text to seeing the change, whether they can undo it and any help you gave. Keep names and session recordings out of the report.
+Follow [the session script](first-session.md). It has what to prepare, what to say, what to watch for and what counts as a pass. The participant starts with a fresh login and the public README, and gets a goal without any command or file pointed out. Keep names and session recordings out of the report.
 
 - [ ] Give a newcomer the public README and observe the first five minutes without coaching. Record what they want to keep, where they hesitate and which step needs a better explanation.
 - [ ] Time the first edit. Can they find the Ghostty size, change 12 pt to 14 pt, confirm the result and undo it in under a minute without rerunning setup?
