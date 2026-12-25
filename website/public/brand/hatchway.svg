@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" width="256" height="256" role="img">
+  <title>Hatchway</title>
+  <desc>The sun rises behind an open hatch in a ship’s deck. The cover tilts up on the right.</desc>
+  <path fill="#e1662d" d="M8 30A26 26 0 0 1 60 30Z"/>
+  <path fill="#d66382" d="M8 30A26 26 0 0 1 60 30C51 8 17 8 8 30Z"/>
+  <path fill="#11181a" fill-rule="evenodd" d="M18 36H60L90 66 84 72H9L3 66ZM23 44L15 60H72L56 44Z"/>
+  <path fill="#23665c" d="M3 66H90L84 72H9Z"/>
+  <path fill="#11181a" d="M71 6H78L94 22 90 54 66 30Z"/>
+  <path fill="#23665c" d="M87 15L94 22 90 54 66 30 84 41Z"/>
+  <path fill="#e1662d" d="M19 80L68 78 77 81 37 84ZM36 89L61 87 47 94Z"/>
+</svg>

@@ -1,0 +1,35 @@
+---
+/** One part of Deck: what it is, its name, a few words and then its pictures. */
+import { parts, type PartId } from '../data/site';
+interface Props { id: PartId }
+const { id } = Astro.props;
+const part = parts.find((part) => part.id === id)!;
+const { name, kind, when, repo } = part;
+const tagline = 'tagline' in part && part.tagline;
+---
+<section id={id} class="wrap" aria-labelledby={`${id}-title`}>
+  <div class="head">
+    <div>
+      {tagline && ['', '-dark'].map(half => <img class:list={['mark', half ? 'for-dark' : 'for-light']}
+        src={`/brand/${id}${half}.svg`} alt="" width="72" height="72" loading="lazy" />)}
+      <p class="kind">{kind}</p>
+      <h2 id={`${id}-title`}>{name}{id !== 'flight-kit' && <> <span>for Deck</span></>}</h2>
+      {tagline && <p class="tagline">{tagline}</p>}
+    </div>
+    <div class="words">
+      <slot />
+      <p class="note">{when} · <a href={repo}>{name} on GitHub</a></p>
+    </div>
+  </div>
+  <slot name="show" />
+</section>
+<style>
+  .head { display: grid; gap: 1.5rem 4rem; margin-bottom: 2.5rem; }
+  @media (width >= 52rem) { .head { grid-template-columns: 0.8fr 1.2fr; } }
+  .mark { width: 4.5rem; height: 4.5rem; margin: -0.25rem 0 1rem -0.25rem; }
+  .kind { margin: 0 0 0.375rem; font: 600 1rem/1.4 var(--interface); color: var(--starbay-accent); }
+  h2 { margin: 0; }
+  h2 span { color: var(--starbay-secondary); font-size: 0.6em; letter-spacing: -0.015em; white-space: nowrap; }
+  .tagline { margin: 0.75rem 0 0; font: 450 1rem/1.5 var(--interface); color: var(--starbay-secondary); }
+  .words { align-self: end; }
+</style>

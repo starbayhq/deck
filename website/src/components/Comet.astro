@@ -1,0 +1,114 @@
+---
+import Part from './Part.astro';
+import samples from '../../scripts/desktop/comet.json';
+const { custom, ...swatches } = samples;
+const update = ['omarchy plugin update starbay.comet', 'omarchy restart shell', 'comet settings'];
+const colors = [
+  { name: 'black', what: 'Black and gray', hex: '', alt: 'Comet’s settings with a two-tone arrow in black and gray, edged in white.' },
+  { name: 'theme', what: 'Match theme', hex: '', alt: 'Match theme is on. The cursors take their apricot color from Starship Dawn.' },
+  ...Object.entries(swatches).map(([name, hex]) => ({
+    name, what: name[0].toUpperCase() + name.slice(1), hex,
+    alt: `The ${name} swatch is checked in Comet’s settings. The cursors keep this color when you switch themes.`
+  })),
+  { name: 'custom', what: 'Custom', hex: custom, alt: `Comet’s custom color field contains ${custom}. The cursors are teal with a white edge.` }
+];
+// The points the cursors click with, from scripts/cursors.py.
+const cursors = [
+  { shape: 'default', where: '.try', spot: '3 2' },
+  { shape: 'pointer', where: ':is(.try input, .cursors .pointer)', spot: '11 2' },
+  { shape: 'text', where: ':is(.field p, .cursors .text)', spot: '16 16' }
+];
+---
+<Part id="comet">
+  <p>Comet’s arrow has a light side, a dark side and a crisp edge. It’s easy to spot as you move from a dark terminal to a white page.</p>
+  <p>Choose <strong>Match theme</strong> to follow your theme’s accent. Pick a swatch from its palette to keep that color when you switch themes. For a color of your own, choose <strong>Custom</strong> and enter six hex digits.</p>
+  <div slot="show">
+    <div class="pick">
+      <style is:inline set:html={colors.map(({ name }, i) =>
+        cursors.map(({ shape, where, spot }) => {
+          const file = `/cursors/${name}-${shape}`;
+          return `#comet .pick:has(label:nth-of-type(${i + 1}) :checked) ${where}{cursor:url(${file}.png) ${spot},${shape};cursor:image-set(url(${file}.png) 1x,url(${file}-2x.png) 2x) ${spot},${shape}}`;
+        }).join('')).join('')} />
+      <div class="try">
+        <div class="field">
+          <div class="swap">
+            {colors.map(({ name }) => (
+              <div class="cursors">{cursors.map(({ shape }) => <img class={shape} src={`/cursors/${name}-${shape}.svg`} width="96" height="96" alt="" draggable="false" loading="lazy" />)}</div>
+            ))}
+          </div>
+          <div class="dark"><p><span>Hover over a cursor to try it.</span><span>On dark</span></p></div>
+          <div class="light"><p><span>Select a few words here.</span><span>On light</span></p></div>
+        </div>
+        <fieldset class="options">
+          <legend>Try a color from Starship Dawn or a custom example</legend>
+          <div class="choices">
+            {colors.map(({ name, what, hex }, i) => (
+              <label class={name === 'custom' ? 'custom' : hex ? 'swatch' : 'mode'}>
+                <input type="radio" name="comet" value={name} checked={i === 0}
+                  aria-label={hex ? `${what} ${hex}` : undefined} title={hex ? `${what} ${hex}` : undefined} />
+                {name === 'custom' ? <span>{what} <code>{hex}</code></span> :
+                  hex ? <span style={`--color: ${hex}`}></span> : <span>{what}</span>}
+              </label>
+            ))}
+          </div>
+        </fieldset>
+      </div>
+      <div class="swap">
+        {colors.map(({ name, alt }) => <div class="picture"><img src={`/screens/comet-${name}.webp`} width="1120" height="1184" alt={alt} loading="lazy" /></div>)}
+      </div>
+    </div>
+    <p class="note">Run <code>comet settings</code> to try all the colors in your theme. Choose round or sharp corners and a size from 16 to 96 pixels. <strong>Auto</strong> follows your desktop’s cursor size.</p>
+    <details class="note">
+      <summary>Missing the palette in Comet?</summary>
+      <p>Update Comet, restart Omarchy’s shell and open the settings again.</p>
+      <pre class="commands" aria-label="Commands to update Comet"><code>{update.map(command => <span>{command}{'\n'}</span>)}</code></pre>
+    </details>
+  </div>
+</Part>
+<style>
+  .pick { display: grid; gap: 1.5rem; }
+  .try { container-type: inline-size; display: grid; grid-template-rows: 1fr auto; gap: 1rem; min-width: 0; }
+  .field { position: relative; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); min-height: 15rem; border: var(--line); border-radius: 6px; overflow: hidden; }
+  .field > :is(.dark, .light) { display: grid; place-items: center; padding: 9rem 1.25rem 1.5rem; }
+  .field p { text-align: center; margin: 0; font: 500 1rem/1.5 var(--interface); }
+  .dark { background: #1e282b; color: #e2dac1; }
+  .light { background: #e2dac1; color: #1e282b; }
+  .field .swap { position: absolute; inset: 2.25rem 0 auto; }
+  .cursors { display: flex; justify-content: center; gap: min(3rem, 6%); }
+  .cursors img { width: min(6rem, 26%); height: auto; }
+  .field span + span { display: none; }
+  legend { padding: 0; margin-bottom: 0.75rem; font: 600 1rem/1.5 var(--interface); color: var(--starbay-heading); text-wrap: balance; }
+  .choices { display: grid; grid-template-columns: repeat(6, 1fr); gap: 0.5rem; }
+  .choices label > span { justify-content: center; height: 100%; padding-inline: 0.375rem; text-align: center; }
+  .mode { grid-column: span 3; }
+  .custom { grid-column: span 2; }
+  .custom span { gap: 0.5rem; flex-wrap: wrap; }
+  .custom code { font-size: 0.875rem; }
+  .swatch input + span { background: var(--color); forced-color-adjust: none; }
+  .swatch input:checked + span::after { content: ''; width: 0.5rem; height: 0.9rem; border: solid #1e282b; border-width: 0 2px 2px 0; transform: rotate(45deg) translate(-1px, -1px); }
+  .note { margin-top: 1rem; max-width: 63ch; }
+  summary { cursor: pointer; color: var(--starbay-sea); width: fit-content; padding-block: 0.625rem; }
+  @media (width >= 60rem) {
+    .pick { grid-template-columns: 1fr 26rem; gap: 2rem; }
+    .field > :is(.dark, .light) { padding: 10rem 1.5rem 2rem; }
+    .field .swap { top: 3rem; }
+  }
+  @container (width < 28rem) {
+    .choices { grid-template-columns: repeat(4, 1fr); }
+    .mode { grid-column: span 2; }
+    .custom { grid-column: 1 / -1; }
+  }
+  /* Large text on a small screen gets one half above the other. */
+  @container (width < 14rem) {
+    .choices { grid-template-columns: repeat(2, 1fr); }
+    .field { grid-template-columns: minmax(0, 1fr); }
+    .field .dark { padding-top: 6.5rem; }
+    .field .light { padding-top: 1.25rem; }
+    .field .swap { top: 1.5rem; }
+  }
+  @media (hover: none) {
+    .field { min-height: 0; }
+    .field span:first-child { display: none; }
+    .field span + span { display: inline; }
+  }
+</style>

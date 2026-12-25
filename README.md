@@ -107,6 +107,7 @@ The [agent guide](flight-kit/AGENTS.md) travels with your copy. Next time, open 
 - [Curation decisions](docs/curation.md) · [First working session](docs/workstation.md)
 - [Installation, JSON previews and removal](docs/installation.md) · [What we tested](docs/personalization.md)
 - [v0.1 preview notes](docs/v0.1.md) · [Contributing and running tests](CONTRIBUTING.md)
+- [Build and test the website](https://github.com/starbayhq/deck/tree/main/website#run-locally)
 
 ## Part of Starbay
 

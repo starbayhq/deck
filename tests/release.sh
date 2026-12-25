@@ -9,6 +9,7 @@ trap 'rm -rf -- "$tmp"' EXIT
 ./tools/export-release.sh >"$tmp/first.tar.gz"
 tar -xzf "$tmp/first.tar.gz" -C "$tmp"
 cd "$tmp/starbay-deck"
+[[ ! -e website ]] || { echo "The website belongs outside the workstation release." >&2; exit 1; }
 diff -u <(sort tools/release-files) <(find . -type f -printf '%P\n' | sort)
 [[ -z $(find . -type l -print -quit) ]]
 for script in install.sh uninstall.sh check.sh enable.sh themes/*.sh tests/*.sh config/hypr/*.sh tools/*.sh; do

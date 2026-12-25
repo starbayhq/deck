@@ -1,0 +1,24 @@
+---
+import ThemeSwitch from './ThemeSwitch.astro';
+const home = Astro.url.pathname === '/';
+---
+<header class="wrap">
+  <a class="home" href="/">
+    {['', '-dark'].map(half => <img class={half ? 'for-dark' : 'for-light'}
+      src={`/brand/logo-with-name${half}.svg`} alt="Starbay Deck" width="190" height="48" />)}
+  </a>
+  {home && <nav aria-label="On this page">
+    <a href="#parts">What’s in it</a>
+    <a href="#flight-kit">Flight Kit</a>
+    <a href="#install">Install</a>
+  </nav>}
+  <ThemeSwitch />
+</header>
+<style>
+  header, nav, a { display: flex; align-items: center; }
+  header { container-type: inline-size; position: relative; z-index: 1; min-height: var(--header); gap: 0.5rem; }
+  .home { margin-inline-end: auto; min-width: 0; min-height: var(--control); }
+  .home img { width: calc(clamp(2.5rem, 4vw, 3.5rem) * 380 / 96); height: auto; }
+  nav a { min-height: var(--control); padding-inline: 0.875rem; text-decoration: none; color: var(--starbay-text); font: 540 1rem/1.5 var(--interface); }
+  @container (width < 36rem) { nav { display: none; } }
+</style>

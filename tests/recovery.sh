@@ -583,7 +583,8 @@ later_defaults() {
 # Omarchy updates its own defaults. An untouched setup stays valid.
 new_defaults() {
     fresh "$FUNCNAME" mpv
-    cp -R "$PWD" "$HOME/deck"
+    mkdir "$HOME/deck"
+    ./tools/export-release.sh | tar -xzf - --strip-components=1 -C "$HOME/deck"
     cd "$HOME/deck"
     apply "${install[@]}"
     sed -i 's|echo .include=~~/deck.conf. >|printf "include=~~/deck.conf\\n# new\\n" >|' lib/selection.sh

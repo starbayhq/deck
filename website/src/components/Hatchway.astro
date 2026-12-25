@@ -1,0 +1,40 @@
+---
+import Part from './Part.astro';
+const things = [
+  { name: 'app', what: 'Open an app', type: 'zed', alt: 'Zed is the first result for “zed”, above Omarchy’s commands to install it or make it the default editor.' },
+  { name: 'time', what: 'Get a quick answer', type: '3pm london to nyc', alt: 'Hatchway answers that 3 pm in London is 10:00 in New York.' },
+  { name: 'menu', what: 'Change a setting', type: 'wifi', alt: 'Two commands from Omarchy’s menu for “wifi”: one sets it up, and one restarts it.' },
+  { name: 'clipboard', what: 'Paste something from earlier', type: 'clipboard', alt: 'A list of things copied today: a link, a color and two notes. The color shows as a square.' },
+  { name: 'files', what: 'Find a file', type: 'search files', alt: 'Hatchway has found ferries.py and shows the first lines of its code.' },
+  { name: 'windows', what: 'Go to a window', type: 'switch windows', alt: 'Three open windows, each with the number of its workspace.' },
+  { name: 'emoji', what: 'Add an emoji', type: 'emoji', alt: 'Nine emoji for “boat”, from a rowing boat to a ship.' }
+];
+---
+<Part id="hatchway">
+  <p>Press <kbd>Ctrl+Alt+Space</kbd> anywhere, type a few letters and press <kbd>Enter</kbd>. Hatchway opens your apps, finds your files, does your sums and runs anything in Omarchy’s menu.</p>
+  <p>It learns what you pick, so the thing you want moves to the top. It also keeps what you copy for a week, in a file on your computer, so you can paste it again.</p>
+  <div slot="show" class="pick">
+    <fieldset class="options">
+      <legend>What do you want to do?</legend>
+      {things.map(({ name, what, type }, i) => (
+        <label>
+          <input type="radio" name="hatchway" value={name} checked={i === 0} />
+          <span>{what} <code>{type}</code></span>
+        </label>
+      ))}
+    </fieldset>
+    <div class="swap">
+      {things.map(({ name, alt }) => <div class="picture"><img src={`/screens/launcher-${name}.webp`} width="1300" height="847" alt={alt} loading="lazy" /></div>)}
+    </div>
+  </div>
+</Part>
+<style>
+  .pick { display: grid; gap: 1.5rem; }
+  legend { padding: 0; margin-bottom: 0.75rem; font: 600 1rem/1.5 var(--interface); color: var(--starbay-heading); }
+  .options label > span { justify-content: space-between; flex-wrap: wrap; gap: 0 1rem; border-color: transparent; border-block-end-color: var(--starbay-border); }
+  .options label:has(:checked) > span { border-color: var(--starbay-accent); }
+  code { font-size: 0.875rem; color: var(--starbay-secondary); }
+  :checked + span code { color: inherit; }
+  @media (width >= 60rem) { .pick { grid-template-columns: 21rem 1fr; gap: 2rem; align-items: center; } }
+  @media (width < 60rem) { .swap { order: -1; } }
+</style>

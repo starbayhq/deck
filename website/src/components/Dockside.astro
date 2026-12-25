@@ -1,0 +1,42 @@
+---
+import Part from './Part.astro';
+const things = [
+  ['Look before you go', 'Point at a workspace to see its windows as they are right now. Click one to go to it.'],
+  ['Move things', 'Drag an app to another workspace and its windows follow. Drag a workspace’s number to move everything on it.'],
+  ['Keep things close', 'Leave the apps and folders you use most in the dock, and minimize windows to it.'],
+  ['Watch your agents', 'A terminal with a coding agent in it gets a badge when the agent is working, done or waiting for you.']
+];
+---
+<Part id="dockside">
+  <p>Omarchy has numbered workspaces: screens that you switch between, each with its own windows. After a while it’s easy to forget what you left where.</p>
+  <p>Dockside puts every open app in one row, grouped by workspace. The one you are on is open, and the others fold into small stacks beside it.</p>
+  <div slot="show">
+    <div class="pictures">
+      <figure>
+        <div class="picture"><img src="/screens/dock-live.webp" width="1300" height="743" loading="lazy"
+          alt="The cursor points at the apps of workspace 1 in the dock, and a small live view of a terminal and an editor opens above them." /></div>
+        <figcaption>A look at workspace 1 from workspace 4.</figcaption>
+      </figure>
+      <figure>
+        <div class="picture"><img src="/screens/dock-folder.webp" width="920" height="800" loading="lazy"
+          alt="Five files fan out above the Downloads folder in the dock, the newest at the bottom with a small picture of itself." /></div>
+        <figcaption>The Downloads folder, opened from the dock.</figcaption>
+      </figure>
+    </div>
+    <dl>
+      {things.map(([what, how]) => <div><dt>{what}</dt><dd>{how}</dd></div>)}
+    </dl>
+  </div>
+</Part>
+<style>
+  .pictures { display: grid; gap: 1.5rem; }
+  dl { display: grid; gap: 1.5rem 2rem; margin: 2.5rem 0 0; }
+  dt { font: 600 1.0625rem/1.4 var(--interface); color: var(--starbay-heading); }
+  dd { margin: 0.375rem 0 0; font-size: 1rem; line-height: 1.6; }
+  /* Side by side, both pictures are equally tall. */
+  @media (width >= 48rem) {
+    .pictures { grid-template-columns: 1300fr 855fr; }
+    dl { grid-template-columns: 1fr 1fr; }
+  }
+  @media (width >= 60rem) { dl { grid-template-columns: repeat(4, 1fr); } }
+</style>

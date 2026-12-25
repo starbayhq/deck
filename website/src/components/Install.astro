@@ -1,0 +1,67 @@
+---
+import { site } from '../data/site';
+const kit = '"$HOME/flight-kit"';
+const steps = [
+  {
+    title: 'Install Deck',
+    text: 'The first <code>install.sh</code> only shows what would change. The second asks before it starts, and <code>check.sh</code> tells you whether it all worked. From now on Starship Dawn is your theme.',
+    label: 'Commands to install Deck',
+    commands: [`git clone ${site.repo}.git`, 'cd deck', './install.sh --dry-run', './install.sh', './check.sh']
+  },
+  {
+    title: 'Turn on the plugins',
+    text: 'Hatchway, Dockside and Comet are on your computer now, but turned off. Turn on all three, or name the ones you want, like <code>./enable.sh comet</code>. They run inside Omarchy’s own shell, without a sandbox.',
+    label: 'Command to turn on the plugins',
+    commands: ['./enable.sh all']
+  },
+  {
+    title: 'Add a Flight Kit, if you want one',
+    text: 'Copy the starter to a folder of your own and look through <code>packages.list</code> and <code>options.list</code>. The first <code>install.sh</code> shows you the plan, and the second sets it up. In a virtual machine, run <code>omarchy pkg add vulkan-swrast</code> before that, because Zed needs it.',
+    label: 'Commands to add a Flight Kit',
+    commands: [`mkdir ${kit} && cp -R flight-kit/. "$HOME/flight-kit/"`, `./install.sh --flight-kit ${kit} --dry-run`, `./install.sh --flight-kit ${kit}`]
+  }
+];
+---
+<section id="install" class="wrap" aria-labelledby="install-title">
+  <h2 id="install-title">Install the preview</h2>
+  <p><strong>Deck v0.1 is in testing.</strong> Start with the <a href={`${site.repo}#try-deck`}>recommended version of Omarchy</a> in a virtual machine you can throw away. Keep the <code>deck</code> folder afterwards, because you also need it to undo things.</p>
+  <ol>
+    {steps.map(({ title, text, label, commands }) => (
+      <li>
+        <div>
+          <h3>{title}</h3>
+          <p set:html={text} />
+        </div>
+        <pre class="commands" aria-label={label}><code>{commands.map(command => <span>{command}{'\n'}</span>)}</code></pre>
+      </li>
+    ))}
+  </ol>
+  <div class="facts">
+    <div>
+      <h3>What stays the same</h3>
+      <p>Your other themes, your apps and your shortcuts. Only a Flight Kit changes your terminal, your editor and your volume keys, and <code>options.list</code> lets you say no to each.</p>
+    </div>
+    <div>
+      <h3>How to undo it</h3>
+      <p>Run <code>./uninstall.sh</code>. It shows you the changes and asks first. If you still use Starship Dawn, you get your earlier theme back. Plugins you turned on stay until you turn them off. To disconnect a Flight Kit, add <code>--flight-kit</code> and its folder. The folder itself stays.</p>
+    </div>
+    <div>
+      <h3>What has been tested</h3>
+      <p>We tested setup and removal in <span class="whole">x86-64</span> virtual machines. The <a href={`${site.repo}/blob/main/docs/release.md#guest-results`}>test results</a> list the versions and what we tried in each one. We haven’t tested Deck on a real computer yet.</p>
+    </div>
+  </div>
+  <p class="note">Deck is free to use and change under the <a href={`${site.repo}/blob/main/LICENSE`}>MIT License</a>. The <a href={site.repo}>source is on GitHub</a>.</p>
+</section>
+<style>
+  ol { margin: 2.5rem 0 0; padding: 0; list-style: none; counter-reset: step; }
+  li { display: grid; gap: 1rem 4rem; padding-block: 2rem; border-top: var(--line); counter-increment: step; }
+  li > * { min-width: 0; }
+  li h3::before { content: counter(step) '. '; color: var(--starbay-accent); }
+  h3 { margin-bottom: 0.75rem; }
+  .commands { align-self: start; }
+  @media (width >= 52rem) { li { grid-template-columns: 0.8fr 1.2fr; column-gap: 3rem; } }
+  .facts { display: grid; gap: 2rem; padding-block: 2rem; border-top: var(--line); font-size: 1rem; }
+  @media (width >= 52rem) { .facts { grid-template-columns: repeat(3, 1fr); gap: 3rem; } }
+  .facts h3 { font-size: 1.25rem; }
+  .whole { white-space: nowrap; }
+</style>

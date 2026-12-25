@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" width="256" height="256" role="img">
+  <title>Dockside</title>
+  <desc>The sun rises behind a pier. Three posts along its edge grow taller toward the right.</desc>
+  <path fill="#e1662d" d="M5 31A27 27 0 0 1 59 31Z"/>
+  <path fill="#d66382" d="M5 31A27 27 0 0 1 59 31C50 9 14 9 5 31Z"/>
+  <path fill="#11181a" d="M2 48L9 47V40L19 39V46L33 44V38L47 37V42L68 39V23L82 20 89 24V36L94 35V51L89 52V72H68V53L47 55V69H33V56L19 57V66H9V58H2Z"/>
+  <path fill="#23665c" d="M2 54L9 53V58H2ZM19 52L33 50V56L19 57ZM47 48L68 45V53L47 55ZM89 43L94 42V51L89 52ZM83 27L89 24V72H83ZM43 40L47 37V69H43ZM16 42L19 39V66H16Z"/>
+  <path fill="#e1662d" d="M19 80L68 78 77 81 37 84ZM36 89L61 87 47 94Z"/>
+</svg>

@@ -1,0 +1,78 @@
+<h1 align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="public/brand/deck-dark.svg">
+    <img src="public/brand/deck.svg" width="64" alt="">
+  </picture><br>
+  Starbay Deck’s website
+</h1>
+
+<p align="center">
+  <a href="https://deck.starbayhq.com">Open the site</a> &nbsp; ✦ &nbsp;
+  <a href="#run-locally">Run locally</a> &nbsp; ✦ &nbsp;
+  <a href="#where-things-are">Where things are</a> &nbsp; ✦ &nbsp;
+  <a href="../README.md#try-deck">Try Deck</a>
+</p>
+
+This folder builds the homepage of **Starbay Deck**, a personal Linux workstation built on Omarchy, for `deck.starbayhq.com`.
+[Astro](https://astro.build) generates the static pages. The choices on the page work without JavaScript. The live site uses [Cloudflare Web Analytics](https://developers.cloudflare.com/web-analytics/) to count visits and measure page speed.
+
+## Run locally
+
+You need Node.js 22.23.4 or newer and pnpm 12.30.1. Start at the root of the Deck checkout.
+
+```sh
+cd website
+pnpm install --frozen-lockfile
+pnpm dev
+```
+
+Open the [homepage](http://localhost:4321/). Changes appear as you save. Run the other commands from `website/` too.
+
+Before sending a change, run `pnpm check`, `pnpm build`, `pnpm test` and `pnpm shoot` in that order. Review the phone and desktop pictures in `shots/` in both themes.
+
+| Command | What it does |
+| --- | --- |
+| `pnpm build` | Builds the site into `dist/` |
+| `pnpm preview` | Serves the built site |
+| `pnpm check` | Checks types |
+| `pnpm check:brand` | Compares the local copies with `starbay-branding` beside Deck, or with the folder in `BRANDING_DIR` |
+| `pnpm test` | Tests the built site in a browser. Run `pnpm exec playwright install chromium` once before. With `--browser=all` it also uses Firefox and WebKit |
+| `pnpm shoot` | Takes pictures of the built page in light and dark, on a desktop and on a phone |
+| `node scripts/draw.mjs` | Draws the cabin in `src/assets/art/` again |
+| `scripts/desktop/run.sh <new folder>` | Takes the pictures of the desktop again. It needs Omarchy and the checkouts below |
+| `scripts/desktop/save.sh <folder>` | Puts those pictures in `public/screens/` |
+| `scripts/cursors.py` | Draws the cursors in `public/cursors/` with Comet’s own code |
+
+The build uses the files in this folder. To take new desktop pictures, put `starship-dawn`, `hatchway`, `dockside` and `comet` beside Deck or set `PARTS_DIR` to the folder that holds them. If the theme lives elsewhere, set `DAWN_DIR` to its checkout. The pictures use the last commit of each part and the [starter Flight Kit](../flight-kit/) from this Deck checkout.
+
+To refresh just the Comet demo, run `scripts/cursors.py` and `scripts/desktop/run.sh <new folder> comet`. Inspect every picture before running `scripts/desktop/save.sh <folder> comet`. The demo, the cursors and the screenshots share the color samples in [comet.json](scripts/desktop/comet.json).
+
+## Publish on Cloudflare
+
+The [Wrangler configuration](wrangler.jsonc) names the Worker `deck-website` and serves `dist/` at `deck.starbayhq.com`. Keep that name and domain when connecting the Worker to Deck.
+
+In [Workers Builds](https://developers.cloudflare.com/workers/ci-cd/builds/advanced-setups/), choose `starbayhq/deck`, production branch `main` and root directory `website`. Use `pnpm build` for the build and `npx wrangler deploy` for deployment. Set the [include path](https://developers.cloudflare.com/workers/ci-cd/builds/build-watch-paths/) to `website/*` so changes elsewhere in Deck can skip the build.
+
+## Where things are
+
+```text
+src/pages/index.astro   the homepage
+src/data/site.ts        names, descriptions and links
+src/components/         one file for each section of the page
+src/assets/art/         the drawings of the cabin
+public/screens/         pictures of the desktop
+public/cursors/         Comet’s cursors, to try on the page
+src/styles/             colors, type and layout
+scripts/                checks and tools
+scripts/desktop/        the desktop in the pictures
+```
+
+[AGENTS.md](AGENTS.md) has the rules, and says how to change the drawings and pictures.
+
+## Design
+
+The site follows the Starbay design rules: the Starship Dawn and Starship Day palettes, Fraunces and Literata for reading, and Instrument Sans for controls. `src/styles/colors.css`, the fonts and everything in `public/brand/` are unchanged copies from Starbay’s branding files. Change them there first.
+
+## License
+
+The code and text are available under the [MIT License](../LICENSE). The Starbay names and logos are not part of it. The typefaces have their own license, the SIL Open Font License 1.1, in each folder of `src/assets/fonts/`. The cursors come from Comet, which adapts [M3E Cursors](https://github.com/XDanfr/M3E-Cursors). Both are under the MIT License, in [public/cursors/LICENSE.txt](public/cursors/LICENSE.txt). The wallpaper in the pictures is Hokusai’s *The Great Wave off Kanagawa*, which is in the public domain.

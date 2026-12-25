@@ -1,0 +1,62 @@
+---
+import Part from './Part.astro';
+const files = [
+  ['packages.list', 'The apps to install: Ghostty for the terminal, Zed for code, mpv for video, and Omazed, which gives Zed your theme’s colors.'],
+  ['ghostty/deck.conf', 'How large the text in your terminal is.'],
+  ['zed/settings.json', 'Where the editor’s panels are and how it shows changes to a file.'],
+  ['mpv/deck.conf', 'How large a video may open, and that it stays open at the end.'],
+  ['options.list', 'What Deck should leave alone, such as the terminal or the editor you have now.'],
+  ['AGENTS.md', 'Notes for a coding agent, so that it knows how to change the rest.']
+];
+const sizes = [12, 14];
+---
+<Part id="flight-kit">
+  <p>A new computer never feels like yours until the text is the right size and your apps are there. A Flight Kit is a folder that remembers all that: a handful of text files that you can read, edit, copy to your next computer or keep in Git.</p>
+  <p>Deck comes with a small one to start from. It makes Ghostty your terminal and Zed your editor, and it adds two keys for the volume. Everything else on this page works without it.</p>
+  <div slot="show">
+    <div class="columns">
+      <div>
+        <h3>What’s in the folder</h3>
+        <dl>
+          {files.map(([file, what]) => <div><dt><code>{file}</code></dt><dd>{what}</dd></div>)}
+        </dl>
+      </div>
+      <div class="pick">
+        <h3>Change one line</h3>
+        <p>Want larger text in your terminal? Change this number in your copy, save it and press <kbd>Ctrl+Shift+Comma</kbd>. The window you have open changes with it.</p>
+        <fieldset class="options">
+          <legend class="visually-hidden">Size of the text in Ghostty</legend>
+          <div class="row">
+            <code aria-hidden="true">font-size =</code>
+            {sizes.map(size => (
+              <label>
+                <input type="radio" name="size" value={size} checked={size === 12} />
+                <span>{size}</span>
+              </label>
+            ))}
+          </div>
+        </fieldset>
+        <div class="swap">
+          {sizes.map(size => <div class="picture"><img src={`/screens/kit-${size}.webp`} width="1360" height="620" loading="lazy" alt={`Ghostty with its text at ${size} points, showing the line that sets it.`} /></div>)}
+        </div>
+        <h3>Or ask for it</h3>
+        <p>A coding agent can edit the files for you. Open the folder in one and say what you want:</p>
+        <blockquote>Make Ghostty 14 pt, put Zed’s project panel on the right, and add <code>tree</code>. Keep my current launchers and shortcuts. Show me the preview before installing anything.</blockquote>
+      </div>
+    </div>
+  </div>
+</Part>
+<style>
+  .columns { display: grid; gap: 2.5rem 4rem; }
+  .columns > * { min-width: 0; }
+  @media (width >= 60rem) { .columns { grid-template-columns: 0.8fr 1.2fr; } }
+  dl { margin: 1rem 0 0; }
+  dl div { padding-block: 0.875rem; border-top: var(--line); }
+  dt code { font-size: 0.9375rem; color: var(--starbay-heading); overflow-wrap: anywhere; }
+  dd { margin: 0.25rem 0 0; font-size: 1rem; line-height: 1.6; }
+  h3 { margin-bottom: 0.75rem; }
+  .row { margin-bottom: 1rem; font-size: 1.0625rem; }
+  .options label > span { justify-content: center; min-width: 3.25rem; font: 600 1rem/1.4 var(--code); }
+  .swap { margin-bottom: 2.5rem; }
+  blockquote { margin: 0; padding-inline-start: 1.25rem; border-inline-start: 2px solid var(--starbay-accent); }
+</style>

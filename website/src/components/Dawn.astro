@@ -1,0 +1,30 @@
+---
+import Part from './Part.astro';
+/** From colors.toml, in the order of the suns in the theme’s README. */
+const colors = { Blue: '#8fb4df', Cyan: '#80c1b2', Green: '#a7c489', Rose: '#e7a0af', Apricot: '#ffab73', Ivory: '#e2dac1' };
+---
+<Part id="starship-dawn">
+  <p>A theme decides the colors of an Omarchy desktop: the terminal, the editor, the menus, the bar at the top and the borders of your windows. They all change together.</p>
+  <p>This one began with a photograph of a rocket launch at dawn. Ivory text sits on a deep green ink, and a thin line of rose and apricot runs around the window you are in. It comes with six wallpapers. Press <kbd>Super+Ctrl+Space</kbd> to choose one.</p>
+  <figure slot="show">
+    <a class="picture" href="/screens/windows.webp" aria-label="Open the full-size picture of the terminal and the editor">
+      <picture>
+        <source media="(width < 40rem)" srcset="/screens/windows-phone.webp" width="1000" height="1183" />
+        <img src="/screens/windows.webp" srcset="/screens/windows-small.webp 1280w, /screens/windows.webp 2560w" sizes="(width < 66rem) 100vw, 62rem"
+          width="2560" height="1600" loading="lazy"
+          alt="A terminal with a list of files and a Markdown note, beside an editor with Python code, both in ivory, blue, green and rose on dark green." />
+      </picture>
+    </a>
+    <ul>
+      {Object.entries(colors).map(([name, hex]) => <li><i style={`background: ${hex}`}></i><span>{name}</span></li>)}
+    </ul>
+    <figcaption>Ghostty, a terminal, and Zed, a code editor. The line around the terminal says that you are typing there.</figcaption>
+  </figure>
+</Part>
+<style>
+  /* Six suns on the horizon, as in the theme’s own drawing. */
+  ul { display: grid; grid-template-columns: repeat(6, 1fr); margin: 1.5rem 0 0; padding: 0; list-style: none; text-align: center; font: 500 0.9375rem/1.4 var(--interface); color: var(--starbay-secondary); }
+  i { display: block; width: min(4.5rem, 80%); aspect-ratio: 2; margin-inline: auto; border-radius: 99rem 99rem 0 0; }
+  span { display: block; padding-top: 0.5rem; border-top: var(--line); }
+  @media (width < 30rem) { ul { grid-template-columns: repeat(3, 1fr); row-gap: 1.25rem; } }
+</style>

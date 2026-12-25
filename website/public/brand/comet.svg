@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" width="256" height="256" role="img">
+  <title>Comet</title>
+  <desc>Comet’s two-tone pointer lifts away from the rising sun over the water.</desc>
+  <path fill="#e1662d" d="M8.77 72A42 42 0 0 1 21 24.83V52C21 66 32 70 41 60L49 52 62 51C76 50 79 39 70 30L54 15.43A42 42 0 0 1 87.23 72Z"/>
+  <path fill="#d66382" d="M8.77 72A42 42 0 0 1 21 24.83V34Q6 49 8.77 72ZM54 15.43A42 42 0 0 1 87.23 72C91 52 79 31 64 24.54Z"/>
+  <g transform="translate(13 -12) scale(2.78)">
+  <path fill="#11181a" d="M6.85 5.625C5.74 4.59 5 4.912 5 6.43L5 22.916C5 26.026 6.467 26.635 8.668 24.437L11.948 21.163C12.181 20.929 12.557 20.766 12.887 20.754L17.518 20.589C20.626 20.478 21.182 18.99 18.907 16.869Z"/>
+  <path fill="#23665c" d="M6.85 5.625C6.29502 5.10751 5.83253 4.92926 5.50878 5.07011L12.38104 20.87529C12.54544 20.80376 12.72197 20.76 12.887 20.754L17.518 20.589C20.626 20.478 21.182 18.99 18.907 16.869Z"/>
+  </g>
+  <path fill="#e1662d" d="M19 80L68 78 77 81 37 84ZM36 89L61 87 47 94Z"/>
+<!--
+The Comet arrow is adapted from M3E Cursors by XDanfr.
+https://github.com/XDanfr/M3E-Cursors
+
+MIT License
+
+Copyright (c) 2026 M3E Cursor contributors
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+-->
+</svg>

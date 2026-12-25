@@ -6,6 +6,10 @@ Work in their copy. The public [starter Flight Kit](flight-kit/) is the template
 
 Read the copy's [agent guide](flight-kit/AGENTS.md) and edit only the requested preferences. Keep setup, package installation, activation of Dawn and removal separate from creating a copy. Use the same reviewed JSON interface as a person. Never apply the starter to the owner's running session as a development test.
 
+## When changing the website
+
+Read `website/AGENTS.md` and run the checks in `website/README.md` from `website/`. Keep the install examples in sync with Deck’s README. The site builds separately and stays out of the workstation release.
+
 ## When changing Deck itself
 
 Deck succeeds when a stranger with a fresh Omarchy workstation can enjoy the setup from public sources alone, then make it their own in a Flight Kit. The [release walkthrough](docs/release.md#the-release-walkthrough) tests that promise. The [curation audit](docs/curation.md) explains the first selection.

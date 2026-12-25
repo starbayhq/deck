@@ -1,0 +1,44 @@
+---
+import { parts, site } from '../data/site';
+---
+<section id="parts" class="wrap" aria-labelledby="parts-title">
+  <h2 id="parts-title">What’s in Deck</h2>
+  <p><a href={site.omarchy}>Omarchy</a> is a Linux desktop that you mostly use from the keyboard. Deck adds five things to it: a theme, a launcher, a dock, a cursor and a place for your own settings. Use all of them, or only the ones you like.</p>
+  <figure>
+    <a class="picture" href="/screens/desktop.webp" aria-label="Open the full-size picture of the whole desktop">
+      <picture>
+        <source media="(width < 40rem)" srcset="/screens/desktop-phone.webp" width="1000" height="814" />
+        <img src="/screens/desktop.webp" srcset="/screens/desktop-small.webp 1280w, /screens/desktop.webp 2560w" sizes="(width < 66rem) 100vw, 62rem"
+          width="2560" height="1600" loading="lazy"
+          alt="A desktop with The Great Wave as its wallpaper, a dark search window in the middle, a dock along the bottom and a black arrow for a cursor." />
+      </picture>
+    </a>
+    <figcaption>All of it on one screen, in Starship Dawn’s colors. Hatchway is open in the middle, Dockside is at the bottom, and Comet is the arrow on the right. The wallpaper is Hokusai’s <cite>The Great Wave off Kanagawa</cite>, one of the theme’s six.</figcaption>
+  </figure>
+  <ul>
+    {parts.map(({ id, name, kind, summary, when }) => (
+      <li>
+        <p class="kind">{kind}</p>
+        <h3><a href={`#${id}`}>{name}</a></h3>
+        <p>{summary}</p>
+        <p class="note">{when}</p>
+      </li>
+    ))}
+  </ul>
+</section>
+<style>
+  figure { margin-top: 2.5rem; }
+  cite { font-style: italic; }
+  ul { margin: 2.5rem 0 0; padding: 0; list-style: none; }
+  li { display: grid; gap: 0.25rem 2rem; padding-block: 1.125rem; border-top: var(--line); align-items: baseline; }
+  li:last-child { padding-bottom: 0; }
+  li p { margin: 0; }
+  .kind { font: 600 1rem/1.5 var(--interface); color: var(--starbay-accent); }
+  h3 a { display: inline-block; padding-block: 0.25rem; }
+  @media (width >= 40rem) { li { grid-template-columns: 9rem 1fr; } li > :not(.kind) { grid-column: 2; } }
+  @media (width >= 60rem) {
+    li { grid-template-columns: 8rem 12rem 1fr 13rem; }
+    li > :not(.kind) { grid-column: auto; }
+    li .note { text-align: end; }
+  }
+</style>
