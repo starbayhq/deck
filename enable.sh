@@ -53,7 +53,7 @@ flock -n 9 || { echo "Another Deck operation is in progress. Retry after it fini
 list || exit
 
 # Say why a plugin's own command can't set it up here. It writes to these places,
-# and would follow, replace or delete something of yours.
+# where something of yours is in the way or leads elsewhere.
 obstacle() {
     local name=$1 link="$HOME/.local/bin/$1" command="${folder[$1]}/bin/$1" icons="$HOME/.local/share/icons" found linked=0
     found=$(plugin_folders "$name")
@@ -65,10 +65,8 @@ obstacle() {
         echo "${name^} is in $found, where its own setup can't manage it. Rename that folder to starbay.$name."
     elif [[ $name == hatchway && $(key_plan) == unknown ]]; then
         echo "Hyprland doesn't say which keys you have, so Deck can't tell whether Hatchway needs one. Run this from your Omarchy session."
-    elif [[ $name == comet && -e $icons/.comet ]]; then
-        echo "Comet would delete $icons/.comet, because it draws there. Move that aside."
     elif (( ! linked )) && [[ -L $link ]]; then
-        echo "${name^} would replace your link $link, which leads to $(readlink -- "$link"). Move that link aside."
+        echo "Your link $link leads to $(readlink -- "$link"). Move it aside so that ${name^} can add its own command there."
     elif [[ $name == comet ]] && ! safe_path "$icons"; then
         echo "Comet would add its cursors to your linked $icons. If that is fine, run $command install yourself."
     elif (( ! linked )) && ! safe_path "${link%/*}"; then

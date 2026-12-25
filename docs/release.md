@@ -124,7 +124,7 @@ We repeated the trial from a clone of the corrected version before publishing it
 
 - The [scripted VM rehearsal](#repeat-the-public-vm-trial) passed on the same image, updated from 4.6.1 to 4.6.3 before setup, on kernel 7.3.10-6.
 - The three plugins arrived at their pinned commits and stayed off after a reboot. Omarchy's plugin command updated Comet from the commit before its pin, and Deck's check still passed.
-- `./enable.sh all` turned them on at their pinned commits. Hyprland listed Hatchway's shortcut and Comet answered. Deck's removal preview kept all three. Their own removal commands then took out the commands, the shortcut and the plugins.
+- `./enable.sh all` turned them on at their pinned commits. Hyprland listed Hatchway's shortcut and Comet answered. Deck's removal preview kept all three. Their own removal commands then took out the commands, the shortcut and the plugins. An existing `.comet` folder beside the cursors stayed, and so did the link when `hyprland.lua` was one.
 - With `--online`, the [plugin test](../tests/plugins.sh) clones the three real plugins at their pinned commits into a temporary home, checks that they are off and undoes the setup.
 - Without it, the test uses stand-ins for the plugins and for Omarchy's plugin command. It covers turning them on, repeat runs, an interrupted setup and undo. Removal keeps a plugin that you turned on, edited, forked or committed to, including one you change while Deck is removing it.
 - Pressing the key, using the dock and seeing the cursor need a real session.
@@ -141,9 +141,9 @@ sha256sum check.sh install.sh uninstall.sh lib/*.sh config/hypr/* themes/*.sh fl
 # Later edits            e4361eae074185d26137659f7e7ff9ff227661a6887adcf74c2da4275131a508
 # Existing Omazed        1ab1d15f76b1fa1e1a9cf9e3a06cdfdb7fc65ab7c6aec0cd5efd4f440d980f60
 # Omarchy 4.6.2          494f0647a7aa8f9f34ed2391963f0aa274562785cc8fc5847aed63ad56ef909d
-# Plugins, 4.6.3         58570090b97c2a1edaa771b50260a3fff6fd374604a45b7f74a457b562421ebf
+# Plugins, 4.6.3         42ac875e1513aedc5793f16411711f862402f9eceedc2fc30cba54d26f17ab15
 sha256sum enable.sh
-# Plugins, 4.6.3         e619067580139cfe866bc9b720249d963b823746b8f10524e0e0228a6d2894ae
+# Plugins, 4.6.3         7dde2c1e1958dbbdf3b3bcfdee492d0980db4b52ebfe2f84148a50ed4d358211
 ```
 
 ## 3. Publish the preview

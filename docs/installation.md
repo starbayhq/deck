@@ -32,7 +32,7 @@ The command says what changes and asks before it turns anything on. In a script,
 | Dockside | Shows a dock. Its own dialog asks what to do with Omarchy's dock. |
 | Comet | Changes your cursor and adds the `comet` command to `~/.local/bin`. |
 
-The command looks for links of yours first. If `~/.local/bin/hatchway`, `~/.local/bin/comet` or `~/.local/bin` itself leads somewhere else, it leaves that plugin off and says what to do. It does the same for Comet if `~/.local/share/icons` is a link or holds a `.comet` folder. If your Hyprland settings are linked, for example with Stow, it turns Hatchway on and prints what to add for the key.
+The command looks for links of yours first. If `~/.local/bin/hatchway`, `~/.local/bin/comet` or `~/.local/bin` itself leads somewhere else, it leaves that plugin off and says what to do. It does the same for Comet if `~/.local/share/icons` is a link. If your Hyprland settings are linked, for example with Stow, it turns Hatchway on and prints what to add for the key.
 
 | I want to… | Do this |
 | --- | --- |

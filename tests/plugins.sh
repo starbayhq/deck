@@ -161,7 +161,7 @@ case "$*" in
         rm -f "$HOME/.local/bin/$name" "$HOME/drawn"
         if [[ $name == hatchway && -f $hypr/hatchway.lua ]]; then
             rm "$hypr/hatchway.lua"
-            sed -i '/hypr\.hatchway/d' "$hypr/hyprland.lua" # This replaces a link.
+            sed -i --follow-symlinks '/hypr\.hatchway/d' "$hypr/hyprland.lua"
             hyprctl reload
         fi
         rm -rf "${self%/bin/*}" ;;
@@ -287,15 +287,9 @@ exec 8<"$HOME"
 flock 8
 enable 4 comet --yes
 exec 8<&-
-# It draws in a folder there, and deletes what it finds.
-mkdir -p "$HOME/.local/share/icons/.comet"
-enable 3 comet --yes
-grep -Fq 'Move that aside.' "$tmp/out"
-mv "$HOME/.local/share/icons" "$tmp/icons"
+# It adds its cursors to a folder there, which can be yours.
+mkdir -p "$tmp/icons" "$HOME/.local/share"
 ln -s "$tmp/icons" "$HOME/.local/share/icons"
-enable 3 comet --yes
-grep -Fq 'Move that aside.' "$tmp/out"
-rmdir "$tmp/icons/.comet"
 enable 3 comet --yes
 grep -Fq 'add its cursors to your linked' "$tmp/out"
 rm "$HOME/.local/share/icons"
@@ -330,11 +324,11 @@ grep -Fq "hasn't drawn your cursor yet. Tries again, and adds the comet command"
 rm "$HOME/fail-drawing"
 # Trying again is no reason to look less closely.
 drawn=$(grep -c 'comet install' "$HOME/setup")
-mkdir -p "$HOME/.local/share/icons/.comet"
+ln -s "$tmp/icons" "$HOME/.local/share/icons"
 enable 3 comet --yes
-grep -Fq 'Move that aside.' "$tmp/out"
+grep -Fq 'add its cursors to your linked' "$tmp/out"
 [[ $(grep -c 'comet install' "$HOME/setup") == "$drawn" ]]
-rmdir "$HOME/.local/share/icons/.comet"
+rm "$HOME/.local/share/icons"
 enable 0 comet --yes
 enable 0 all --yes
 [[ $(grep -c 'already on' "$tmp/out") == 3 && $(grep -c 'hypr.hatchway' "$hypr/hyprland.lua") == 1 ]]
@@ -370,13 +364,8 @@ ln -s "$tmp/mine" "$HOME/.local/bin/comet"
 mv "$hypr/hyprland.lua" "$tmp/dotfile"
 ln -s "$tmp/dotfile" "$hypr/hyprland.lua"
 cp "$tmp/dotfile" "$tmp/dotfile.before"
-# Undo says how to keep your link, also before you add the key.
-omarchy plugin enable starbay.hatchway
-preview ./uninstall.sh
-says hatchway preserved 'take any hypr.hatchway line out of your own hyprland.lua'
-omarchy plugin disable starbay.hatchway
 enable 3 all --yes
-grep -Fq 'Comet would replace your link' "$tmp/out"
+grep -Fq 'Move it aside so that Comet can add its own command there.' "$tmp/out"
 grep -Fq 'setup hyprland --print' "$tmp/out"
 [[ $(readlink "$HOME/.local/bin/comet") == "$tmp/mine" && ! -e $hypr/hatchway.lua ]]
 cmp "$tmp/dotfile" "$tmp/dotfile.before"
@@ -412,18 +401,16 @@ for change in 'touch "$HOME/fail-binds"' 'echo "[]" >"$HOME/binds"'; do
 done
 mv "$tmp/link" "$hypr/hyprland.lua"
 omarchy plugin enable starbay.hatchway
-# Do what it says. Undo then names a way out that leaves your link alone.
+# Do what it says. The way out that undo names then leaves your link alone.
 echo '-- key' >"$hypr/hatchway.lua"
 echo 'require("hypr.hatchway")' >>"$tmp/dotfile"
 hyprctl reload
 enable 0 hatchway --yes
 omarchy plugin disable starbay.hatchway
 preview ./uninstall.sh
-says hatchway preserved 'delete ~/.config/hypr/hatchway.lua if you have it, run ~/'
-sed -i '/hypr\.hatchway/d' "$tmp/dotfile"
-rm "$hypr/hatchway.lua"
+says hatchway preserved 'still set up. To finish, run ~/.config/omarchy/plugins/starbay.hatchway/bin/hatchway uninstall'
 "$folder/starbay.hatchway/bin/hatchway" uninstall
-[[ -L $hypr/hyprland.lua ]]
+[[ -L $hypr/hyprland.lua && ! -e $hypr/hatchway.lua ]]
 cmp "$tmp/dotfile" "$tmp/dotfile.before"
 rm "$HOME/.local/bin/comet" "$hypr/hyprland.lua"
 mv "$tmp/dotfile" "$hypr/hyprland.lua"

@@ -3,25 +3,20 @@
 # `omarchy plugin update` can move it forward later.
 declare -ar plugins=(hatchway dockside comet)
 declare -Ar plugin_commit=(
-    [hatchway]=b55964f1b5a26663b3e5306478372a341d27f8a0
+    [hatchway]=3cac24cf0e556f1bca430d95557cedae81bdfdfe
     [dockside]=cc3f0764fe83168146dec9b919027cf013c772cd
-    [comet]=85ea97b03a504443e98b398ec277a0e48f7c9607
+    [comet]=512e96ea56f27cc49b1baf88c91ee57f983e1f96
 )
 declare -Ar plugin_about=(
     [hatchway]="A launcher for apps, files and your clipboard."
     [dockside]="A dock that groups your open apps by workspace."
     [comet]="A cursor that is easy to find."
 )
-# Say how to take one out with all it set up. Each knows that best, except that
-# Hatchway would replace a linked hyprland.lua with a copy.
+# Say how to take one out with all it set up. Each knows that best.
 plugin_removal() {
-    local command="~/.config/omarchy/plugins/starbay.$1/bin/$1 uninstall"
     case $1 in
         dockside) echo "set Omarchy dock to Visible in Dockside's settings, run omarchy plugin remove starbay.dockside" ;;
-        hatchway)
-            if safe_path "$HOME/.config/hypr/hyprland.lua"; then echo "run $command"
-            else echo "take any hypr.hatchway line out of your own hyprland.lua, delete ~/.config/hypr/hatchway.lua if you have it, run $command"; fi ;;
-        *) echo "run $command" ;;
+        *) echo "run ~/.config/omarchy/plugins/starbay.$1/bin/$1 uninstall" ;;
     esac
 }
 

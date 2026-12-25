@@ -226,16 +226,26 @@ owner git -C "$home/.config/omarchy/plugins/starbay.comet" reset --quiet --hard 
 restart_shell
 plugins_off
 hypr=$(grep -v '^$' "$home/.config/hypr/hyprland.lua")
+# Comet draws next to this folder, and leaves it alone.
+icons=$home/.local/share/icons
+owner mkdir -p "$icons/.comet"
+echo mine | owner tee "$icons/.comet/mine" >/dev/null
 owner ./enable.sh all --yes
 [[ $(owner ./enable.sh | grep -Ec '^  (Hatchway|Dockside|Comet) +on$') == 3 && $(owner omarchy-shell comet ping) == ok ]]
 owner hyprctl -j binds | jq -e 'any(.[]; .description=="Hatchway launcher")' >/dev/null
 owner ./uninstall.sh --dry-run --json |
     jq -e '[.actions[] | select(.status=="preserved" and (.effect|contains("turned on"))) | .key]==["hatchway","dockside","comet"]' >/dev/null
+# Hatchway takes its line out of a linked file, and keeps the link.
+owner mv "$home/.config/hypr/hyprland.lua" "$home/hyprland.lua"
+owner ln -s "$home/hyprland.lua" "$home/.config/hypr/hyprland.lua"
 owner "$home/.local/bin/hatchway" uninstall --yes
 owner "$home/.local/bin/comet" uninstall
 owner omarchy plugin remove starbay.dockside --yes
 [[ ! -e $home/.config/hypr/hatchway.lua && ! -L $home/.local/bin/hatchway && ! -L $home/.local/bin/comet ]]
-[[ $(grep -v '^$' "$home/.config/hypr/hyprland.lua") == "$hypr" ]]
+[[ -L $home/.config/hypr/hyprland.lua && $(grep -v '^$' "$home/hyprland.lua") == "$hypr" ]]
+owner mv "$home/hyprland.lua" "$home/.config/hypr/hyprland.lua"
+[[ $(<"$icons/.comet/mine") == mine && -z $(find "$icons" -maxdepth 1 \( -name 'Comet-*' -o -name '.comet-*' \) -print) ]]
+owner rm -r "$icons/.comet"
 echo 'Deck trial turned on and removed the three plugins'
 
 undo_step
