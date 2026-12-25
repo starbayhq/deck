@@ -141,7 +141,7 @@ sha256sum check.sh install.sh uninstall.sh lib/*.sh config/hypr/* themes/*.sh fl
 # Later edits            e4361eae074185d26137659f7e7ff9ff227661a6887adcf74c2da4275131a508
 # Existing Omazed        1ab1d15f76b1fa1e1a9cf9e3a06cdfdb7fc65ab7c6aec0cd5efd4f440d980f60
 # Omarchy 4.6.2          494f0647a7aa8f9f34ed2391963f0aa274562785cc8fc5847aed63ad56ef909d
-# Plugins, 4.6.3         42ac875e1513aedc5793f16411711f862402f9eceedc2fc30cba54d26f17ab15
+# Plugins, 4.6.3         e57ccc18324f9adf9b1421fd57e93eb7f915bf1b73aa13a4f33436cf1ec9c84f
 sha256sum enable.sh
 # Plugins, 4.6.3         7dde2c1e1958dbbdf3b3bcfdee492d0980db4b52ebfe2f84148a50ed4d358211
 ```

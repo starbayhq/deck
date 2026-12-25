@@ -160,8 +160,8 @@ case "$*" in
         omarchy plugin disable "starbay.$name"
         rm -f "$HOME/.local/bin/$name" "$HOME/drawn"
         if [[ $name == hatchway && -f $hypr/hatchway.lua ]]; then
-            rm "$hypr/hatchway.lua"
-            sed -i --follow-symlinks '/hypr\.hatchway/d' "$hypr/hyprland.lua"
+            sed -i --follow-symlinks '/hypr\.hatchway")$/d' "$hypr/hyprland.lua"
+            if ! grep -q hypr.hatchway "$hypr/hyprland.lua"; then rm "$hypr/hatchway.lua"; fi
             hyprctl reload
         fi
         rm -rf "${self%/bin/*}" ;;
@@ -349,11 +349,17 @@ echo '{' >"$shell"
 preview ./uninstall.sh
 assert_report 'all(.actions[]; .status == "preserved" and (.effect | contains("tell whether")))'
 settings '{}'
-# Their own removal takes the command, the key and the folder.
+# Their own removal takes the command, the key and the folder. Hatchway keeps its
+# key while a line of yours loads it, and that doesn't hold up undo.
+sed -i 's/^require("hypr.hatchway")$/& -- launcher/' "$hypr/hyprland.lua"
 "$folder/starbay.hatchway/bin/hatchway" uninstall
 "$folder/starbay.comet/bin/comet" uninstall
 apply ./uninstall.sh
 empty "$folder" "$HOME/.local/bin" "$state"
+[[ -f $hypr/hatchway.lua ]]
+rm "$hypr/hatchway.lua"
+sed -i '/-- launcher$/d' "$hypr/hyprland.lua"
+hyprctl reload
 [[ ! -e $hypr/hatchway.lua && $(grep -v '^$' "$hypr/hyprland.lua") == '-- mine' ]]
 echo "Passed undo of what is in use."
 

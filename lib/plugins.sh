@@ -3,9 +3,9 @@
 # `omarchy plugin update` can move it forward later.
 declare -ar plugins=(hatchway dockside comet)
 declare -Ar plugin_commit=(
-    [hatchway]=3cac24cf0e556f1bca430d95557cedae81bdfdfe
+    [hatchway]=9b3060b91564b89da2d57aff57edcd46953c9ec9
     [dockside]=cc3f0764fe83168146dec9b919027cf013c772cd
-    [comet]=512e96ea56f27cc49b1baf88c91ee57f983e1f96
+    [comet]=874323842dd5097dba58d5634975223753d253f2
 )
 declare -Ar plugin_about=(
     [hatchway]="A launcher for apps, files and your clipboard."
