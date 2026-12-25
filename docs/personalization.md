@@ -83,6 +83,30 @@ On the replacement, set `project` to the reviewed clone, `backup` to that truste
 
 Review the recovered history and both diffs in `to`. If a step fails, inspect what already exists before resuming. For older backups made with `git bundle create … HEAD` alone, review the bundle's source and use just the bundle, history and worktree steps.
 
+## Move to a new computer
+
+Your Flight Kit holds the app list and the settings Deck links. Everything else stays behind unless you save it. Before you let go of the old computer, copy these somewhere else and open each copy once.
+
+- Your Flight Kit folder, or its Git repository with [work you haven't pushed](#keep-local-git-work).
+- Files of your own that Deck only added to or left alone, such as `~/.config/hypr/bindings.lua`, `~/.config/ghostty/config.user` and `~/.config/zed/settings.json`.
+- Your notes, if they are on that computer, and any other [private folder](#restore-a-private-folder).
+- The address of each [private web app](#add-a-private-web-app), in a password manager. Deck never puts it in your kit.
+- What you need to sign in to your accounts without the old computer.
+
+Leave out `~/.local/state/starbay-deck` and `~/.local/state/starbay-flight-kit`. They describe what Deck changed on the old computer, and the new one makes its own.
+
+On the new computer, start from a fresh Omarchy login. [Clone Deck](../README.md#try-deck) and run `./install.sh`. Turn on the plugins you used before by name, for example with `./enable.sh hatchway comet`. Put your kit in the folder where it will stay, look through its lists and preview it from Deck.
+
+```sh
+./install.sh --flight-kit "$HOME/flight-kit" --dry-run
+./install.sh --flight-kit "$HOME/flight-kit"
+./check.sh --flight-kit "$HOME/flight-kit"
+```
+
+Zed needs a [Vulkan driver](installation.md#what-the-starter-changes) for the new graphics card first. Set up the kit before you copy your own lines back into `bindings.lua` and Zed's `settings.json`. Deck adds its shortcuts only to Omarchy's original file and skips the kit's Zed settings if you already have your own. Later edits stay. Then add your web apps and notes, sign in to your accounts, restart and run both checks again.
+
+To hand this to an agent, say what to restore and where it should stop. For example, "Set up Deck and my Flight Kit from `~/flight-kit`. Show me each preview first, keep the files that are already here, and stop before account sign-ins."
+
 ## Restore a private folder
 
 For a dedicated folder such as notes or local project uploads, stop writers first. Use only a trusted backup. Set `from` to the absolute source path and `to` to a new folder in an existing private directory you own. Check both locations locally. If the destination already exists, keep it and choose another location.

@@ -51,6 +51,7 @@ Run `./check.sh --flight-kit "$HOME/flight-kit"` from Deck to see linked sources
 | Try another theme | Use **Super+Ctrl+T**. | Choose a stock theme. Switch back to Starship Dawn in the same picker. Omarchy generates the app colors. |
 | Change how diffs look | In `~/flight-kit/zed/settings.json`, find `diff_view_style`. The starter uses unified diffs. | Open a diff. Restore the previous value to undo. |
 | Add a shortcut | Open **Super+K** and check the chord. Put a new `o.bind` in `~/.config/hypr/bindings.lua`. | Save, check `hyprctl configerrors` and search again. Remove just your new line to undo. Deck keeps your line when you undo the kit. |
+| Play, pause and skip from the keyboard | [Add three shortcuts](#control-music-without-media-keys) for keyboards without media keys. | Start a song and press them. Remove your lines to undo. |
 | Keep a note | [Add Logbook's Quick Log](#keep-notes-on-one-key) on **Alt+A**. | Press it again to hide the window. Remove your line to undo. Your notes stay where Logbook keeps them. |
 | Close the player when a playlist ends | In `~/flight-kit/mpv/deck.conf`, change `keep-open=yes` to `keep-open=no`. | Play a short file. Change it back to hold the last frame again. |
 | Add an app | Edit [`packages.list`](../flight-kit/packages.list) in your Flight Kit copy. | Preview again and review the package transaction before installing. |
@@ -80,6 +81,18 @@ o.bind("SUPER + CTRL + Y", "Next wallpaper", "omarchy theme bg next")
 ```
 
 Save, check `hyprctl configerrors` and try the shortcut. Remove the line to undo.
+
+## Control music without media keys
+
+Deck's volume keys help on a keyboard without a media row. These three do the same for whatever is playing, through Omarchy's own media controls. Look for **Super+Ctrl** with **;**, **'** and **/** in **Super+K** first. Omarchy leaves them free, but on another keyboard layout pick keys you can press without Shift.
+
+```lua
+o.bind("SUPER + CTRL + slash", "Play or pause", { ipc = "media.playPause" })
+o.bind("SUPER + CTRL + semicolon", "Previous track", { ipc = "media.previous" })
+o.bind("SUPER + CTRL + apostrophe", "Next track", { ipc = "media.next" })
+```
+
+Add the ones you want to your own `bindings.lua`, save and check `hyprctl configerrors`. Remove the lines to undo.
 
 ## Keep notes on one key
 

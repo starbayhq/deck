@@ -21,6 +21,7 @@ From a trusted Deck checkout on the [tested Omarchy version](v0.1.md), start wit
 | Change the font size, editor or player | [Find the file to edit](../config/README.md) |
 | Keep my Bash files, links and overrides | [Bring existing settings](personalization.md) |
 | Save work I haven't pushed | [Keep a private Git backup](personalization.md#keep-local-git-work) of a Flight Kit or project, including tracked edits. |
+| Move to a new computer | [Save what the kit doesn't hold, then set it up again](personalization.md#move-to-a-new-computer) |
 | Ask an agent to set up my copy | [Review the same plan in JSON](installation.md#agents-and-scripts) |
 | See what Deck owns | Run `./check.sh` for the theme and plugins or `./check.sh --flight-kit "$HOME/flight-kit"` for your copy. |
 
