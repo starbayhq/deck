@@ -10,6 +10,7 @@ Run these from Deck as an ordinary user. The [release checklist](docs/release.md
 ./tests/release.sh
 ./tests/curation.sh
 ./tests/installer.sh
+./tests/plugins.sh
 ./tests/plugins.sh --online
 ./tests/flight-kit.sh
 ./tests/personalization.sh

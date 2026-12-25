@@ -38,6 +38,10 @@ ln -s "$parent" "$tmp/link"
 expect_refusal 'not a link' "$tmp/link/" "$tmp/missing"
 echo damaged >"$tmp/archive"
 expect_refusal 'does not match' "$parent" "$tmp/archive"
+mkdir "$tmp/bin"
+printf '#!/bin/bash\nexit 6\n' >"$tmp/bin/curl"
+chmod +x "$tmp/bin/curl"
+PATH="$tmp/bin:$PATH" expect_refusal 'Could not download dawn' "$parent"
 [[ -z $(ls -A "$parent") ]]
 echo "Existing themes, personal wallpaper, links and archive checks passed."
 

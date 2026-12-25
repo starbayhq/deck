@@ -55,7 +55,7 @@ On an x86-64 KVM host, use QEMU with user networking, OVMF and a read-only copy 
 
 The [runner](../tests/vm.sh) checks the pinned image digest and creates a disposable disk. It transfers the public export on a read-only drive, with no host directory or forwarded port. Set `OVMF_DIR` or `QEMU_DATA_DIR` if firmware or QEMU data lives outside the Arch defaults. Run as an ordinary user. The runner discards the temporary disks and logs on exit.
 
-The [guest script](../tests/vm-guest.bash) updates Omarchy, boots again, installs Dawn, the plugins and a copy of the starter with a notes plugin, then boots without a network adapter. The first two boots need package mirrors and HTTPS downloads. In the guest, the update process has temporary sudo access in a private mount namespace. The installer gets a separate grant restricted to the package command. Software graphics and monitor settings apply only to this VM.
+The [guest script](../tests/vm-guest.bash) updates Omarchy, boots again, installs Dawn, the plugins and a copy of the starter with a notes plugin, then boots without a network adapter. There it turns the plugins on and removes them. The first two boots need package mirrors and HTTPS downloads. In the guest, the update process has temporary sudo access in a private mount namespace. The installer gets a separate grant restricted to the package command. Software graphics and monitor settings apply only to this VM.
 
 Check the log for the saved note, font edit, restored colors, mapped windows, video playback, offline reruns and independent undo. The virtual sound device is silent. Use the [walkthrough](#the-release-walkthrough) to check actual keystrokes, note editing, visual quality and hardware separately.
 
@@ -120,11 +120,13 @@ We repeated the trial from a clone of the corrected version before publishing it
 
 ### Plugins
 
-24 December 2026 · setup now installs Hatchway, Dockside and Comet and leaves them turned off.
+25 December 2026 · setup now installs Hatchway, Dockside and Comet and leaves them turned off. The trials above installed Dawn without them.
 
-- **No guest has run this version yet.** The trials above installed Dawn without the plugins.
+- The [scripted VM rehearsal](#repeat-the-public-vm-trial) passed on the same image, updated from 4.6.1 to 4.6.3 before setup, on kernel 7.3.10-6.
+- The three plugins arrived at their pinned commits and stayed off after a reboot. Omarchy's plugin command updated Comet from the commit before its pin, and Deck's check still passed.
+- `./enable.sh all` turned them on at their pinned commits. Hyprland listed Hatchway's shortcut and Comet answered. Deck's removal preview kept all three. Their own removal commands then took out the commands, the shortcut and the plugins.
 - With `--online`, the [plugin test](../tests/plugins.sh) clones the three real plugins at their pinned commits into a temporary home, checks that they are off and undoes the setup.
-- Without it, the test uses stand-ins for the plugins and for Omarchy's plugin command. It covers turning them on, a second run with no changes, an interrupted setup, a plugin you updated, edited or removed, and undo.
+- Without it, the test uses stand-ins for the plugins and for Omarchy's plugin command. It covers turning them on, repeat runs, an interrupted setup and undo. Removal keeps a plugin that you turned on, edited, forked or committed to, including one you change while Deck is removing it.
 - Pressing the key, using the dock and seeing the cursor need a real session.
 
 Reproduce the installer fingerprint from the exported folder with Bash. It excludes documentation, screenshots and tests.
@@ -139,6 +141,9 @@ sha256sum check.sh install.sh uninstall.sh lib/*.sh config/hypr/* themes/*.sh fl
 # Later edits            e4361eae074185d26137659f7e7ff9ff227661a6887adcf74c2da4275131a508
 # Existing Omazed        1ab1d15f76b1fa1e1a9cf9e3a06cdfdb7fc65ab7c6aec0cd5efd4f440d980f60
 # Omarchy 4.6.2          494f0647a7aa8f9f34ed2391963f0aa274562785cc8fc5847aed63ad56ef909d
+# Plugins, 4.6.3         58570090b97c2a1edaa771b50260a3fff6fd374604a45b7f74a457b562421ebf
+sha256sum enable.sh
+# Plugins, 4.6.3         e619067580139cfe866bc9b720249d963b823746b8f10524e0e0228a6d2894ae
 ```
 
 ## 3. Publish the preview

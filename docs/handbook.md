@@ -43,6 +43,6 @@ Yes. Add a shortcut to `bindings.lua`, a line to `mpv.conf` or pick another them
 
 **Skip an app.** Leave it out of your copy's `packages.list` before setup. Deleting a line later leaves installed software in place.
 
-**Undo a Deck change.** [Preview recovery](installation.md#interruptions-and-removal) for Deck or your Flight Kit. Undo uses the record of what Deck changed. It takes out Deck's own lines and keeps installed packages, personal files and later edits.
+**Undo a Deck change.** [Preview recovery](installation.md#interruptions-and-removal) for Deck or your Flight Kit. Undo uses the record of what Deck changed. It takes out Deck's own lines and keeps installed packages, personal files and later edits. A plugin that you turned on or changed stays too, and the preview says how to finish.
 
 **Remove something I already had.** Document that choice in your own Flight Kit. Check what depends on it, use the appropriate Omarchy command separately and verify the result. Stock Deck and the starter have no removal list. Deck never executes scripts from your kit.

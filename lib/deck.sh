@@ -44,6 +44,11 @@ cleanup() {
             '{ready:false,status:"failed",exit_code:$code,message:"See stderr and preview again before retrying."}' >&3
     fi
     rm -rf -- "$work"
+    # Undo stopped while it held a file or folder of yours.
+    if [[ -n $held && ( -e $scratch/old || -L $scratch/old ) ]] && ! mv -T --update=none-fail -- "$scratch/old" "$held"; then
+        echo "Your version of $held is in $scratch/old." >&2
+        scratch=''
+    fi
     if [[ -n $scratch ]]; then rm -rf -- "$scratch"; fi
     if [[ -n $journal ]]; then rm -rf -- "$journal"; fi
 }
@@ -225,7 +230,7 @@ deck() {
 
     local cli_terminal=$terminal cli_editor=$editor cli_volume=$volume
     work=$(mktemp -d)
-    scratch='' journal=''
+    scratch='' journal='' held=''
     trap cleanup EXIT
     : >"$work/previous"
     # --yes already has a reviewed plan. Rebuild it only under the lock.

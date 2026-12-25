@@ -24,22 +24,25 @@ Setup clones [Hatchway](https://github.com/starbayhq/hatchway), [Dockside](https
 ./enable.sh hatchway comet   # Or just the ones you name
 ```
 
-The command says what changes and asks before it turns anything on. In a script, add `--yes`. If it says that Hatchway can't save anything yet, run `omarchy restart shell`.
+The command says what changes and asks before it turns anything on. In a script, add `--yes`. If something goes wrong, fix what it names and run the same command again. If it says that Hatchway can't save anything yet, run `omarchy restart shell`.
 
 | Plugin | What turning it on does |
 | --- | --- |
-| Hatchway | Adds the `hatchway` command and opens with **Ctrl+Alt+Space**. From then on it keeps what you copy for a week. |
+| Hatchway | Adds the `hatchway` command to `~/.local/bin` and opens with **Ctrl+Alt+Space**. The key is in a new `~/.config/hypr/hatchway.lua`, which your `hyprland.lua` then loads. From then on Hatchway keeps what you copy for a week. |
 | Dockside | Shows a dock. Its own dialog asks what to do with Omarchy's dock. |
-| Comet | Changes your cursor and adds the `comet` command. |
+| Comet | Changes your cursor and adds the `comet` command to `~/.local/bin`. |
+
+The command looks for links of yours first. If `~/.local/bin/hatchway`, `~/.local/bin/comet` or `~/.local/bin` itself leads somewhere else, it leaves that plugin off and says what to do. It does the same for Comet if `~/.local/share/icons` is a link or holds a `.comet` folder. If your Hyprland settings are linked, for example with Stow, it turns Hatchway on and prints what to add for the key.
 
 | I want to… | Do this |
 | --- | --- |
 | Leave the plugins out | Run `./install.sh --only dawn`. Deck remembers the choice. |
 | Add them to an earlier Deck setup | Run `./install.sh --only dawn,hatchway,dockside,comet`. Name just the ones you want. |
-| Turn one off | Run `omarchy plugin disable starbay.comet`, or the same with `starbay.hatchway` or `starbay.dockside`. If Dockside hid Omarchy's dock, first set **Omarchy dock** back to **Visible** in its settings. |
-| Update one | Run `omarchy plugin update starbay.comet`. Deck accepts the newer version and never updates a plugin itself. |
+| Turn one off | Run `omarchy plugin disable starbay.comet`, or the same with `starbay.hatchway` or `starbay.dockside`. Its command and key stay. If Dockside hid Omarchy's dock, first set **Omarchy dock** back to **Visible** in its settings. |
+| Remove one completely | Run `./uninstall.sh --dry-run`. For each plugin you turned on, it names the steps for your setup and warns you if you have edits to save first. Those steps turn the plugin off and remove its command, its key and its folder. |
+| Update one | Run `omarchy plugin update starbay.comet`, then `omarchy restart shell` to load it. Deck accepts the newer version and never updates a plugin itself. |
 
-If you already have one of them, Deck keeps your copy and leaves it on or off as it is. A plugin you removed stays removed.
+If you already have one of them, whatever its folder is called, Deck keeps your copy and leaves it on or off as it is. A plugin you removed stays removed. If your `shell.json` still turns on a plugin that isn't installed, Deck leaves that plugin out, because it would start at once.
 
 ## Optional Flight Kit
 
@@ -137,7 +140,7 @@ Other command failures can propagate their own exit codes. An agent uses `sudo -
 
 ## Interruptions and removal
 
-If interrupted, preview the same selection again. Already verified files stay in place.
+If interrupted, preview the same selection again. Already verified files stay in place. If a change is there but its record isn't finished, the preview lists it once more and applying it only finishes the record.
 
 Setup is not a lock. Change your theme, default apps or any of these files whenever you like, then keep using the kit. Checks mark a file you changed as `preserved`, or `present` if Deck's lines in it still work. A deleted file needs an undo first. If Deck or Omarchy later recommends something else, your working setup stays as it is.
 
@@ -152,7 +155,7 @@ Let notes finish saving. Preview just the scope you want to undo.
 
 Remove `--dry-run` from the one you want. It shows the same changes and asks before undoing them. Agents add `--json` to that preview, then use its own authorized `--yes --expect-plan "$undo_id" --json` with the same scope.
 
-Removing Dawn restores the original theme if Dawn is still active. A later choice stays in place. Undo also removes the plugins that are turned off. It keeps one that is on or that you changed, and the preview says how to finish. Disconnecting a kit removes unchanged links the installer created and restores original files and permissions. Your kit, installed packages, app data and notes stay with you. Removal reports packages from proposed transactions that are still installed.
+Removing Dawn restores the original theme if Dawn is still active. A later choice stays in place. Undo also removes the plugins that are turned off. It keeps one that is on, whose command or key is still there, or that holds anything of yours, such as an edit, a commit or a worktree. The preview says how to finish. Disconnecting a kit removes unchanged links the installer created and restores original files and permissions. Your kit, installed packages, app data and notes stay with you. Removal reports packages from proposed transactions that are still installed.
 
 Undo takes out Deck's own lines from your Ghostty config, `mpv.conf` and shortcuts, and keeps everything you added around them. If those lines were changed or something else still needs them, the file, its related settings and their backups are marked `preserved`. The preview says how to finish. Another edited file is kept the same way. A different default app or theme you picked later simply stays.
 

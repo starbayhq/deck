@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Check the public selection in isolation. Do not load a user's app settings.
 set -euo pipefail
+export LC_ALL=C # In other languages a-z can include é.
 cd "$(dirname "$0")/.."
 tmp=$(mktemp -d)
 trap 'rm -rf -- "$tmp"' EXIT

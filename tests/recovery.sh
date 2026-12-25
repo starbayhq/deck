@@ -62,6 +62,95 @@ SH
     { cat "$stock/config/ghostty/config"; echo 'font-size = 19'; } | cmp - "$config"
 }
 
+# Undo moves a file away before it deletes it. An edit you save just before that
+# goes back in place. If something new is there by then, both survive.
+edit_during_removal() {
+    fresh "$FUNCNAME" mpv
+    local config="$HOME/.config/mpv/mpv.conf" step
+    for step in edit replace; do
+        rm -f "$config" "$HOME/raced"
+        apply "${install[@]}"
+        preview "${undo[@]}"
+        echo "$step" >"$HOME/step"
+        fake mv <<'SH'
+config="$HOME/.config/mpv/mpv.conf"
+if [[ ${!#} != */.deck.*/old || -e $HOME/raced || $* != *mpv.conf* ]]; then exec /usr/bin/mv "$@"; fi
+echo 'volume=42' >>"$config"
+touch "$HOME/raced"
+/usr/bin/mv "$@" || exit
+if [[ $(<"$HOME/step") == replace ]]; then echo 'volume=7' >"$config"; fi
+SH
+        run 4 "${undo[@]}" --yes --expect-plan "$id"
+        /usr/bin/rm "$tmp/bin/mv"
+        if [[ $step == edit ]]; then
+            grep -Fxq volume=42 "$config"
+            [[ -z $(find "$HOME/.config" -name '.deck.*' -print -quit) ]]
+        else
+            [[ $(<"$config") == volume=7 ]]
+            grep -Fxq volume=42 "$HOME"/.config/mpv/.deck.*/old
+            grep -Fq "Your version of $config is in $HOME/.config/mpv/.deck." "$tmp/log"
+        fi
+        apply "${undo[@]}"
+    done
+}
+
+# Setup can be lost after a change but before its record says so. A repeat run
+# finishes the record. Without that, a later edit would look like the interruption.
+unfinished_record() {
+    needs "$stock/themes/tokyo-night" "$FUNCNAME" || return 0
+    fresh "$FUNCNAME" mpv
+    local name="$HOME/.local/state/omarchy/current/theme.name" theme="$HOME/.local/state/starbay-deck/theme"
+    apply "${install[@]}"
+    rm "$state"/{mpv,mpv_config}/done
+    run 1 ./check.sh --flight-kit "$kit"
+    assert_report 'all(.actions[] | select(.key!="packages"); .status=="pending" and (.effect|contains("Finish its recovery record")))'
+    apply "${install[@]}"
+    assert_report '[.changes[].key]==["mpv","mpv_config"]'
+    echo 'volume=42' >>"$HOME/.config/mpv/mpv.conf"
+    run 0 ./check.sh --flight-kit "$kit"
+
+    export HYPRLAND_INSTANCE_SIGNATURE=synthetic
+    stage_dawn
+    apply ./install.sh --only dawn
+    rm "$theme/done"
+    run 1 ./check.sh --only dawn
+    apply ./install.sh --only dawn
+    [[ -e $theme/done && $(wc -l <"$HOME/switched") == 1 ]]
+    # A theme you picked after the interruption is a later choice too.
+    rm "$theme/done"
+    echo everforest >"$name"
+    run 0 ./check.sh --only dawn
+    assert_report 'any(.actions[]; .key=="theme" and .status=="preserved" and (.effect|contains("everforest")))'
+    # The original theme means that the switch never happened.
+    echo tokyo-night >"$name"
+    apply ./install.sh --only dawn
+    [[ $(<"$name") == starship-dawn && -e $theme/done ]]
+}
+
+# An include can reach Deck's fragment through a link with another name.
+aliased_include() {
+    needs "$stock/config/ghostty/config" "$FUNCNAME" || return 0
+    fresh "$FUNCNAME" ghostty mpv
+    local player="$HOME/.config/mpv" config="$HOME/.config/ghostty"
+    mkdir -p "$config"
+    cp "$stock/config/ghostty/config" "$config/config"
+    apply "${install[@]}"
+    ln -s deck.conf "$player/mine.conf"
+    ln -s mine.conf "$player/again.conf"
+    echo 'include=~~/again.conf' >"$player/mpv.conf"
+    ln -s "$config/deck.conf" "$config/mine.conf"
+    sed -i 's/"deck.conf"/"mine.conf"/' "$config/config"
+    apply "${undo[@]}"
+    [[ -L $player/deck.conf && -L $config/deck.conf ]]
+    assert_report '[.actions[] | select(.status=="preserved") | .key] | contains(["mpv","ghostty"])'
+    # A link straight to your kit works without Deck's.
+    ln -sf "$kit/mpv/deck.conf" "$player/mine.conf"
+    ln -sf "$kit/ghostty/deck.conf" "$config/mine.conf"
+    apply "${undo[@]}"
+    cmp "$kit/mpv/deck.conf" "$player/again.conf"
+    [[ ! -L $player/deck.conf && ! -L $config/deck.conf && ! -e $state/flight-kit ]]
+}
+
 # A record is staged before it is published. Losing the process in between
 # leaves nothing to restore, so it must never keep a kit registered.
 interrupted_record() {
@@ -674,7 +763,7 @@ skipped_choice() {
 }
 
 if (( ! $# )); then
-    set -- later_edits later_defaults new_defaults interrupted_removal later_theme skipped_choice hidden_staging edit_during_undo interrupted_record package_group personal_include personal_ghostty_include \
+    set -- later_edits later_defaults new_defaults interrupted_removal later_theme skipped_choice hidden_staging edit_during_undo edit_during_removal interrupted_record unfinished_record aliased_include package_group personal_include personal_ghostty_include \
         linked_record linked_hooks edited_palette surviving_hook zed_adds_settings
 fi
 for check in "$@"; do

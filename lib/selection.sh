@@ -59,7 +59,7 @@ read_flight_kit() {
 }
 
 read_package_list() {
-    local list=$1 package
+    local list=$1 package LC_ALL=C # In other languages a-z can include é.
     stage_list packages.list "$list"
     requested=()
     choices=packages
@@ -481,7 +481,7 @@ apply_changes() {
                 fi
                 case $key in
                     jotdown|plugin) reload_notes "$key" ;;
-                    hatchway|dockside|comet) rescan_plugins ;;
+                    hatchway|dockside|comet) rescan_plugins "$key" ;;
                 esac
                 if [[ $operation == uninstall ]]; then rm -rf -- "$state/$key"; fi ;;
         esac

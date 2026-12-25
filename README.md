@@ -22,7 +22,7 @@ Your other themes, apps and shortcuts stay in place. [Open the Deck handbook](do
 
 ## Try Deck
 
-**v0.1 is in testing.** Start with a fresh [Omarchy 4.6.1 or 4.6.2](docs/v0.1.md#running-in-a-virtual-machine) in a virtual machine you can throw away. We haven't tested physical hardware yet. Clone Deck and run these commands as the signed-in user. The installer asks before applying changes.
+**v0.1 is in testing.** Start with a fresh [Omarchy 4.6.3](docs/v0.1.md#running-in-a-virtual-machine) in a virtual machine you can throw away. We haven't tested physical hardware yet. Clone Deck and run these commands as the signed-in user. The installer asks before applying changes.
 
 ```sh
 git clone https://github.com/starbayhq/deck.git

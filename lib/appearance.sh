@@ -32,7 +32,7 @@ plan_archive() {
     source="Download the pinned $key archive over HTTPS from codeload.github.com."
     if [[ -n $archives ]]; then source="Use $archives/$key.tar.gz offline."; fi
     offer "$key" "" "$source Verify SHA-256. $detail"
-    [[ -v observed[$key] ]] || return 0
+    [[ ${observed[$key]:-} == absent ]] || return 0
     if [[ $key == dawn ]]; then
         local stock=/usr/share/omarchy/themes
         sha256sum "$stock"/starship/backgrounds/{1-starbase,2-flight14-dawn,3-engine-cluster,4-morning-pad}.webp \
@@ -155,11 +155,18 @@ plan_theme() {
             row theme conflict "Appearance" "Original theme unavailable or overridden. Select a stock theme before undo."
             return
         fi
-    elif [[ -d $record && $current != starship-dawn && -f $record/done ]]; then
+    elif [[ -d $record && $current != starship-dawn && ( -f $record/done || $current != "$(<"$record/previous")" ) ]]; then
         row theme preserved "Appearance" "Keep $current, the theme you picked later. Dawn stays in the picker." "$current"
         return
     elif [[ $current == starship-dawn ]]; then
         if cmp -s "$current_dir/theme/colors.toml" "$HOME/${targets[dawn]}/colors.toml" && [[ -f $current_dir/background ]]; then
+            if [[ -d $record && ! -f $record/done ]]; then
+                # The switch went through, but its record was never finished.
+                observed[theme]=$current
+                wanted[theme]=$current
+                row theme pending "Appearance" "Starship Dawn is active. Finish its recovery record." "$current"
+                return
+            fi
             row theme present "Appearance" "Starship Dawn is active." "$current"
         else
             row theme failed "Appearance" "Check the active colors and wallpaper with Omarchy."

@@ -74,6 +74,22 @@ install_step() {
     owner ./check.sh "$@" --json | jq -e '.ready and all(.actions[]; .status=="present")' >/dev/null
 }
 
+# Omarchy's shell has found all three plugins and runs none of them.
+plugins_off() {
+    [[ $(owner ./enable.sh | grep -Ec '^  (Hatchway|Dockside|Comet) +off$') == 3 ]] &&
+        ! owner omarchy-shell hatchway ping >/dev/null 2>&1
+}
+restart_shell() {
+    local attempt
+    owner omarchy restart shell
+    for attempt in {1..60}; do
+        if owner omarchy-shell shell ping >/dev/null 2>&1; then return 0; fi
+        sleep .5
+    done
+    return 1
+}
+commit() { owner git -C "$home/.config/omarchy/plugins/starbay.$1" rev-parse "${2:-HEAD}"; }
+
 if [[ $phase == setup ]]; then
     owner tar -xzf - -C "$home" <public.tar.gz
     cd "$deck"
@@ -84,6 +100,17 @@ if [[ $phase == setup ]]; then
     install_step
     pacman -Q | cmp - /run/deck-trial/before
     [[ $(owner omarchy theme current) == 'Starship Dawn' ]]
+    plugins_off
+    source lib/plugins.sh
+    for name in "${plugins[@]}"; do [[ $(commit "$name") == "${plugin_commit[$name]}" ]]; done
+    # Go back one commit and let Omarchy update it. The new version loads after a restart.
+    owner git -C "$home/.config/omarchy/plugins/starbay.comet" reset --quiet --hard HEAD~1
+    owner omarchy plugin update starbay.comet --yes
+    [[ $(commit comet) == "$(commit comet FETCH_HEAD)" ]]
+    restart_shell
+    plugins_off
+    owner ./check.sh --json | jq -e '.ready and all(.actions[]; .status=="present")' >/dev/null
+    echo 'Deck trial updated Comet through Omarchy'
     echo 'Deck trial Dawn installed without package changes'
     args=(--flight-kit "$kit" --with-jotdown)
     if ! pacman -T vulkan-driver >/dev/null; then
@@ -126,6 +153,7 @@ args=(--flight-kit "$kit" --with-jotdown)
 owner ./tests/workstation.sh | jq -e '.jotdown_enabled and all(.checks[]; .)' >/dev/null
 owner ./check.sh "${args[@]}" --json | jq -e '(.ghostty_font_size|tonumber)==14' >/dev/null
 grep -qrFx 'A sample note' "$home/Documents/JotDown"
+plugins_off
 echo 'Deck trial desktop, saved note and personal font edit survived reboot'
 
 # Check generated palettes after the real hooks finish in both directions.
@@ -191,6 +219,25 @@ undo_step() {
     owner ./uninstall.sh "$@" --yes --expect-plan "$id" --json |
         jq -e '.ready and .applied and all(.actions[]; .status=="present")' >/dev/null
 }
+# Turn them on as an owner would, and take the command, the key and the plugins out again.
+# Use the reviewed Comet, because the update can have brought a later one.
+source lib/plugins.sh
+owner git -C "$home/.config/omarchy/plugins/starbay.comet" reset --quiet --hard "${plugin_commit[comet]}"
+restart_shell
+plugins_off
+hypr=$(grep -v '^$' "$home/.config/hypr/hyprland.lua")
+owner ./enable.sh all --yes
+[[ $(owner ./enable.sh | grep -Ec '^  (Hatchway|Dockside|Comet) +on$') == 3 && $(owner omarchy-shell comet ping) == ok ]]
+owner hyprctl -j binds | jq -e 'any(.[]; .description=="Hatchway launcher")' >/dev/null
+owner ./uninstall.sh --dry-run --json |
+    jq -e '[.actions[] | select(.status=="preserved" and (.effect|contains("turned on"))) | .key]==["hatchway","dockside","comet"]' >/dev/null
+owner "$home/.local/bin/hatchway" uninstall --yes
+owner "$home/.local/bin/comet" uninstall
+owner omarchy plugin remove starbay.dockside --yes
+[[ ! -e $home/.config/hypr/hatchway.lua && ! -L $home/.local/bin/hatchway && ! -L $home/.local/bin/comet ]]
+[[ $(grep -v '^$' "$home/.config/hypr/hyprland.lua") == "$hypr" ]]
+echo 'Deck trial turned on and removed the three plugins'
+
 undo_step
 owner ./check.sh "${args[@]}" --json | jq -e '.ready and (.ghostty_font_size|tonumber)==14' >/dev/null
 undo_step --flight-kit "$kit"

@@ -5,7 +5,10 @@ trap 'rm -rf -- "$tmp"' EXIT
 export HOME="$tmp/test home"
 mkdir "$HOME" "$tmp/bin"
 unset DISPLAY WAYLAND_DISPLAY HYPRLAND_INSTANCE_SIGNATURE DBUS_SESSION_BUS_ADDRESS
-unset XDG_CONFIG_HOME XDG_STATE_HOME XDG_DATA_HOME XDG_CACHE_HOME XDG_RUNTIME_DIR
+unset OMARCHY_PATH # Omarchy's commands find a running shell by it.
+unset XDG_CONFIG_HOME XDG_STATE_HOME XDG_DATA_HOME XDG_CACHE_HOME
+mkdir "$tmp/run"
+export XDG_RUNTIME_DIR="$tmp/run" # Without it, they look for your session.
 
 cli_env=()
 run() {

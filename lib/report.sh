@@ -61,15 +61,20 @@ first_edit() {
     echo '  Press Ctrl+Shift+Comma in Ghostty to reload. Set it back to 12 to undo.'
 }
 
-# Name the plugins that are ready, and the command that turns them on.
+# Name the plugins that are ready, and the command that turns on just those.
 plugins_off() {
     local key names=''
+    local -a off=()
     for key in "${plugins[@]}"; do
-        if selected "$key" && [[ -d $HOME/${targets[$key]} ]] && ! plugin_on "$key"; then names+="${names:+, }${key^}"; fi
+        if selected "$key" && [[ $(plugin_folders "$key" | wc -l) == 1 && $(plugin_switch "$key") == off ]]; then
+            off+=("$key")
+            names+="${names:+, }${key^}"
+        fi
     done
-    [[ -n $names ]] || return 0
+    (( ${#off[@]} )) || return 0
     printf '\n  Turned off  %s\n' "$names"
-    echo '  ./enable.sh all  Turn them on, or name the ones you want'
+    if (( ${#off[@]} == ${#plugins[@]} )); then echo '  ./enable.sh all  Turn them on, or name the ones you want'
+    else printf '  ./enable.sh %s  Turn on what you want\n' "${off[*]}"; fi
 }
 
 show() {

@@ -12,7 +12,6 @@ It says what changes and asks first. --yes answers for you.
 HELP
 }
 
-folder="$HOME/.config/omarchy/plugins"
 names=() yes=0
 while (( $# )); do
     case $1 in
@@ -25,82 +24,199 @@ while (( $# )); do
     shift
 done
 if (( EUID == 0 )); then echo "Run this as the workstation owner, without sudo." >&2; exit 2; fi
-listed=$(omarchy plugin list --json) && jq -e 'type == "array"' <<<"$listed" >/dev/null ||
-    { echo "Cannot read Omarchy's plugins. Run this from your Omarchy session." >&2; exit 2; }
+[[ ${XDG_CONFIG_HOME:-$HOME/.config} == "$HOME/.config" ]] || { echo "Deck supports Omarchy's standard user directories." >&2; exit 2; }
+CDPATH='' cd -- "$(dirname -- "$0")"
+source lib/files.sh
+source lib/plugins.sh
+
 # Print on, off or missing.
 state() {
     jq -r --arg id "starbay.$1" 'map(select(.id == $id)) |
         if length == 0 then "missing" elif .[0].enabled then "on" else "off" end' <<<"$listed"
 }
+list() {
+    listed=$(omarchy plugin list --json 9<&-) && jq -e 'type == "array"' <<<"$listed" >/dev/null ||
+        { echo "Cannot read Omarchy's plugins. Run this from your Omarchy session." >&2; return 2; }
+}
+list || exit
 
 if (( ! ${#names[@]} )); then
-    for name in hatchway dockside comet; do printf '  %-9s %s\n' "${name^}" "$(state "$name")"; done
+    for name in "${plugins[@]}"; do printf '  %-9s %s\n' "${name^}" "$(state "$name")"; done
     echo
     usage
     exit 0
 fi
 
-pending=() absent=()
-for name in "${names[@]}"; do
-    case $(state "$name") in
-        on) echo "${name^} is already on." ;;
-        off) pending+=("$name") ;;
-        *) absent+=("${name^}") ;;
-    esac
-done
-if (( ${#absent[@]} )); then
-    echo "Not installed: ${absent[*]}. Run ./install.sh first, or add it with omarchy plugin add." >&2
-    exit 3
-fi
-if (( ! ${#pending[@]} )); then exit 0; fi
+# Setup and undo take the same lock.
+exec 9<"$HOME"
+flock -n 9 || { echo "Another Deck operation is in progress. Retry after it finishes." >&2; exit 4; }
+list || exit
 
-echo
-for name in "${pending[@]}"; do
-    case $name in
-        hatchway) echo "  Hatchway  Adds the hatchway command and opens with Ctrl+Alt+Space. From then on it keeps what you copy for a week." ;;
-        dockside) echo "  Dockside  Shows a dock, then asks what to do with Omarchy's own." ;;
-        comet)    echo "  Comet     Changes your cursor and adds the comet command." ;;
-    esac
-done
-printf '\nPlugins run inside Omarchy'\''s shell, without a sandbox.\n'
-if (( ! yes )); then
-    [[ -t 0 && -t 1 ]] || { echo "Without a terminal, add --yes." >&2; exit 2; }
-    read -r -p 'Turn on? [y/N] ' answer || answer=''
-    if [[ ${answer,,} != y && ${answer,,} != yes ]]; then echo "Nothing changed."; exit 0; fi
-fi
+# Say why a plugin's own command can't set it up here. It writes to these places,
+# and would follow, replace or delete something of yours.
+obstacle() {
+    local name=$1 link="$HOME/.local/bin/$1" command="${folder[$1]}/bin/$1" icons="$HOME/.local/share/icons" found linked=0
+    found=$(plugin_folders "$name")
+    # Dockside has no command, and Hatchway only needs its key by then.
+    if [[ $name == dockside || $name-${todo[$name]} == hatchway-unfinished || $(readlink -m -- "$link") == "$(readlink -m -- "$command")" ]]; then linked=1; fi
+    if [[ $found != "${folder[$name]}" ]]; then
+        printf '%s is in more than one folder. Keep one of them:\n%s\n' "${name^}" "$found"
+    elif [[ ${found##*/} != "starbay.$name" && ! ( -L $found && ${found##*/} == "starbay.$name.dev-"* ) ]]; then
+        echo "${name^} is in $found, where its own setup can't manage it. Rename that folder to starbay.$name."
+    elif [[ $name == hatchway && $(key_plan) == unknown ]]; then
+        echo "Hyprland doesn't say which keys you have, so Deck can't tell whether Hatchway needs one. Run this from your Omarchy session."
+    elif [[ $name == comet && -e $icons/.comet ]]; then
+        echo "Comet would delete $icons/.comet, because it draws there. Move that aside."
+    elif (( ! linked )) && [[ -L $link ]]; then
+        echo "${name^} would replace your link $link, which leads to $(readlink -- "$link"). Move that link aside."
+    elif [[ $name == comet ]] && ! safe_path "$icons"; then
+        echo "Comet would add its cursors to your linked $icons. If that is fine, run $command install yourself."
+    elif (( ! linked )) && ! safe_path "${link%/*}"; then
+        echo "${name^} would add its command to your linked ${link%/*}. If that is fine, run $command install yourself."
+    else
+        return 1
+    fi
+}
 
+# Does a key open Hatchway? Print yes, or how to get one: add, or manual if its
+# setup would write through a link of yours. Print unknown if Hyprland doesn't
+# answer. The files alone say little, because Hyprland may not have loaded them.
+key_plan() {
+    local bound
+    bound=$(hyprctl -j binds 2>/dev/null | jq -r 'if type != "array" then error("Expected keys") else any(.[]; .submap == "" and
+        (.arg == "hatchway:toggle" or .description == "Hatchway launcher" or ("\(.arg)" | test("hatchway (toggle|show|run)")))) end' 2>/dev/null) || bound=''
+    case $bound in
+        true) echo yes ;;
+        false) if safe_path "$HOME/.config/hypr/hyprland.lua" && safe_path "$HOME/.config/hypr/hatchway.lua"; then echo add; else echo manual; fi ;;
+        *) echo unknown ;;
+    esac
+}
+# Give Hatchway its key, if that is still what you agreed to.
+add_key() {
+    local command=$1 now attempt
+    now=$(key_plan)
+    if [[ $now == yes ]]; then return 0; fi
+    if [[ $now != "$key" || $now == unknown ]]; then
+        echo "Your Hyprland keys or settings changed since you answered, so Hatchway's key was left alone." >&2
+        return 1
+    fi
+    if [[ $now == manual ]]; then
+        printf 'To add the key, first save what this prints as ~/.config/hypr/hatchway.lua:\n  %q setup hyprland --print\n' "$command"
+        printf 'Then add this line to your own hyprland.lua and run hyprctl reload:\n  require("hypr.hatchway")\n'
+        return 0
+    fi
+    "$command" setup hyprland --yes 9<&- || return
+    for attempt in {1..20}; do
+        if [[ $(key_plan) == yes ]]; then return 0; fi
+        sleep .1
+    done
+    echo "Hyprland still has no key for Hatchway. Check ~/.config/hypr/hatchway.lua and run hyprctl reload." >&2
+    return 1
+}
 # A plugin added to a running shell can load only halfway. Hatchway then opens and
 # searches, but saves nothing. It knows whether it has read its files.
 hatchway_ready() {
     local attempt
     for attempt in {1..30}; do
-        if [[ $("$command" call system.info 2>/dev/null | jq -r '.data.ready' 2>/dev/null) == true ]]; then return 0; fi
+        if [[ $("${folder[hatchway]}/bin/hatchway" call system.info 2>/dev/null 9<&- | jq -r '.data.ready' 2>/dev/null) == true ]]; then return 0; fi
         sleep .1
     done
     echo "Hatchway loaded, but it can't save anything yet. Run omarchy restart shell." >&2
     return 1
 }
+# Comet draws your cursor after Omarchy turns it on, and that can fail.
+comet_ready() {
+    local status
+    status=$("${folder[comet]}/bin/comet" status 2>/dev/null 9<&-) && [[ $status != *"isn't drawn yet"* ]]
+}
+
+# off, on, or unfinished if an earlier try stopped halfway
+pending=() absent=() failed=() retry=() key=unknown
+declare -A folder=() todo=()
+for name in "${names[@]}"; do
+    found=$(plugin_folders "$name")
+    folder[$name]=${found%%$'\n'*}
+    todo[$name]=$(state "$name")
+    if [[ ${todo[$name]} == missing || -z ${folder[$name]} ]]; then absent+=("$name"); continue; fi
+    if [[ ${todo[$name]} == on ]]; then
+        case $name in
+            hatchway) [[ $(key_plan) == yes ]] || todo[$name]=unfinished ;;
+            comet) comet_ready || todo[$name]=unfinished ;;
+        esac
+    fi
+    if [[ ${todo[$name]} == on ]]; then
+        echo "${name^} is already on."
+        if [[ $name == hatchway ]] && ! hatchway_ready; then failed+=(Hatchway) retry+=(hatchway); fi
+    elif obstacle "$name" >&2; then
+        failed+=("${name^}") retry+=("$name")
+    else
+        pending+=("$name")
+    fi
+done
+if (( ${#absent[@]} )); then
+    printf -v absent '%s, ' "${absent[@]}"
+    echo "Not installed: ${absent%, }. Run ./install.sh --only dawn,hatchway,dockside,comet with just the names you want." >&2
+    echo "If you removed one in Omarchy, bring it back with omarchy plugin add https://github.com/starbayhq/ and its name." >&2
+    exit 3
+fi
+
+if (( ${#pending[@]} )); then
+    echo
+    for name in "${pending[@]}"; do
+        case $name-${todo[$name]} in
+            hatchway-off) echo "  Hatchway  Adds the hatchway command to ~/.local/bin. From then on it keeps what you copy for a week." ;;
+            hatchway-*) echo "  Hatchway  Is on, but has no key yet." ;;
+            dockside-*) echo "  Dockside  Shows a dock, then asks what to do with Omarchy's own." ;;
+            comet-off) echo "  Comet     Changes your cursor and adds the comet command to ~/.local/bin." ;;
+            comet-*) echo "  Comet     Is on, but hasn't drawn your cursor yet. Tries again, and adds the comet command to ~/.local/bin if it isn't there." ;;
+        esac
+        if [[ $name == hatchway ]]; then
+            key=$(key_plan)
+            case $key in
+                yes) echo "            Keeps the key you already have for it." ;;
+                add) echo "            Opens with Ctrl+Alt+Space, from a new ~/.config/hypr/hatchway.lua that your hyprland.lua loads." ;;
+                manual) echo "            Your Hyprland settings are linked, so you add its key yourself." ;;
+            esac
+        fi
+    done
+    printf '\nPlugins run inside Omarchy'\''s shell, without a sandbox.\n'
+    if (( ! yes )); then
+        [[ -t 0 && -t 1 ]] || { echo "Without a terminal, add --yes." >&2; exit 2; }
+        read -r -p 'Turn on? [y/N] ' answer || answer=''
+        if [[ ${answer,,} != y && ${answer,,} != yes ]]; then echo "Nothing changed."; exit 0; fi
+    fi
+fi
+
+turn_on() {
+    local name=$1 command="${folder[$1]}/bin/$1"
+    # A link can arrive while you read the question or another plugin starts.
+    if obstacle "$name" >&2; then return 1; fi
+    if [[ $name == dockside ]]; then
+        omarchy plugin enable starbay.dockside 9<&- || return
+    elif [[ $name != hatchway || ${todo[$name]} == off ]]; then
+        "$command" install 9<&- || return
+    fi
+    # Believe Omarchy rather than the command.
+    if ! list || [[ $(state "$name") != on ]]; then
+        echo "Omarchy did not turn on ${name^}." >&2
+        return 1
+    fi
+    [[ $name == hatchway ]] || return 0
+    add_key "$command" || return
+    hatchway_ready
+}
 
 # A problem with one of them shouldn't hold back the others.
-failed=()
 for name in "${pending[@]}"; do
     printf '\n%s\n' "${name^}"
-    case $name in
-        hatchway)
-            command="$folder/starbay.hatchway/bin/hatchway"
-            if ! "$command" install; then failed+=(Hatchway)
-            else
-                "$command" setup hyprland --yes || failed+=("Hatchway's key")
-                hatchway_ready || failed+=("Hatchway's files")
-            fi ;;
-        dockside) omarchy plugin enable starbay.dockside || failed+=(Dockside) ;;
-        comet) "$folder/starbay.comet/bin/comet" install || failed+=(Comet) ;;
-    esac
+    turn_on "$name" || { failed+=("${name^}"); retry+=("$name"); }
 done
 if (( ${#failed[@]} )); then
     printf -v failed '%s, ' "${failed[@]}"
-    printf '\nNeeds a look: %s. See the messages above.\n' "${failed%, }" >&2
+    printf '\nNeeds a look: %s. See the messages above, then run ./enable.sh %s again.\n' "${failed%, }" "${retry[*]}" >&2
     exit 3
 fi
+if (( ! ${#pending[@]} )); then exit 0; fi
 printf '\nTo turn one off again, run omarchy plugin disable with starbay.hatchway, starbay.dockside or starbay.comet.\n'
 if [[ " ${pending[*]} " == *' dockside '* ]]; then echo "For Dockside, first set Omarchy dock back to Visible in its settings."; fi
+echo 'That keeps a command and key. To see how to remove what Deck added, run ./uninstall.sh --dry-run.'

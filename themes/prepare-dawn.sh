@@ -3,6 +3,7 @@
 set -euo pipefail
 
 source "$(dirname -- "$0")/../lib/archives.sh"
+stop() { echo "$2" >&2; exit "$1"; }
 
 if [[ $# == 1 && $1 == --sha256 ]]; then
     echo "${archive_digest[dawn]}"

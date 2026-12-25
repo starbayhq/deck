@@ -94,10 +94,10 @@ difference() {
 # same hook and palette with other permissions, which is no edit of yours.
 matches_record() {
     local key=$1 current=$2 path="$HOME/${targets[$1]}"
+    [[ $current != unsafe ]] || return 1
+    # The same files can still have a worktree or a commit of yours behind them.
+    case $key in hatchway|dockside|comet) public_plugin "$key"; return ;; esac
     [[ $current == "$(<"$state/$key/after")" ]] && return 0
-    case $key in
-        hatchway|dockside|comet) [[ -f $state/$key/done && -d $path ]] && updated_plugin "$path"; return ;;
-    esac
     [[ -f $state/$key/done && $current =~ ^[a-f0-9]{64}$ && -f $path ]] || return 1
     case $key in
         hook) [[ $({ echo 700; cat -- "$path"; } | sha256sum | cut -d' ' -f1) == "$(<"$state/hook/after")" ]] ;;
@@ -137,9 +137,21 @@ loads_deck() {
                 target=$here/$target ;;
         esac
         [[ -e $target ]] || continue
-        if [[ ! -f $target ]] || loads_deck "$target" "$app" "${target%/*}" $((depth + 1)); then return 0; fi
+        if [[ ! -f $target ]] || leads_to_deck "$target" "$app" || loads_deck "$target" "$app" "${target%/*}" $((depth + 1)); then return 0; fi
     done < <(sed -nE "$include_names" "$file")
     return 1
+}
+# A link with another name can lead to the fragment too. Follow it step by step,
+# because one that goes straight to your kit works without Deck's.
+leads_to_deck() {
+    local path=$1 next hop
+    for hop in {1..40}; do
+        if [[ ${path##*/} == deck.conf && ${path%/*} -ef $2 ]]; then return 0; fi
+        [[ -L $path ]] || return 1
+        next=$(readlink -- "$path")
+        if [[ $next != /* ]]; then next=${path%/*}/$next; fi
+        path=$next
+    done
 }
 # Print the path from each include. mpv allows quotes and a comment after it.
 declare -r include_names='
@@ -208,6 +220,14 @@ how_to_skip() {
     else echo "Exclude this choice"; fi
 }
 
+# A lost process can leave a finished change without its last note. Add that note,
+# or a later edit would look like the interruption.
+finish() {
+    observed[$1]=$2
+    wanted[$1]=$2
+    row "$1" pending "$HOME/${targets[$1]}" "Already in place. Finish its recovery record." "$2"
+}
+
 # Source is a staged file, or empty for a pinned download / generated palette.
 # Only an absent destination or an explicitly supplied stock file may change.
 offer() {
@@ -223,7 +243,10 @@ offer() {
         return
     fi
     if [[ -d $record ]]; then
-        if matches_record "$key" "$current"; then
+        if [[ ! -f $record/done && $current == "$(<"$record/after")" ]]; then
+            finish "$key" "$current"
+            return
+        elif matches_record "$key" "$current"; then
             detail="Verified the installed setting."
             if [[ -n $source && $current != "$next" ]] && ! cmp -s "$source" "$path"; then
                 detail+=" It differs from today's recommendation."
@@ -274,6 +297,10 @@ publish() {
     local key=$1 path="$HOME/${targets[$1]}" record="$state/$1" new stage
     local before=${observed[$key]}
     [[ $(snapshot "$path") == "$before" ]] || stop 4 "Changed during setup. Preview $path again."
+    if [[ -d $record && $before == "$(<"$record/after")" ]]; then
+        touch "$record/done"
+        return
+    fi
     mkdir -p -- "${path%/*}"
     stage=$(stage_beside "$key" "$path")
     scratch=$stage
@@ -294,12 +321,15 @@ publish() {
         echo "$new" >"$journal/after"
         if [[ $key == ghostty_config && -f $path.user ]]; then touch "$journal/had_user"; fi
         if [[ -f $work/$key.added ]]; then cp -- "$work/$key.added" "$journal/added"; fi
+        if [[ -f $work/$key.public ]]; then cp -- "$work/$key.public" "$journal/public"; fi
         mv -T --update=none-fail "$journal" "$record"
         journal=
     else
         [[ $(<"$record/after") == "$new" ]] || stop 4 "The interrupted change differs. Preview undo first."
+        if [[ -f $work/$key.public ]]; then cp -- "$work/$key.public" "$record/public"; fi
     fi
     [[ $(snapshot "$path") == "$before" ]] || stop 4 "Changed during setup. Preview $path again."
+    case $key in hatchway|dockside|comet) plugin_may_arrive "$key" ;; esac
     if [[ $before == absent ]]; then
         mv -T --update=none-fail "$stage/new" "$path"
     else
@@ -343,7 +373,7 @@ opens_jotdown() {
 }
 
 plan_undo() {
-    local key record path current before detail patch group why
+    local key record path current before detail patch group why switch
     local -a order=(hatchway dockside comet keys plugin jotdown editor hook marker palette zed zed_defaults mpv_config mpv terminal ghostty_config ghostty theme dawn)
     local -A groups=([keys]=notes [plugin]=notes [jotdown]=notes
         [hook]=zed [marker]=zed [palette]=zed [zed]=zed
@@ -382,6 +412,11 @@ plan_undo() {
                     esac
                 fi
                 keep[${groups[$key]:-$key}]="~/${targets[$key]} was edited or replaced. To finish, $why and preview undo again"
+                case $key in hatchway|dockside|comet)
+                    if [[ ! -e $record/public ]]; then
+                        keep[$key]="an earlier Deck added ~/${targets[$key]} and did not record enough to tell whether you changed it. To finish, $why and preview undo again"
+                    fi ;;
+                esac
                 if [[ $key == palette ]]; then
                     keep[zed]="Deck can't confirm that Omazed wrote ~/${targets[palette]}. To finish, pick your theme again or move the file aside, and preview undo again"
                 fi
@@ -389,8 +424,20 @@ plan_undo() {
         fi
     done
     for key in "${plugins[@]}"; do
-        if [[ -d $state/$key && ${observed[$key]} != absent ]] && plugin_on "$key"; then
-            keep[$key]="${key^} is turned on. To finish, ${plugin_removal[$key]} and preview undo again"
+        [[ -d $state/$key && ${observed[$key]} != absent ]] || continue
+        switch=$(plugin_switch "$key")
+        if [[ $switch == on ]]; then why="${key^} is turned on"
+        elif [[ $switch == off ]] && plugin_set_up "$key"; then why="the command or key of ${key^} is still set up"
+        elif [[ $switch == off ]]; then continue
+        else
+            keep[$key]="Deck can't tell whether ${key^} is turned on. To finish, check that ~/${targets[plugin]} is valid and that omarchy-shell shell ping says ok, and preview undo again"
+            continue
+        fi
+        if [[ -z ${keep[$key]:-} ]]; then
+            keep[$key]="$why. To finish, $(plugin_removal "$key") and preview undo again"
+        elif plugin_folders "$key" | grep -Fxq -- "$HOME/${targets[$key]}"; then
+            # Its own removal deletes the whole folder, with your work in it.
+            keep[$key]="~/${targets[$key]} was edited or replaced, and $why. To finish, first copy that folder somewhere safe. Then $(plugin_removal "$key") and preview undo again"
         fi
     done
     for key in mpv ghostty; do
@@ -448,8 +495,11 @@ plan_undo() {
     fi
     # A package-only install or a stopped package command can leave a
     # selection without file records. Let the owner disconnect that copy.
-    if [[ -n $flight_kit && -f $state/flight-kit && ${#observed[@]} == 0 ]]; then
+    if has_records; then return; fi
+    if [[ -n $flight_kit && -f $state/flight-kit ]]; then
         row selection pending "$state/flight-kit" "Forget this kit's path and setup choices. Keep its files and packages."
+    elif [[ -f $state/selection ]]; then
+        row selection pending "$state/selection" "Forget the choices of a setup that did not finish."
     fi
 }
 
@@ -470,8 +520,19 @@ restore() {
             fi
             # Move it out of the way in one step. Deleting a folder takes many,
             # and half of one would look like your edit after an interruption.
+            # Look once more at what was moved, and at how it got there. If
+            # anything changed meanwhile, cleanup puts it back.
             scratch=$(stage_beside "$key" "$path")
+            [[ $(snapshot "$path") == "${observed[$key]}" ]] || stop 4 "Changed during undo. Preview $path again."
+            held=$path
             mv -T -- "$path" "$scratch/old"
+            safe_path "${path%/*}" && [[ $(fingerprint "$scratch/old") == "${observed[$key]}" ]] ||
+                stop 4 "Changed during undo. Preview $path again."
+            case $key in hatchway|dockside|comet)
+                plugin_may_leave "$key"
+                public_plugin "$key" "$scratch/old" || stop 4 "Changed during undo. Preview $path again." ;;
+            esac
+            held=''
             rm -rf -- "$scratch"
             scratch=
         else

@@ -46,7 +46,9 @@ plan_keys() {
                 return
             fi
         done
-        if { [[ $current == "$(<"$state/keys/after")" ]] || keeps_addition keys "$current"; } && keys_active; then
+        if [[ ! -f $state/keys/done ]]; then
+            finish keys "$current"
+        elif { [[ $current == "$(<"$state/keys/after")" ]] || keeps_addition keys "$current"; } && keys_active; then
             row keys present "$file" "Verified the selected shortcuts." "$current"
         elif [[ $current == "$(<"$state/keys/after")" ]]; then
             row keys conflict "$file" "The shortcuts are in this file but not active. Check hyprctl configerrors." "$current"
@@ -185,7 +187,9 @@ plan_notes() {
     current=$(snapshot "$shell")
     if [[ -d $state/plugin ]] && { [[ $current == "$(<"$state/plugin/after")" ]] ||
         { grep -Fq arpitjalan.jotdown "$shell" && stage_without_jotdown "$current"; }; }; then
-        if [[ $info == enabled ]]; then
+        if [[ ! -f $state/plugin/done ]]; then
+            finish plugin "$current"
+        elif [[ $info == enabled ]]; then
             row plugin present "$shell" "JotDown is enabled." "$current"
         else
             row plugin conflict "$shell" "Check the JotDown service and plugin settings in Omarchy."

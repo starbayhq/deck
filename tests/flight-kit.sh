@@ -176,6 +176,10 @@ for invalid in '--noconfirm' '--remove' '-mpv' '$(touch "$HOME/unexpected")' 'tw
     echo "$invalid" >"$flight_kit/packages.list"
     run 2 "${install[@]}" --dry-run
 done
+# In many languages é sorts between a and z.
+echo café >"$flight_kit/packages.list"
+run 2 env LC_ALL=en_US.UTF-8 "${install[@]}" --dry-run
+grep -Fq 'Invalid or duplicate package' "$tmp/log"
 printf 'mpv\nmpv\n' >"$flight_kit/packages.list"
 run 2 "${install[@]}" --dry-run
 echo mpv >"$flight_kit/packages.list"

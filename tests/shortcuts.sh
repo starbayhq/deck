@@ -269,6 +269,11 @@ echo "JotDown removal preserved later dock and plugin changes."
 # The docs suggest adding a shortcut of your own to the same file.
 line='o.bind("SUPER + CTRL + Y", "Next wallpaper", "omarchy theme bg next")'
 apply ./install.sh --flight-kit "$tmp/kit"
+# Finish a record that an interruption left open before you edit the file.
+rm "$HOME/.local/state/starbay-flight-kit/keys/done"
+run 1 ./check.sh --flight-kit "$tmp/kit"
+apply ./install.sh --flight-kit "$tmp/kit"
+assert_report '[.changes[].key]==["keys"]'
 echo "$line" >>"$keys"
 run 0 ./check.sh --flight-kit "$tmp/kit"
 assert_report 'any(.actions[]; .key=="keys" and .status=="present")'
