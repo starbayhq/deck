@@ -53,6 +53,8 @@ The [Wrangler configuration](wrangler.jsonc) names the Worker `deck-website` and
 
 In [Workers Builds](https://developers.cloudflare.com/workers/ci-cd/builds/advanced-setups/), choose `starbayhq/deck`, production branch `main` and root directory `website`. Use `pnpm build` for the build and `npx wrangler deploy` for deployment. Set the [include path](https://developers.cloudflare.com/workers/ci-cd/builds/build-watch-paths/) to `website/*` so changes elsewhere in Deck can skip the build.
 
+After pushing a change under `website/` to `main`, open the build history for `deck-website`. Find the build triggered by your push, match its commit to the one you pushed and check that its version is serving traffic. Try [Comet](https://deck.starbayhq.com/#comet) on the live page.
+
 ## Where things are
 
 ```text
