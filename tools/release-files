@@ -35,6 +35,9 @@ doctor.sh
 enable.sh
 flight-kit/AGENTS.md
 flight-kit/README.md
+flight-kit/assets/icon.svg
+flight-kit/assets/logo-dark.svg
+flight-kit/assets/logo.svg
 flight-kit/ghostty/deck.conf
 flight-kit/mpv/deck.conf
 flight-kit/options.list

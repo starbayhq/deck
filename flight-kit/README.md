@@ -1,3 +1,10 @@
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/logo-dark.svg">
+    <img src="assets/logo.svg" width="96" height="96" alt="A parachute shaped like the rising sun carries a parcel over the water.">
+  </picture>
+</p>
+
 # Make this Flight Kit yours
 
 From [Starbay](https://starbayhq.com) · [GitHub](https://github.com/starbayhq)

@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" width="256" height="256" role="img">
+  <title>Flight Kit</title>
+  <desc>A sun-shaped parachute carries a wide parcel with an orange seal above the water.</desc>
+  <path fill="#ffab73" d="M8 35C10 15 27 2 48 2S86 15 88 35Q76 24 65 35Q48 22 31 35Q20 24 8 35Z"/>
+  <path fill="#e7a0af" d="M8 35C10 15 27 2 48 2S86 15 88 35C79 2 17 2 8 35Z"/>
+  <path fill="#ffab73" d="M43.5 53H52.5V63L48 61 43.5 63Z"/>
+  <path fill="#fff1d8" fill-rule="evenodd" d="M10 41L17 38 32 53H37L31 41 37 38 44 53H52L59 38 65 41 59 53H64L79 38 86 41 69 58V72H27V58ZM44 53H52V62L48 60 44 62Z"/>
+  <path fill="#80c1b2" d="M59 53H64L69 58V72H59Z"/>
+  <path fill="#ffab73" d="M19 80L68 78 77 81 37 84ZM36 89L61 87 47 94Z"/>
+</svg>
