@@ -28,7 +28,7 @@ The reference is packaged Omarchy **4.6.1-1 stable x86**. `omarchy pkg defaults 
 - Use [Omarchy's terminal installer](https://github.com/omacom/omarchy/blob/v4.6.1/bin/omarchy-install-terminal) deliberately. It selects the terminal and seeds only an absent directory. Prepare the base config before adding an include. Verify the actual package and effective default even after exit 0.
 - The [Zed installer](https://github.com/omacom/omarchy/blob/v4.6.1/bin/omarchy-install-editor-zed) requests both packages, runs theme setup and opens Zed. [Selecting the editor](https://github.com/omacom/omarchy/blob/v4.6.1/bin/omarchy-default-editor) also changes text handlers. Preview those effects. Do not feed the whole package list blindly to a package manager.
 - Keep native tiling, **Super+Tab**, **Super+K** and **Super+Space**. Inspect effective bindings at install time. The packaged defaults are only a baseline.
-- Use the public Dawn [wallpaper helper](https://github.com/starbayhq/starship-dawn/blob/0371ffcc11116d265b40dc679f3862a76f857cfa/setup-wallpapers) as the source map. It looks up three images on the machine to go with the three illustrations in the archive. Never redistribute the photographs or replace a conflicting theme. Review missing assets before switching.
+- Use the public Dawn [wallpaper helper](https://github.com/starbayhq/starship-dawn/blob/f640aa744b57667e842487a472ab64191bc01fba/setup-wallpapers) as the source map. It looks up three images on the machine to go with the three illustrations in the archive. Never redistribute the photographs or replace a conflicting theme. Review missing assets before switching.
 
 ## Flight Kit audit
 

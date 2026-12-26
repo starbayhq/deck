@@ -1,5 +1,6 @@
 ---
 import Part from './Part.astro';
+import Wallpapers from './Wallpapers.astro';
 import ScreenPicker from './ScreenPicker.astro';
 import { docs } from '../data/site';
 /** From colors.toml, in the order of the suns in the theme’s README. */
@@ -21,13 +22,21 @@ const views = [
 ---
 <Part id="starship-dawn">
   <p>Starship Dawn is a dark theme for Omarchy. A photograph of a rocket launch inspired the deep blue-green behind your text and the rose and apricot around your active window.</p>
-  <p>Three illustrations follow the flight from the lake to space. They’re called <em>First Light</em>, <em>Cloudbreak</em> and <em>First Orbit</em>. Deck adds three more wallpapers from Omarchy. Press <kbd>Super+Ctrl+Space</kbd> to choose one.</p>
+  <p>Deck pairs three original 8K illustrations with three wallpapers from Omarchy. Press <kbd>Super+Ctrl+Space</kbd> to choose one.</p>
   <div slot="show">
     <ScreenPicker name="dawn" legend="See Starship Dawn in use" views={views} />
     <ul>
       {Object.entries(colors).map(([name, hex]) => <li><i style={`background: ${hex}`}></i><span>{name}</span></li>)}
     </ul>
     <p class="note">Run <code>./tools/sunrise.sh</code> from Deck to preview the sunrise. You can also <a href={`${docs}/appearance.md#show-the-sunrise-in-bash`}>use it as a Bash greeting</a>.</p>
+    <h3>From the lake to orbit</h3>
+    <p class="note">Play the five-second intros for First Light and Cloudbreak. On your desktop, each plays once and settles on the full 8K wallpaper. First Orbit stays still.</p>
+    <Wallpapers theme="dawn" />
+    <details>
+      <summary>Explore Starship Afterglow</summary>
+      <p class="note">Afterglow pairs pine green with sage lettering. The launch appears again across the lake, beside the tower and in an astronaut’s visor. Its four 8K illustrations fit a 16∶10 screen.</p>
+      <Wallpapers theme="afterglow" />
+    </details>
   </div>
 </Part>
 <style>
@@ -36,5 +45,10 @@ const views = [
   i { display: block; width: min(4.5rem, 80%); aspect-ratio: 2; margin-inline: auto; border-radius: 99rem 99rem 0 0; }
   span { display: block; padding-top: 0.5rem; border-top: var(--line); }
   .note { margin-top: 1.5rem; }
+  h3 { margin-top: 2.5rem; }
+  details { margin-top: 1.25rem; border-block: var(--line); }
+  summary { cursor: pointer; color: var(--starbay-sea); font: 560 1.25rem/1.35 var(--display); padding-block: 1rem; }
+  h3 + .note, summary + .note { max-width: 70ch; margin-top: 0.625rem; }
+  details[open] { padding-bottom: 1.25rem; }
   @media (width < 30rem) { ul { grid-template-columns: repeat(3, 1fr); row-gap: 1.25rem; } }
 </style>

@@ -49,8 +49,17 @@ if (( $# == 0 )); then
     echo "SKIP native Dawn preview (pass --online or DAWN.tar.gz)"
     exit 0
 fi
-if [[ $1 == --online ]]; then shift; fi
+if [[ $1 == --online ]]; then
+    shift
+    # Check the other collection shown on Deck’s site without installing it.
+    source "$repo/lib/archives.sh"
+    stop() { echo "$2" >&2; exit "$1"; }
+    mkdir "$tmp/afterglow"
+    prepare_archive afterglow "$tmp/afterglow"
+    (cd "$tmp/afterglow/new" && python3 -B .artwork/check-artwork.py)
+fi
 [[ $("$prepare" "$parent" "$@") == "$dawn" ]]
+(cd "$dawn" && python3 -B .artwork/check-artwork.py)
 stock=/usr/share/omarchy/themes
 names=(01-first-light.webp 02-cloudbreak.webp 03-first-orbit.webp
        1-flight14-dawn.webp 5-tree-tops.webp 6-kanagawa.jpg)

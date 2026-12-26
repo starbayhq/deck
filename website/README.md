@@ -45,6 +45,15 @@ Before sending a change, run `pnpm check`, `pnpm build`, `pnpm test` and `pnpm s
 
 The build uses only the files in this folder. The brand check looks for `starbay-branding` and [Systems](https://github.com/starbayhq/systems) beside Deck. Set `BRANDING_DIR` to the branding checkout or `PARTS_DIR` to the folder containing Systems if they live elsewhere.
 
+## Refresh the wallpaper previews
+
+With the public [Dawn](https://github.com/starbayhq/starship-dawn) and
+[Afterglow](https://github.com/starbayhq/starship-afterglow) checkouts beside
+Deck, run [`scripts/wallpapers.sh`](scripts/wallpapers.sh). It uses ImageMagick
+and FFmpeg with libvpx to make seven small WebP previews and four silent WebM
+clips. It reads only the named Starship illustrations. The 8K originals stay
+in the theme repositories. Playback starts only on request.
+
 ## Refresh the desktop pictures
 
 Put `starship-dawn`, `hatchway`, `dockside`, `comet` and `systems` beside Deck or in `PARTS_DIR`. If the theme lives elsewhere, set `DAWN_DIR` to its checkout. The pictures use the last commit of each part and the [starter Flight Kit](../flight-kit/) from this Deck checkout.

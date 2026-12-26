@@ -15,6 +15,9 @@ run("ghostty --working-directory=/home/you/harbor --font-size=11")
 run("zeditor --foreground /home/you/harbor /home/you/harbor/ferries.py")
 time.sleep(3)
 pointer.click(300, 240)
+if not phone:
+    # The longest line is in the editor. Keep the entire time format visible.
+    dispatch("window.resize({ x = -64, y = 0, relative = true })")
 for line in ("ls", "git --no-pager diff", "python ferries.py"): write(line, enter=True)
 # Highlight the ferry time in Dawn’s brighter selection colors.
 y = 403 if phone else 550

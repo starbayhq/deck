@@ -79,9 +79,12 @@ sh(f"cp {wallpaper} ~/Downloads/first-light.webp")
 sh("cp -r /home/out/parts/flight-kit ~/")
 with (HOME / ".config/ghostty/config").open("a") as config: config.write("\nconfig-file = ~/flight-kit/ghostty/deck.conf\n")
 zed = json.loads((HOME / "flight-kit/zed/settings.json").read_text())
-zed["project_panel"]["default_width"] = 170
+# Leave room for the full ferry schedule and its result beside Ghostty.
+zed["project_panel"]["default_width"] = 130
 put(".config/zed/settings.json", json.dumps(zed | {
-    "buffer_font_size": 13, "ui_font_size": 14, "restore_on_startup": "none", "auto_update": False, "disable_ai": True,
+    "buffer_font_size": 12, "ui_font_size": 14, "scrollbar": {"show": "never"},
+    "git": {"inline_blame": {"enabled": False}},
+    "restore_on_startup": "none", "auto_update": False, "disable_ai": True,
     "telemetry": {"diagnostics": False, "metrics": False}, "session": {"trust_all_worktrees": True},
     "enable_language_server": False, "title_bar": {"show_sign_in": False}}, indent=2))
 # It fails for the browser, which can't change here.

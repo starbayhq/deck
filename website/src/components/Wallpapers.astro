@@ -1,0 +1,45 @@
+---
+const dawn = [
+  ['01-first-light', 'First Light', 'A silver rocket clears the pines and casts a golden reflection across the lake.'],
+  ['02-cloudbreak', 'Cloudbreak', 'A rocket draws an apricot trail over rose clouds and snow-covered peaks.'],
+  ['03-first-orbit', 'First Orbit', 'A sliver of sun lights Earth’s curved horizon above a chain of coastal cities.']
+];
+const afterglow = [
+  ['01-flight-14-at-dawn', 'Flight 14 at Dawn', 'A rocket climbs between dark pine forests in a green sky.'],
+  ['02-raptor', 'Raptor', 'Six engine bells light up beside a crescent moon.'],
+  ['03-green-hour', 'Green Hour', 'Steam parts around the launch tower above a tidal channel.'],
+  ['04-afterimage', 'Afterimage', 'An astronaut’s visor reflects the launch high above Earth.']
+];
+interface Props { theme: 'dawn' | 'afterglow' }
+const { theme } = Astro.props;
+const scenes = theme === 'dawn' ? dawn : afterglow;
+const height = theme === 'dawn' ? 720 : 800;
+---
+<div class:list={['prints', theme]}>
+  {scenes.map(([file, name, description], i) => (
+    <figure>
+      {i < 2 ? (
+        <video controls muted playsinline preload="none" width="1280" height={height}
+          aria-label={`${name}, silent five-second intro. ${description}`}
+          src={`/wallpapers/${file}.webm`} poster={`/wallpapers/${file}.webp`}></video>
+      ) : (
+        <img width="1280" height={height} loading="lazy" alt={description} src={`/wallpapers/${file}.webp`} />
+      )}
+      <figcaption>
+        <a href={`https://github.com/starbayhq/starship-${theme}/blob/main/backgrounds/${file}.webp`}>
+          <span>{name}</span><span class="size">8K <span aria-hidden="true">↗</span></span>
+        </a>
+      </figcaption>
+    </figure>
+  ))}
+</div>
+<style>
+  .prints { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.25rem; margin-top: 1.25rem; }
+  .afterglow { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  img, video { display: block; width: 100%; height: auto; border-radius: 6px; }
+  figcaption { margin: 0; max-width: none; }
+  a { display: flex; justify-content: space-between; align-items: baseline; gap: 0.5rem; min-height: var(--control); padding-block: 0.65rem; font: 560 1.2rem/1.25 var(--display); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  .size { flex: none; font: 540 0.875rem/1.5 var(--interface); color: var(--starbay-secondary); }
+  @media (width < 52rem) { .prints { grid-template-columns: 1fr; } }
+</style>

@@ -259,7 +259,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
           await page.keyboard.press('ArrowRight');
           await expect(dawn.getByRole('radio', { name: 'Ghostty and Zed' })).toBeChecked();
           await expect(picture).toHaveAttribute('href', '/screens/windows.webp');
-          await expect(dawn.locator('figcaption:visible')).toContainText('bright ivory on green');
+          await expect(dawn.locator('.swap figcaption:visible')).toContainText('bright ivory on green');
         });
 
         test('Comet’s palette and custom example work from the keyboard', async ({ page }) => {
@@ -339,7 +339,10 @@ test('homepage links, metadata and install commands', async ({ page }) => {
       ...starbay.projects.map(({ url }) => url).filter((url) => url !== 'https://deck.starbayhq.com'),
       ...parts.map(({ repo }) => repo),
       'https://github.com/starbayhq/systems/blob/main/INSTALL.md',
-      'https://github.com/starbayhq/starship-dawn/blob/main/backgrounds/01-first-light.webp',
+      ...['01-first-light', '02-cloudbreak', '03-first-orbit'].map(
+        file => `https://github.com/starbayhq/starship-dawn/blob/main/backgrounds/${file}.webp`),
+      ...['01-flight-14-at-dawn', '02-raptor', '03-green-hour', '04-afterimage'].map(
+        file => `https://github.com/starbayhq/starship-afterglow/blob/main/backgrounds/${file}.webp`),
       `${docs}/appearance.md#show-the-sunrise-in-bash`,
       site.maker.website,
       site.omarchy,
@@ -468,6 +471,7 @@ test('manifest, icons, sitemap and social image are present', async ({ request }
   expect(licenses).toContain('M3E Cursor contributors');
   expect(licenses).toContain('Starship Dawn · First Light');
   expect(licenses).toContain(readFileSync('public/screens/starship-dawn-LICENSE.txt', 'utf8'));
+  expect(licenses).toContain(readFileSync('public/wallpapers/afterglow-LICENSE.txt', 'utf8'));
   expect(await (await request.get('/robots.txt')).text()).toContain('https://deck.starbayhq.com/sitemap.xml');
   expect(await (await request.get('/sitemap.xml')).text()).toContain('<loc>https://deck.starbayhq.com/</loc>');
 });

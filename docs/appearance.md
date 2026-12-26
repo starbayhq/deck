@@ -12,7 +12,7 @@ Both are real, unscaled guest captures with a synthetic project. The sample diff
 
 ## The six wallpapers
 
-Fresh installs start with **First Light**. **Cloudbreak** and **First Orbit** follow it from the lake to the edge of space. These three [Dawn illustrations](https://github.com/starbayhq/starship-dawn/tree/0371ffcc11116d265b40dc679f3862a76f857cfa#wallpapers) come with the theme as lossless 8K WebP files (7680 × 4320). Deck adds **Flight 14 Dawn**, **Tree Tops** and **The Great Wave off Kanagawa** from your Omarchy installation. Press **Super+Ctrl+Space** to choose one.
+Fresh installs start with **First Light**. **Cloudbreak** and **First Orbit** follow it from the lake to the edge of space. These three [Dawn illustrations](https://github.com/starbayhq/starship-dawn/tree/f640aa744b57667e842487a472ab64191bc01fba#wallpapers) come with the theme as lossless 8K WebP files (7680 × 4320). Deck adds **Flight 14 Dawn**, **Tree Tops** and **The Great Wave off Kanagawa** from your Omarchy installation. Press **Super+Ctrl+Space** to choose one.
 
 **First Light** and **Cloudbreak** each have a silent, five-second intro. With background intros and desktop animations enabled, Omarchy plays the matching clip once when you switch to either wallpaper, then leaves its 8K still on screen. The picker still shows six wallpapers. Deck adds no stock video clips.
 
@@ -32,7 +32,7 @@ trial=$(mktemp -d)
 
 Open the printed preview path. Delete just that trial directory when finished. The preview is Omarchy's illustration. The captures above show the actual apps.
 
-[prepare-dawn.sh](../themes/prepare-dawn.sh) downloads [Dawn at 0371ffc](https://github.com/starbayhq/starship-dawn/tree/0371ffcc11116d265b40dc679f3862a76f857cfa) over HTTPS. For offline work pass the same GitHub source tarball as a second argument. It checks the archive's SHA-256 before unpacking and running Dawn's own `setup-wallpapers`. A different archive needs a fresh review. The helper creates a new `starship-dawn` under the supplied directory and prints just that path on success. It leaves existing destinations, including broken links, alone. It never selects the theme or runs the theme installer.
+[prepare-dawn.sh](../themes/prepare-dawn.sh) downloads [Dawn at f640aa7](https://github.com/starbayhq/starship-dawn/tree/f640aa744b57667e842487a472ab64191bc01fba) over HTTPS. For offline work pass the same GitHub source tarball as a second argument. It checks the archive's SHA-256 before unpacking and running Dawn's own `setup-wallpapers`. A different archive needs a fresh review. The helper creates a new `starship-dawn` under the supplied directory and prints just that path on success. It leaves existing destinations, including broken links, alone. It never selects the theme or runs the theme installer.
 
 ## Show the sunrise in Bash
 
@@ -83,6 +83,8 @@ This trial used Dawn at 25f8a85, before the new illustrations and the change to 
 
 `./tests/appearance.sh` checks conflicts and a damaged archive offline. Add `--online` or a local archive path to check all six names and dimensions, compare the three local images byte-for-byte with the package and run Omarchy's native preview check on smaller copies. The test uses `ffprobe` to verify that each intro has one video track (H.264, 3840 × 2160, 30 fps, five seconds) and no audio. Where available, Omarchy’s own resolver checks the pairings without playing either clip.
 
+With `--online`, the test also downloads the pinned [Afterglow](https://github.com/starbayhq/starship-afterglow) archive and verifies its checksum. It runs both themes’ artwork checks in a temporary home. These compare the sunrise with the picker and check all seven 8K illustrations and four intros shown on the website.
+
 ## Sources
 
-Dawn remains [independently installable](https://github.com/starbayhq/starship-dawn#installation). The snapshot includes its [MIT license](https://github.com/starbayhq/starship-dawn/blob/0371ffcc11116d265b40dc679f3862a76f857cfa/LICENSE) and [credits and wallpaper notices](https://github.com/starbayhq/starship-dawn/blob/0371ffcc11116d265b40dc679f3862a76f857cfa/NOTICE.md). Dawn’s MIT license covers its three illustrations. The other three images come from the local `omarchy-themes-backgrounds` package, tested at `2026.12.21-1`. Keep full-photo captures of SpaceX’s Flight 14 Dawn and Tree Tops local and review screenshots before publication.
+Dawn remains [independently installable](https://github.com/starbayhq/starship-dawn#installation). The snapshot includes its [MIT license](https://github.com/starbayhq/starship-dawn/blob/f640aa744b57667e842487a472ab64191bc01fba/LICENSE) and [credits and wallpaper notices](https://github.com/starbayhq/starship-dawn/blob/f640aa744b57667e842487a472ab64191bc01fba/NOTICE.md). Dawn’s MIT license covers its three illustrations. The other three images come from the local `omarchy-themes-backgrounds` package, tested at `2026.12.21-1`. Keep full-photo captures of SpaceX’s Flight 14 Dawn and Tree Tops local and review screenshots before publication.

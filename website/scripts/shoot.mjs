@@ -27,6 +27,9 @@ async function shoot(/** @type {'light' | 'dark'} */ colorScheme, /** @type {num
     for (const section of await page.locator('main section[id]').all()) {
       await section.screenshot({ path: `${base}-${await section.getAttribute('id')}.png` });
     }
+    const afterglow = page.locator('#starship-dawn details');
+    await afterglow.locator('summary').click();
+    await afterglow.screenshot({ path: `${base}-starship-afterglow.png` });
     // Include the unobstructed wallpaper and the other views of Systems and Dawn.
     for (const picker of await page.locator('#parts .pick, #systems .pick, #starship-dawn .pick').all()) {
       for (const choice of await picker.getByRole('radio').all()) {
