@@ -11,7 +11,7 @@ import sys
 
 DECK = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(DECK / "lib"))
-from local_git import git
+from local_git import git, has_filters
 from health_state import save, state_file, timestamp
 
 # Paths in a Flight Kit and their ordinary Deck destinations.
@@ -39,8 +39,7 @@ def tree(root, commit):
 
 
 def dirty(root):
-    keys = git(root, "config", "--null", "--name-only", "--list").split(b"\0")
-    if any(k.startswith(b"filter.") and k.endswith((b".clean", b".process")) for k in keys):
+    if has_filters(root):
         raise ValueError
     return bool(git(root, "status", "--porcelain", "-z", "--untracked-files=normal", "--ignore-submodules=none"))
 

@@ -7,21 +7,15 @@ if (( EUID == 0 )); then
     echo 'SKIP background jobs (requires an ordinary user)'
     exit 0
 fi
-tmp=$(mktemp -d)
-trap 'rm -rf -- "$tmp"' EXIT
+source tests/tool.bash
 export XDG_STATE_HOME="$tmp/private state" HOME="$tmp/home" PATH="$tmp/bin:/usr/bin"
 mkdir "$HOME" "$tmp/bin" "$tmp/working folder"
 cd "$tmp/working folder"
 root="$XDG_STATE_HOME/starbay-deck/jobs"
 budget=(--high 128M --max 256M --swap 0)
-run() {
-    local expected=$1 rc=0
-    shift
-    "$jobs" --json "$@" >"$tmp/out" 2>"$tmp/err" || rc=$?
-    [[ $rc == "$expected" ]]
-    if grep -F -e "$tmp" -e sentinel "$tmp/out" "$tmp/err"; then exit 1; fi
-}
-check() { jq -e "$1" "$tmp/out" >/dev/null; }
+reject=(-e sentinel)
+run() { capture "$1" "$jobs" --json "${@:2}"; }
+check() { jq -e "$1" "$report" >/dev/null; }
 run 0 list
 check '.jobs==[]'
 run 0 preview "${budget[@]}" --seconds 5 -- touch "$tmp/sentinel"
@@ -29,7 +23,7 @@ check '.status=="preview" and .inherit_slice and .same_dir and .inherit_path and
 # A budget larger than the host must never reach systemd, even when the
 # session cannot identify a user slice. The arithmetic is in run-limited.sh.
 rc=0
-"$jobs" start --capacity --high 999998G --max 999999G --swap 0 --seconds 1 --json -- touch "$tmp/sentinel" >"$tmp/out" || rc=$?
+"$jobs" start --capacity --high 999998G --max 999999G --swap 0 --seconds 1 --json -- touch "$tmp/sentinel" >"$report" || rc=$?
 [[ $rc == 1 || $rc == 3 ]]
 check '.status=="blocked" and (.capacity.status|IN("review","unavailable"))'
 [[ ! -e $tmp/sentinel && ! -e $XDG_STATE_HOME ]]
@@ -68,7 +62,7 @@ PY
 chmod +x "$tmp/bin/sentinel-task"
 SENTINEL=private DISPLAY=:999 run 0 start "${budget[@]}" --seconds 15 -- sentinel-task "with spaces" "\${HOME}" ""
 check '.status=="running" and .limits.MemoryHigh=="128M" and .usage.MemoryCurrent>0 and .usage.TasksCurrent>=1'
-one=$(jq -r .id "$tmp/out")
+one=$(jq -r .id "$report")
 dir="$root/$one"
 for _ in {1..40}; do
     if [[ $(wc -l <"$dir/output.log") == 3 ]]; then break; fi
@@ -92,7 +86,7 @@ from http.server import HTTPServer, SimpleHTTPRequestHandler
 server = HTTPServer(("127.0.0.1", 0), SimpleHTTPRequestHandler)
 print(server.server_port, flush=True)
 server.serve_forever()'
-two=$(jq -r .id "$tmp/out")
+two=$(jq -r .id "$report")
 log="$root/$two/output.log"
 for _ in {1..40}; do [[ -s $log ]] && break; sleep .05; done
 read -r port <"$log"
@@ -119,11 +113,11 @@ run 0 stop "$two"
 run 0 stop "$two"
 check '.status=="stopped"'
 run 0 start "${budget[@]}" --seconds 1 -- sleep 20
-expire=$(jq -r .id "$tmp/out")
+expire=$(jq -r .id "$report")
 run 0 start "${budget[@]}" --seconds 5 -- sh -c 'echo done; exit 17'
-finish=$(jq -r .id "$tmp/out")
+finish=$(jq -r .id "$report")
 run 0 start "${budget[@]}" --seconds 5 -- true
-success=$(jq -r .id "$tmp/out")
+success=$(jq -r .id "$report")
 sleep 1.5
 run 0 status "$expire"
 check '.status=="expired"'

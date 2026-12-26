@@ -7,7 +7,7 @@ import subprocess
 import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "lib"))
-from local_git import git
+from local_git import git, has_filters
 
 USAGE = "Usage: ./tools/git-work.py [--json] DIRECTORY [DIRECTORY ...]"
 
@@ -37,9 +37,7 @@ def inventory(root, selected):
             or (root / ".git").is_symlink() or not (root / ".git").exists()
             or git(root, "rev-parse", "--show-prefix", "--is-inside-work-tree") != b"\ntrue\n"):
         return dict(status="partial", reason="Choose a checkout root without linked directories.")
-    # A working tree comparison can call a clean filter even with Git hooks disabled.
-    keys = git(root, "config", "--null", "--name-only", "--list").split(b"\0")
-    if any(k.startswith(b"filter.") and k.endswith((b".clean", b".process")) for k in keys):
+    if has_filters(root):
         return dict(status="partial", reason="Review local Git filters before checking this checkout.")
 
     counts = working_tree(root)

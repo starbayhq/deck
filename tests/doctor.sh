@@ -33,9 +33,11 @@ def run(code, *args):
         assert doctor.main() == code
     text = output.getvalue()
     assert "secret folder" not in text and "private" not in text
+    result = json.loads(text) if "--json" in args or "--share" in args else text
     if "--share" in args:
         assert "secret" not in text
-    return json.loads(text) if "--json" in args or "--share" in args else text
+        assert all(set(c) == {"name", "status"} for c in result["checks"])
+    return result
 
 
 def get(report, name, subject=None):
@@ -101,13 +103,12 @@ MemorySwapCurrent=0"""
 
 with tempfile.TemporaryDirectory() as tmp:
     root = Path(tmp)
-    os.environ.update(HOME=tmp, PATH=tmp, BASH_ENV="private shell hook")
+    os.environ.clear()
+    os.environ.update(HOME=tmp, PATH=tmp, BASH_ENV="private shell hook",
+                      XDG_STATE_HOME=str(root / "state"), XDG_CONFIG_HOME=str(root / "config"),
+                      MISE_DATA_DIR=str(root / "mise"), PNPM_HOME=str(root / "pnpm"))
     for name in ("git", "jq", "python3", "secret"):
         (root / name).touch(mode=0o700)
-    os.environ.update(XDG_STATE_HOME=str(root / "state"), XDG_CONFIG_HOME=str(root / "config"),
-                      MISE_DATA_DIR=str(root / "mise"), PNPM_HOME=str(root / "pnpm"))
-    for k in ("COPILOT_HOME", "PI_CODING_AGENT_DIR", "OPENCODE_CONFIG_DIR", "QWEN_HOME", "MINIMAX_DATA_DIR", "CODEX_HOME", "GROK_HOME", "CLAUDE_CONFIG_DIR"):
-        os.environ.pop(k, None)
     doctor.PROC, doctor.CGROUP = root, root
     (root / "pressure").mkdir()
     (root / "meminfo").write_text("MemTotal: 100 kB\nMemAvailable: 80 kB\nSwapTotal: 0 kB\nSwapFree: 0 kB\n")
@@ -176,8 +177,7 @@ with tempfile.TemporaryDirectory() as tmp:
     events.write_text("high 959\nmax 10\noom 3\noom_kill 2\n")
     sample = get(run(1, *selection, "--compare"), "slice", "secret.slice")
     assert sample["change"] == "new" and sample["issues"] == ["events-max", "events-oom", "events-oom_kill"]
-    shared = run(1, *selection, "--since-baseline", "--share")
-    assert all(set(c)=={"name","status"} for c in shared["checks"])
+    run(1, *selection, "--since-baseline", "--share")
     boot.write_text("next-boot")
     assert get(run(0, *selection, "--compare"), "slice", "secret.slice")["counter_delta"] is None
     boot.write_text("private-boot")
@@ -254,7 +254,7 @@ with tempfile.TemporaryDirectory() as tmp:
     stored.unlink()
     stored.symlink_to(rules)
     assert "saved" not in run(3, *selection, "--save-baseline") and rules.read_text() == "private"
-    assert all(set(c) == {"name", "status"} for c in run(1, *selection, "--share")["checks"])
+    run(1, *selection, "--share")
     # A new incident during a previous warning is still new.
     old = dict(name="oom", status="warning", latest_us=11)
     doctor.health_state.compare([old], {"started_us": 10, "rows":{doctor.health_state.key(old): ["warning", []]}})

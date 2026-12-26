@@ -4,6 +4,7 @@ import argparse
 import contextlib
 import csv
 from datetime import datetime, timezone
+from functools import cache
 import hashlib
 import io
 import json
@@ -45,14 +46,14 @@ def safe_name(name):
     return name
 
 
+@cache
+def deck_library(name):
+    # The standalone verifier must never load code from beside the archive.
+    return runpy.run_path(str(DECK / "lib" / name))
+
+
 def git(root, *args):
-    # Disable ambient repositories, replacement objects, optional writes and lazy fetches.
-    return subprocess.check_output(
-        ["/usr/bin/git", "-c", "core.fsmonitor=false", "-c", "core.hooksPath=/dev/null", *args],
-        cwd=root, stdin=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
-        env={"PATH": "/usr/bin", "GIT_CONFIG_GLOBAL": "/dev/null", "GIT_CONFIG_NOSYSTEM": "1",
-             "GIT_NO_REPLACE_OBJECTS": "1", "GIT_NO_LAZY_FETCH": "1", "GIT_OPTIONAL_LOCKS": "0",
-             "GIT_ALLOW_PROTOCOL": "", "GIT_TERMINAL_PROMPT": "0"})
+    return deck_library("local_git.py")["git_output"](root, *args)
 
 
 def head(root):
@@ -262,7 +263,7 @@ def snapper(home, configs=Path("/etc/snapper/configs"), snapshots=None):
 
 def rehearsal(digest, reviewed_list=None):
     # Only the trusted VM driver supplies a list, after all boots and the disk check pass.
-    state = runpy.run_path(str(DECK / "lib/health_state.py"))
+    state = deck_library("health_state.py")
     with state["state_file"]("rehearsal.json", write=reviewed_list is not None) as path:
         if reviewed_list is not None:
             require(re.fullmatch(HEX, digest))

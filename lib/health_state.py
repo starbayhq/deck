@@ -1,4 +1,4 @@
-"""Optional private state for the doctor and the maintenance log."""
+"""Private state for workstation checks and background jobs."""
 from contextlib import contextmanager
 import datetime
 import fcntl
@@ -15,30 +15,41 @@ def timestamp():
     return datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="seconds")
 
 
-@contextmanager
-def state_file(name, write=False):
-    root = Path(os.environ.get("XDG_STATE_HOME") or Path.home() / ".local/state") / "starbay-deck/doctor"
+def check_private(path, *, directory=False):
+    info = path.lstat()
+    if info.st_uid != os.getuid() or info.st_mode & 0o077:
+        raise ValueError
+    if directory:
+        if not stat.S_ISDIR(info.st_mode) or not path.is_absolute() or path.resolve() != path:
+            raise ValueError
+    elif not stat.S_ISREG(info.st_mode) or info.st_nlink != 1:
+        raise ValueError
+
+
+def state_root(name, write=False, *, missing_ok=False):
+    root = Path(os.environ.get("XDG_STATE_HOME") or Path.home() / ".local/state") / "starbay-deck" / name
     if not root.is_absolute() or root.resolve() != root:
         raise ValueError
     if write:
         root.mkdir(mode=0o700, parents=True, exist_ok=True)
-    info = root.lstat()
-    if not stat.S_ISDIR(info.st_mode) or info.st_uid != os.getuid() or info.st_mode & 0o077:
-        raise ValueError
+    if not missing_ok or root.exists():
+        check_private(root, directory=True)
+    return root
+
+
+@contextmanager
+def state_file(name, write=False):
+    root = state_root("doctor", write)
     # Serialize read/modify/replace, including first creation. Never lock the old inode.
     fd = os.open(root, os.O_DIRECTORY | os.O_NOFOLLOW)
     try:
         fcntl.flock(fd, fcntl.LOCK_EX if write else fcntl.LOCK_SH)
         path = root / name
         try:
-            info = path.lstat()
+            check_private(path)
         except FileNotFoundError:
             if not write:
                 raise
-        else:
-            if (not stat.S_ISREG(info.st_mode) or info.st_uid != os.getuid()
-                    or info.st_nlink != 1 or info.st_mode & 0o077):
-                raise ValueError
         yield path
     finally:
         os.close(fd)

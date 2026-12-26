@@ -81,6 +81,7 @@ tests/run-limited.sh
 tests/run-scratch.sh
 tests/shortcuts.sh
 tests/theme-add.sh
+tests/tool.bash
 tests/update-impact.sh
 tests/vm-guest.bash
 tests/vm-inputs.sh

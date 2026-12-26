@@ -7,6 +7,9 @@ import stat
 import subprocess
 import sys
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "lib"))
+from local_git import git_command, git_output
+
 # Match high-confidence formats. Also check the raw line against the owner's
 # literal terms, even when the line mentions a public example.
 CREDENTIAL = re.compile(
@@ -85,34 +88,14 @@ def working_file(path):
         os.close(parent)
 
 
-def git(*args):
-    # No inherited repository, external file monitor, replacement objects,
-    # remote fetches or error messages containing private data.
-    return subprocess.Popen(
-        ["/usr/bin/git", "-c", "core.fsmonitor=false", *args], stderr=subprocess.DEVNULL,
-        stdout=subprocess.PIPE, stdin=subprocess.DEVNULL,
-        env={"GIT_CONFIG_NOSYSTEM": "1", "GIT_CONFIG_GLOBAL": "/dev/null",
-             "GIT_NO_LAZY_FETCH": "1", "GIT_ALLOW_PROTOCOL": "", "GIT_NO_REPLACE_OBJECTS": "1",
-             "GIT_OPTIONAL_LOCKS": "0", "PATH": "/usr/bin"},
-    )
-
-
-def output(*args):
-    with git(*args) as proc:
-        data = proc.stdout.read()
-        if proc.wait():
-            raise ValueError
-        return data
-
-
 def check(root, staged):
     if root.is_symlink() or Path(os.path.abspath(root)) != root.resolve(strict=True) or (root / ".git").is_symlink():
         raise ValueError
     os.chdir(root)
-    if not Path(".git").exists() or output("rev-parse", "--show-prefix") != b"\n":
+    if not Path(".git").exists() or git_output(".", "rev-parse", "--show-prefix") != b"\n":
         raise ValueError
     found = False
-    for entry in output("ls-files", "--stage", "-z").split(b"\0"):
+    for entry in git_output(".", "ls-files", "--stage", "-z").split(b"\0"):
         if not entry:
             continue
         fields, path = entry.split(b"\t", 1)
@@ -121,7 +104,8 @@ def check(root, staged):
             raise ValueError
         if staged:
             # Read the indexed object itself. Never apply filters or textconv.
-            with git("cat-file", "blob", oid) as proc:
+            cmd = git_command(".", "cat-file", "blob", oid)
+            with subprocess.Popen(**cmd, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL) as proc:
                 found |= scan(path, proc.stdout)
                 while proc.stdout.read(65536):  # Drain skipped binary data.
                     pass
@@ -147,7 +131,7 @@ def main():
         return 2
     try:
         return check(Path(args[0]), staged)
-    except (ValueError, OSError):
+    except (ValueError, OSError, subprocess.SubprocessError):
         print("Private data check incomplete. Check the Git root, links, file types and index.", file=sys.stderr)
         return 2
 

@@ -2,18 +2,16 @@
 # Two disposable local repositories. No access to the owner's history, keys or settings.
 set -euo pipefail
 cd -P "$(dirname "$0")/.."
-tmp=$(mktemp -d)
-trap 'rm -rf -- "$tmp"' EXIT
-unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_CONFIG_COUNT PRIVATE_TERMS
-export HOME="$tmp" XDG_STATE_HOME="$tmp/state" GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1 GIT_ALLOW_PROTOCOL=''
+source tests/tool.bash
+unset PRIVATE_TERMS
 export GIT_AUTHOR_NAME=Tester GIT_AUTHOR_EMAIL=test@example.org
 export GIT_COMMITTER_NAME="$GIT_AUTHOR_NAME" GIT_COMMITTER_EMAIL="$GIT_AUTHOR_EMAIL"
 deck="$tmp/deck" kit="$tmp/private kit" vault="$tmp/vault" new="$tmp/recovered"
 mkdir -p "$deck/tools" "$deck/lib" "$kit/nested" "$tmp/template"
 mkdir -m700 "$vault"
-cp lib/health_state.py "$deck/lib/"
+cp lib/{health_state,local_git}.py "$deck/lib/"
 cp tools/{private-check.py,recovery-archive.py,export-release.sh} "$deck/tools/"
-printf '%s\n' tools/{private-check.py,recovery-archive.py,export-release.sh,release-files} >"$deck/tools/release-files"
+printf '%s\n' lib/{health_state,local_git}.py tools/{private-check.py,recovery-archive.py,export-release.sh,release-files} >"$deck/tools/release-files"
 touch "$deck/outside-release"
 printf 'mpv\n' >"$kit/packages.list"
 touch "$kit/options.list"
@@ -30,14 +28,7 @@ done
 git -C "$kit" config filter.fixture.clean "touch '$tmp/hook-ran'; cat"
 tool="$deck/tools/recovery-archive.py"
 create=(--flight-kit "$kit" --output-dir "$vault")
-report="$tmp/report"
-expect() {
-    local rc=0 status=$1
-    shift
-    "$tool" --json "$@" >"$report" 2>"$tmp/err" || rc=$?
-    if [[ $rc != "$status" ]]; then cat "$report" "$tmp/err" >&2; exit 1; fi
-    if grep -qF "$tmp" "$report" "$tmp/err"; then exit 1; fi
-}
+expect() { capture "$1" "$tool" --json "${@:2}"; }
 expect 2 "${create[@]}" --apply
 expect 2 --coverage --require-mount "$tmp"
 expect 2 --coverage --output-dir "$vault" --apply
@@ -50,32 +41,6 @@ jq -e '.latest=="missing" and (.verified|not)' "$report" >/dev/null
 expect 3 --coverage --output-dir "$vault" --sha256 "$(printf '%064d' 0)"
 expect 3 "${create[@]}" --require-mount "$tmp"
 expect 3 --coverage --output-dir "$vault" --require-mount "$tmp"
-python3 -IBS - "$tool" "$tmp" <<'PY'
-from pathlib import Path
-import runpy
-import sys
-from unittest.mock import patch
-
-snapper = runpy.run_path(sys.argv[1])["snapper"]
-configs = Path(sys.argv[2]) / "configs"
-configs.mkdir()
-(configs / "root").write_text('SUBVOLUME="/"\n')
-assert snapper("/", configs) == dict(root="configured", home="configured", separate_home=False)
-assert snapper("/proc", configs) == dict(root="configured", home="missing", separate_home=True)
-assert snapper(configs / "absent", configs)["home"] == "unknown"
-(configs / "other").write_text('SUBVOLUME="/proc"\n')
-snapshots = {}
-with patch("subprocess.check_output", side_effect=["0*,\n2,2002-01-02 02:00:00\n1,2001-01-01 01:00:00\n", "0,\n"]):
-    assert snapper("/proc", configs, snapshots)["home"] == "configured"
-assert snapshots["root"]["time"] == "2002-01-02T02:00:00+00:00" and snapshots["root"]["age_days"] >= 0
-assert snapshots["home"]["status"] == "missing"
-with patch("subprocess.check_output", side_effect=PermissionError):
-    snapper("/", configs, snapshots)
-assert snapshots["root"] == snapshots["home"] == {"status": "unknown"}
-(configs / "other").write_text("bad\n")
-assert snapper("/proc", configs)["home"] == "unknown"
-assert snapper("/", configs / "root")["root"] == "unknown"
-PY
 expect 0 "${create[@]}"
 id=$(jq -er 'select(.ready and .status=="pending") | .plan_id' "$report")
 [[ -z $(ls -A "$vault") && ! -e $tmp/hook-ran ]]
@@ -126,9 +91,29 @@ from unittest.mock import patch
 
 _, tool, kit, vault, sha = sys.argv
 api = runpy.run_path(tool)
+snapper = api["snapper"]
+configs = Path.home() / "configs"
+configs.mkdir()
+(configs / "root").write_text('SUBVOLUME="/"\n')
+assert snapper("/", configs) == dict(root="configured", home="configured", separate_home=False)
+assert snapper("/proc", configs) == dict(root="configured", home="missing", separate_home=True)
+assert snapper(configs / "absent", configs)["home"] == "unknown"
+(configs / "other").write_text('SUBVOLUME="/proc"\n')
+snapshots = {}
+with patch("subprocess.check_output", side_effect=["0*,\n2,2002-01-02 02:00:00\n1,2001-01-01 01:00:00\n", "0,\n"]):
+    assert snapper("/proc", configs, snapshots)["home"] == "configured"
+assert snapshots["root"]["time"] == "2002-01-02T02:00:00+00:00" and snapshots["root"]["age_days"] >= 0
+assert snapshots["home"]["status"] == "missing"
+with patch("subprocess.check_output", side_effect=PermissionError):
+    snapper("/", configs, snapshots)
+assert snapshots["root"] == snapshots["home"] == {"status": "unknown"}
+(configs / "other").write_text("bad\n")
+assert snapper("/proc", configs)["home"] == "unknown"
+assert snapper("/", configs / "root")["root"] == "unknown"
+
 args = Namespace(against=Path(kit), freshness=True, sha256=sha)
 state = Path(os.environ["XDG_STATE_HOME"])
-with patch.dict(api["snapper"].__globals__, latest_snapshot=lambda _: {"status": "unknown"}):
+with patch.dict(snapper.__globals__, latest_snapshot=lambda _: {"status": "unknown"}):
     def report():
         return api["coverage"](args, Path(vault))
 

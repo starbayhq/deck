@@ -4,21 +4,16 @@ set -euo pipefail
 cd -P "$(dirname "$0")/.."
 checker="$PWD/tools/private-check.sh"
 if [[ -e .git ]]; then "$checker" .; fi
-tmp=$(mktemp -d)
-trap 'rm -rf -- "$tmp"' EXIT
-export HOME="$tmp" GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null
-unset PRIVATE_TERMS GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE
+source tests/tool.bash
+unset PRIVATE_TERMS
 repo="$tmp/project files"
 git init -q "$repo"
 cd "$repo"
 
+reject=(-e sentinel -e 'PRIVATE KEY')
 check() {
-    local status=0 expected=$1
-    shift
-    "$checker" "$@" >"$tmp/out" 2>"$tmp/error" || status=$?
-    [[ $status == "$expected" ]]
-    if grep -qiF -e "$tmp" -e sentinel -e 'PRIVATE KEY' "$tmp/out" "$tmp/error"; then exit 1; fi
-    if [[ $expected == 0 ]]; then [[ ! -s $tmp/out && ! -s $tmp/error ]]; fi
+    capture "$1" "$checker" "${@:2}"
+    if [[ $1 == 0 ]]; then [[ ! -s $report && ! -s $tmp/err ]]; fi
 }
 check 2
 check 2 --bad .
@@ -56,15 +51,15 @@ git config --unset core.fsmonitor
 } >'folder/a file'
 check 1 .
 seq -f 'folder/a file:%g' 2 11 >"$tmp/expected"
-cmp "$tmp/expected" "$tmp/out"
+cmp "$tmp/expected" "$report"
 check 0 --staged .
 git add 'folder/a file'
 printf 'other\nsentinel-abc\nseNTinel.*\n' >'folder/a file'
 check 0 .
 check 1 --staged .
-cmp "$tmp/expected" "$tmp/out"
+cmp "$tmp/expected" "$report"
 PRIVATE_TERMS=$'unrelated\nSentinel.*' check 1 .
-[[ $(<"$tmp/out") == 'folder/a file:3' ]]
+[[ $(<"$report") == 'folder/a file:3' ]]
 
 # An indexed link is scanned as a target string, never followed.
 printf sentinel >"$tmp/elsewhere"
@@ -72,11 +67,11 @@ rm 'folder/a file'
 PRIVATE_TERMS=sentinel check 0 .
 ln -sfn '/home/'"sentinel" link
 check 1 .
-[[ $(<"$tmp/out") == 'link:1' ]]
+[[ $(<"$report") == 'link:1' ]]
 git add link
 rm link
 check 1 --staged .
-grep -Fxq 'link:1' "$tmp/out"
+grep -Fxq 'link:1' "$report"
 # A linked parent or a special file stops inspection.
 mv folder "$tmp/parent"
 ln -s "$tmp/parent" folder
@@ -89,5 +84,5 @@ rm 'folder/a file'
 touch sentinel
 git add sentinel
 PRIVATE_TERMS=sentinel check 1 .
-[[ $(<"$tmp/out") == '[private path]:0' ]]
+[[ $(<"$report") == '[private path]:0' ]]
 echo 'Tracked and staged privacy checks, redaction and link checks passed.'

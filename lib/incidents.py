@@ -9,6 +9,7 @@ import subprocess
 KERNEL = "_TRANSPORT=kernel"
 OOMD = "_SYSTEMD_UNIT=systemd-oomd.service"
 LIMIT = 100
+JOURNAL = ("journalctl", "--system", "--no-pager", "--output=json", "--output-fields=_TRANSPORT")
 
 # Indicators, not diagnoses. Count journal records and saved dumps separately.
 CRASHES = {
@@ -26,21 +27,25 @@ def crash_report(counts, **fields):
                 **{k: min(n, LIMIT) for k, n in counts.items()}, **fields)
 
 
+def journal_count(command, window, times, pattern, source=KERNEL):
+    entries = command(*JOURNAL, window, f"-n{LIMIT + 1}", "--case-sensitive=no",
+                      "--grep=" + pattern, source, no_match=True).splitlines()
+    for entry in entries:
+        try:
+            timestamp = json.loads(entry)["__REALTIME_TIMESTAMP"]
+            if str(timestamp).isdecimal():
+                times.append(int(timestamp))
+        except (ValueError, KeyError, TypeError):
+            continue  # Count the match even if its timestamp is missing.
+    return len(entries)
+
+
 def previous_boot(command):
-    args = ("journalctl", "--system", "--no-pager", "--output=json", "--output-fields=_TRANSPORT", "-b-1")
-    if not command(*args, "-n1", KERNEL):
+    if not command(*JOURNAL, "-b-1", "-n1", KERNEL):
         raise OSError
-    counts, latest = {}, 0
-    for name, pattern in CRASHES.items():
-        data = command(*args, f"-n{LIMIT + 1}", "--case-sensitive=no", "--grep=" + pattern,
-                       KERNEL, no_match=True)
-        counts[name] = len(data.splitlines())
-        for line in data.splitlines():
-            try:
-                latest = max(latest, int(json.loads(line)["__REALTIME_TIMESTAMP"]))
-            except (ValueError, KeyError, TypeError):
-                continue  # Keep the match even if its timestamp is missing.
-    return crash_report(counts, latest_us=latest or None)
+    times = []
+    counts = {name: journal_count(command, "-b-1", times, pattern) for name, pattern in CRASHES.items()}
+    return crash_report(counts, latest_us=max(times, default=None) or None)
 
 
 def persistent(root=Path("/var/lib/systemd/pstore")):
@@ -87,22 +92,11 @@ def display(n):
 
 
 def probe(command, since, units):
-    args = ("journalctl", "--system", "--no-pager", "--output=json", "--output-fields=_TRANSPORT")
     window = "-b" if since == "boot" else f"--since={since}"
     period = {"boot": "since boot", "-7days": "in the last 7 days"}.get(since, "since baseline")
 
     def count(pattern, source=KERNEL):
-        lines = command(*args, window, f"-n{LIMIT + 1}", "--case-sensitive=no",
-                        "--grep=" + pattern, source, no_match=True)
-        entries = lines.splitlines()
-        for entry in entries:
-            try:
-                timestamp = json.loads(entry)["__REALTIME_TIMESTAMP"]
-                if str(timestamp).isdecimal():
-                    times.append(int(timestamp))
-            except (ValueError, KeyError, TypeError):
-                continue  # A matching record can still be counted without a timestamp.
-        return len(entries)
+        return journal_count(command, window, times, pattern, source)
 
     def report(label, **counts):
         total = sum(counts.values())
@@ -144,7 +138,7 @@ def probe(command, since, units):
         return result
 
     try:
-        accessible = command(*args, "-n1", KERNEL)
+        accessible = command(*JOURNAL, "-n1", KERNEL)
     except (OSError, subprocess.TimeoutExpired):
         accessible = False
     rows = []

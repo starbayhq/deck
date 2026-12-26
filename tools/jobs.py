@@ -7,13 +7,12 @@ from pathlib import Path
 import re
 import secrets
 import signal
-import stat
 import subprocess
 import sys
 import time
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "lib"))
-from health_state import save, timestamp
+from health_state import check_private, save, state_root, timestamp
 
 ID = r"[a-f0-9]{16}"
 RESOURCES = ("MemoryCurrent", "MemoryPeak", "MemorySwapCurrent", "CPUUsageNSec", "TasksCurrent")
@@ -22,13 +21,6 @@ ERRORS = (OSError, ValueError, KeyError, TypeError, RuntimeError, subprocess.Sub
 
 def unit(folder):
     return f"deck-job-{folder.name}.service"
-
-
-def private(path):
-    info = path.lstat()
-    if (not path.is_absolute() or path.resolve() != path or info.st_uid != os.getuid()
-            or info.st_mode & 0o077 or not stat.S_ISDIR(info.st_mode)):
-        raise ValueError
 
 
 def manager(folder):
@@ -49,7 +41,7 @@ def stop_request(signum, frame):
 
 def worker(folder):
     # Only the requested transient service may consume this private request.
-    private(folder)
+    check_private(folder, directory=True)
     if (not re.fullmatch(ID, folder.name) or not re.fullmatch("[0-9a-f]{32}", os.environ["INVOCATION_ID"])
             or not Path("/proc/self/cgroup").read_text().strip().endswith("/" + unit(folder))):
         raise ValueError
@@ -102,12 +94,9 @@ def start(folder, args, limits):
 
 
 def record(folder):
-    private(folder)
+    check_private(folder, directory=True)
     state = folder / "state"
-    info = state.lstat()
-    if (not stat.S_ISREG(info.st_mode) or info.st_mode & 0o077 or info.st_nlink != 1
-            or info.st_uid != os.getuid()):
-        raise ValueError
+    check_private(state)
     row = json.loads(state.read_bytes())
     if not isinstance(row, dict) or row["id"] != folder.name:
         raise ValueError
@@ -216,14 +205,8 @@ def main():
           or any(v is not None for v in (options.high, options.max, options.swap, options.seconds))
           or (options.id is not None if options.action == "list" else not re.fullmatch(ID, options.id or ""))):
         parser.error("Use list, status ID, verify ID or stop ID.")
-    root = Path(os.environ.get("XDG_STATE_HOME") or Path.home() / ".local/state") / "starbay-deck/jobs"
     try:
-        if not root.is_absolute() or root.resolve() != root:
-            raise ValueError
-        if options.action == "start" and not rc:
-            root.mkdir(mode=0o700, parents=True, exist_ok=True)
-        if root.exists():
-            private(root)
+        root = state_root("jobs", write=options.action == "start" and not rc, missing_ok=True)
         if options.action == "preview":
             result = dict(status="preview", limits=limits, inherit_slice=True, same_dir=True, inherit_path=True)
         elif rc:
