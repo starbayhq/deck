@@ -14,7 +14,7 @@ plan_dawn() {
             row dawn preserved "$path" "Keep your own copy of Dawn and its wallpapers."
             plan_theme
         else
-            row dawn conflict "$path" "Your own copy of Dawn needs colors.toml and wallpapers in backgrounds. After omarchy theme install, run its setup-wallpapers script and select Dawn again."
+            row dawn conflict "$path" "Your own copy of Dawn needs colors.toml and wallpapers in backgrounds. For older copies without wallpapers, run setup-wallpapers and select Dawn again."
         fi
         return
     fi
@@ -25,7 +25,7 @@ plan_dawn() {
 plan_archive() {
     local key=$1 detail source
     if [[ $key == dawn ]]; then
-        detail="Prepare Starship Dawn and copy six local Omarchy wallpapers."
+        detail="Install Starship Dawn with three illustrations and copy three local Omarchy wallpapers."
     else
         detail="Install JotDown 0.2.0. Its overlay and service run unsandboxed. Currency lookup may contact jsDelivr when opened."
     fi
@@ -35,7 +35,7 @@ plan_archive() {
     [[ ${observed[$key]:-} == absent ]] || return 0
     if [[ $key == dawn ]]; then
         local stock=/usr/share/omarchy/themes
-        sha256sum "$stock"/starship/backgrounds/{1-starbase,2-flight14-dawn,3-engine-cluster,4-morning-pad}.webp \
+        sha256sum "$stock/starship/backgrounds/2-flight14-dawn.webp" \
             "$stock/everforest/backgrounds/1-tree-tops.webp" "$stock/kanagawa/backgrounds/1-kanagawa.jpg" \
             >>"$work/inputs" || stop 2 "Check the omarchy-themes-backgrounds package."
     fi

@@ -52,15 +52,21 @@ fi
 if [[ $1 == --online ]]; then shift; fi
 [[ $("$prepare" "$parent" "$@") == "$dawn" ]]
 stock=/usr/share/omarchy/themes
-sources=(starship/backgrounds/{2-flight14-dawn,1-starbase,3-engine-cluster,4-morning-pad}.webp
-         everforest/backgrounds/1-tree-tops.webp kanagawa/backgrounds/1-kanagawa.jpg)
+names=(01-first-light.webp 02-cloudbreak.webp 03-first-orbit.webp
+       1-flight14-dawn.webp 5-tree-tops.webp 6-kanagawa.jpg)
 files=("$dawn"/backgrounds/*)
-[[ ${#files[@]} == 6 && ${files[0]##*/} == 1-flight14-dawn.webp ]]
-for i in "${!sources[@]}"; do
-    cmp "$stock/${sources[i]}" "${files[i]}"
+[[ ${#files[@]} == ${#names[@]} ]]
+for i in "${!names[@]}"; do
+    [[ ${files[i]##*/} == "${names[i]}" ]]
     read -r width height < <(magick identify -format '%w %h\n' "${files[i]}")
     (( width >= 1920 && height >= 1080 ))
+    if (( i < 3 )); then (( width == 3840 && height == 2160 )); fi
 done
+cmp "$stock/starship/backgrounds/2-flight14-dawn.webp" "$dawn/backgrounds/1-flight14-dawn.webp"
+cmp "$stock/everforest/backgrounds/1-tree-tops.webp" "$dawn/backgrounds/5-tree-tops.webp"
+cmp "$stock/kanagawa/backgrounds/1-kanagawa.jpg" "$dawn/backgrounds/6-kanagawa.jpg"
+[[ $(magick identify -ping -format '%m %wx%h' "$dawn/preview.png") == 'PNG 1920x1080' ]]
+jq -e '.type == "dark" and .semanticHighlighting' "$dawn/vscode-theme.json" >/dev/null
 # Omarchy gives each image 30 seconds. On an ARM notebook a full-size one took 35.
 small="$tmp/small/starship-dawn"
 mkdir "$tmp/small"

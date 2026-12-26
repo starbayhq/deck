@@ -164,6 +164,9 @@ show() {
             echo "  Super+K          Find shortcuts"
         fi
         if selected dawn; then echo "  Super+Ctrl+Space Pick a wallpaper"; fi
+        if selected dawn && [[ $applied == true ]]; then
+            echo '  ./tools/sunrise.sh  Preview the optional Bash greeting'
+        fi
         plugins_off
         if [[ -n $size ]]; then printf '  Ghostty          %s pt in your settings\n' "$size"; fi
         if [[ $applied == true && $yes == 0 && ! -e $HOME/flight-kit && ! -L $HOME/flight-kit ]] && stock_selection && selected dawn &&

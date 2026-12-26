@@ -32,6 +32,7 @@ Run these from Deck as an ordinary user. The [release checklist](docs/release.md
 ./tests/copied-config.sh
 ./tests/private-check.sh
 ./tests/shortcuts.sh
+./tests/sunrise.sh
 ./tests/theme-add.sh
 ./tests/webapp.sh
 ./tests/mpv-window.sh
@@ -42,4 +43,4 @@ Run `git diff --check` in a Git checkout. Report failures and skips with your Om
 
 For a short offline install and recovery test, use the [two-boot rehearsal](docs/rehearse-vm.md). The [GUI tests](docs/isolated-gui.md) use a temporary home. The [scratch test](docs/doctor.md#disk-backed-scratch-space) creates a private directory in the user cache. Missing optional dependencies produce skips.
 
-Use a disposable Omarchy guest for real installs, upgrades and removal. Run `./tests/workstation.sh` only in a guest with the starter launchers and volume shortcuts. Press the keys, try an edit, rerun setup and verify recovery. Keep private paths, raw previews and full-wallpaper captures out of contributions. The one exception is *The Great Wave off Kanagawa*, a print in the public domain. The other wallpapers are photographs by other people.
+Use a disposable Omarchy guest for real installs, upgrades and removal. Run `./tests/workstation.sh` only in a guest with the starter launchers and volume shortcuts. Press the keys, try an edit, rerun setup and verify recovery. Keep private paths, raw previews and full-photo captures of Flight 14 Dawn and Tree Tops out of contributions. For screenshots, use [Dawn’s three illustrations](docs/appearance.md#the-six-wallpapers) or the public domain print *The Great Wave off Kanagawa*.

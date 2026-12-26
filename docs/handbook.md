@@ -4,7 +4,7 @@
 
 ## What does a fresh install change?
 
-Deck adds Starship Dawn, prepares six wallpapers from Omarchy's own collection and selects the theme. It also installs three plugins, [Hatchway, Dockside and Comet](installation.md#the-three-plugins), and leaves them turned off. Existing themes stay in the picker. Your terminal, editor, apps, shortcuts and services stay yours. Switching themes changes the wallpaper and app colors and runs Omarchy's existing theme hooks.
+Deck selects Starship Dawn with its three illustrations and three wallpapers from Omarchy’s collection. It also installs three plugins, [Hatchway, Dockside and Comet](installation.md#the-three-plugins), and leaves them turned off. Existing themes stay in the picker. Your terminal, editor, apps, shortcuts and services stay yours. Switching themes changes the wallpaper and app colors and runs Omarchy's existing theme hooks.
 
 From a trusted Deck checkout on the [tested Omarchy version](v0.1.md), start with `./install.sh --dry-run`. Expect the Dawn files, the three plugins and the theme switch. Read the [installation guide](installation.md) before applying. Use **Super+Ctrl+T** to switch back to a favorite at any time.
 
@@ -13,6 +13,7 @@ From a trusted Deck checkout on the [tested Omarchy version](v0.1.md), start wit
 | I want to… | Open |
 | --- | --- |
 | See Dawn before switching | [Preview the theme](appearance.md#try-the-colors-without-changing-your-session) |
+| Start a terminal with Dawn’s sunrise | [Preview or turn on the Bash greeting](appearance.md#show-the-sunrise-in-bash) |
 | Turn on the launcher, dock and cursor | [Turn on the plugins](../README.md#turn-on-the-plugins) |
 | Add another theme and keep my current one active | [Add a theme without switching](appearance.md#add-a-theme-without-switching) |
 | Try the apps and shortcuts in the screenshots | [Copy the starter Flight Kit](../flight-kit/README.md) |

@@ -10,7 +10,7 @@ To mix existing settings with a starter copy, set up your own files first. Keep 
 
 | Existing file | Behavior |
 | --- | --- |
-| `~/.config/omarchy/themes/starship-dawn` | Deck can verify an active linked checkout, or a copy from `omarchy theme install` once you run its `setup-wallpapers` script and select it again, with matching colors and a wallpaper. It never switches to your copy or takes it over. |
+| `~/.config/omarchy/themes/starship-dawn` | Deck can verify your active checkout or installed copy if the colors match and a wallpaper is active. Current copies include three illustrations. Run `setup-wallpapers` from the Dawn checkout to add the three Omarchy images. It never switches to your copy or takes it over. |
 | `~/.config/ghostty/config` | A readable personal link keeps control of all settings and includes. The kit skips its terminal files. |
 | `~/.config/ghostty/config.user` | A personal size in an existing stock configuration with one final personal include wins. If the kit is already linked, the report shows both its source and the personal override. |
 | `~/.config/xdg-terminals.list` | A customized regular file stays yours when `omarchy default terminal` confirms Ghostty. Use `--keep-terminal` for a different launcher, a link or a Hyprland-specific preference. |

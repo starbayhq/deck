@@ -1,6 +1,6 @@
 # Starship Dawn on Deck
 
-Omarchy 4.6.1-1 · 21 December 2026
+The captures below are from the original guest trial on Omarchy 4.6.1-1, 21 December 2026.
 
 The design test comes from [Arpit Jalan's account of making Dawn](https://www.arpitjalan.com/posts/starship-dawn-a-dark-theme-for-omarchy/). Put the editor where the rocket was. Can you still see the light from the photograph in the work you do?
 
@@ -9,6 +9,12 @@ The design test comes from [Arpit Jalan's account of making Dawn](https://www.ar
 [Wide view, Ghostty focused · 1920 × 1080](screenshots/dawn-wide.png) · [Notebook view, Zed focused · 1440 × 900](screenshots/dawn-notebook.png)
 
 Both are real, unscaled guest captures with a synthetic project. The sample diff changes two colors back to Dawn's values. The project panel was toggled closed for this view. See [how the apps were configured](workstation.md).
+
+## The six wallpapers
+
+Fresh installs start with **First Light**. **Cloudbreak** and **First Orbit** follow it from the lake to the edge of space. These three [Dawn illustrations](https://github.com/starbayhq/starship-dawn/tree/6c16ab5250facb00525a4ffcf9101b3d40d5d3da#wallpapers) come with the theme. Deck adds **Flight 14 Dawn**, **Tree Tops** and **The Great Wave off Kanagawa** from your Omarchy installation. Press **Super+Ctrl+Space** to choose one.
+
+Updating the Deck checkout leaves an existing copy of Dawn and its wallpapers in place. You can try the new edition separately.
 
 ## Try the colors without changing your session
 
@@ -22,7 +28,22 @@ trial=$(mktemp -d)
 
 Open the printed preview path. Delete just that trial directory when finished. The preview is Omarchy's illustration. The captures above show the actual apps.
 
-[prepare-dawn.sh](../themes/prepare-dawn.sh) downloads [Dawn at 5f50196](https://github.com/starbayhq/starship-dawn/tree/5f501966b4096427ced56cc869866d0b5b71fcb6) over HTTPS. For offline work pass the same GitHub source tarball as a second argument. It checks the archive's SHA-256 before unpacking and running Dawn's own `setup-wallpapers`. A different archive needs a fresh review. The helper creates a new `starship-dawn` under the supplied directory and prints just that path on success. It leaves existing destinations, including broken links, alone. It never selects the theme or runs the theme installer.
+[prepare-dawn.sh](../themes/prepare-dawn.sh) downloads [Dawn at 6c16ab5](https://github.com/starbayhq/starship-dawn/tree/6c16ab5250facb00525a4ffcf9101b3d40d5d3da) over HTTPS. For offline work pass the same GitHub source tarball as a second argument. It checks the archive's SHA-256 before unpacking and running Dawn's own `setup-wallpapers`. A different archive needs a fresh review. The helper creates a new `starship-dawn` under the supplied directory and prints just that path on success. It leaves existing destinations, including broken links, alone. It never selects the theme or runs the theme installer.
+
+## Show the sunrise in Bash
+
+Deck includes the [pixel art](../config/bash/sunrise.bash) from [Starship Dawn](https://github.com/starbayhq/starship-dawn), by Arpit Jalan, under the [MIT license](../LICENSE). Setup leaves it off. Run the first command in a true-color terminal to preview the seven-line greeting. Run the second to turn it on.
+
+```sh
+./tools/sunrise.sh
+./tools/sunrise.sh --apply
+```
+
+Open a new local Bash terminal to see it. Scripts, SSH sessions, nested shells and terminals with `NO_COLOR` set stay quiet. The greeting uses Dawn’s colors with any theme, including a copy you installed yourself.
+
+The second command adds a self-contained block to `~/.bashrc`. New shells run no files from Deck. The tool leaves linked files alone. Use `--json` for a report without the drawing.
+
+The greeting is independent of theme removal. Preview its removal with `./tools/sunrise.sh --undo`, then run `./tools/sunrise.sh --undo --apply`. This removes only the unchanged block and keeps other edits. If you customized the block, edit it by hand.
 
 ## Add a theme without switching
 
@@ -46,7 +67,7 @@ To try it, use the Omarchy picker. To undo, switch away first, check for persona
 
 The [stable image](https://nightly.omarchy.org/stable/4.6.1/544/omarchy-4.6.1.qcow2) was booted in a disposable x86 VM. We transferred the reviewed archive, used the guest's theme directory as the destination and selected Dawn with `OMARCHY_THEME_WAIT=1 omarchy theme set starship-dawn`. Waiting lets an agent inspect the files after Omarchy runs its hooks.
 
-This trial used Dawn at 25f8a85. The pinned revision after it changes one color, the green behind btop's selected row, where the accent now measures 5.04∶1 instead of 3.54∶1. The guest trial hasn't been repeated with it.
+This trial used Dawn at 25f8a85, before the new illustrations and the change to btop’s selected row. The guest trial hasn’t been repeated with the current pin.
 
 - Flight 14 Dawn appeared first. Six calls to `omarchy theme bg next` visited Starbase Liftoff, Engine Cluster, Morning Pad, Tree Tops, Kanagawa and Flight 14 Dawn again. A missing Kanagawa image stopped preparation before publishing a partial theme.
 - Ghostty's 12 pt JetBrainsMono Nerd Font stayed legible beside Zed at scale 1. In Ghostty, ivory on ink measured **10.79∶1** by relative luminance. Selected text used brighter ivory on green (**5.89∶1**). Omazed used its own translucent apricot selection.
@@ -54,8 +75,8 @@ This trial used Dawn at 25f8a85. The pinned revision after it changes one color,
 - An existing theme, linked destinations and a personal background were preserved. These were isolated tests. A physical notebook, scaled monitor and user acceptance trial remain open.
 - The separate theme helper added a public Git theme over HTTPS without changing the active colors, wallpaper or shell settings. Omarchy listed the checkout in `omarchy theme extras`. A second run kept the existing copy. Selecting it through the picker, switching back and removing it with Omarchy all worked.
 
-`./tests/appearance.sh` checks conflicts and a damaged archive offline. Add `--online` or a local archive path to compare the six images byte-for-byte with the local package and run Omarchy's native preview check on smaller copies. This does not touch the active session.
+`./tests/appearance.sh` checks conflicts and a damaged archive offline. Add `--online` or a local archive path to check all six names and dimensions, compare the three local images byte-for-byte with the package and run Omarchy's native preview check on smaller copies. This does not touch the active session.
 
 ## Sources
 
-Dawn remains [independently installable](https://github.com/starbayhq/starship-dawn#installation). The snapshot includes its [MIT license](https://github.com/starbayhq/starship-dawn/blob/5f501966b4096427ced56cc869866d0b5b71fcb6/LICENSE) and [credits and wallpaper notices](https://github.com/starbayhq/starship-dawn/blob/5f501966b4096427ced56cc869866d0b5b71fcb6/NOTICE.md). Wallpaper files come from the user's local Omarchy package, tested at `2026.12.01-1`. Flight 14 Dawn is a SpaceX photograph. Keep full-photo captures local and review screenshots before publication.
+Dawn remains [independently installable](https://github.com/starbayhq/starship-dawn#installation). The snapshot includes its [MIT license](https://github.com/starbayhq/starship-dawn/blob/6c16ab5250facb00525a4ffcf9101b3d40d5d3da/LICENSE) and [credits and wallpaper notices](https://github.com/starbayhq/starship-dawn/blob/6c16ab5250facb00525a4ffcf9101b3d40d5d3da/NOTICE.md). Dawn’s MIT license covers its three illustrations. The other three images come from the local `omarchy-themes-backgrounds` package, tested at `2026.12.21-1`. Keep full-photo captures of SpaceX’s Flight 14 Dawn and Tree Tops local and review screenshots before publication.

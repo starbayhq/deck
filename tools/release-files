@@ -5,6 +5,7 @@ LICENSE
 README.md
 check.sh
 config/README.md
+config/bash/sunrise.bash
 config/hypr/check.sh
 config/hypr/jotdown.lua
 config/hypr/volume.lua
@@ -80,6 +81,7 @@ tests/run-gui.sh
 tests/run-limited.sh
 tests/run-scratch.sh
 tests/shortcuts.sh
+tests/sunrise.sh
 tests/theme-add.sh
 tests/tool.bash
 tests/update-impact.sh
@@ -107,6 +109,7 @@ tools/release-files
 tools/run-gui.py
 tools/run-limited.sh
 tools/run-scratch.py
+tools/sunrise.sh
 tools/update-impact.py
 tools/webapp.sh
 tools/workspace.py

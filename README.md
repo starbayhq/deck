@@ -36,6 +36,8 @@ Keep the `deck` folder. To go back, run `./uninstall.sh` from it. It shows the c
 
 On a fresh login, try **Super+2** to see Dawn on an empty workspace and **Super+1** to return. Use **Super+Ctrl+Space** to pick a wallpaper. If the look is all you wanted, you're done. [Preview Dawn](docs/appearance.md#try-the-colors-without-changing-your-session) or [review setup and recovery](docs/installation.md).
 
+Run `./tools/sunrise.sh` to preview [Dawn’s sunrise in Bash](docs/appearance.md#show-the-sunrise-in-bash). Add `--apply` to show it when you open a local Bash terminal. Setup leaves it off.
+
 ## Turn on the plugins
 
 Setup also installs three plugins for the Omarchy desktop. Each stays off until you turn it on.

@@ -1,10 +1,10 @@
 # Pinned public snapshots. Preview and installation check the same digest.
 declare -Ar archive_source=(
-    [dawn]=starbayhq/starship-dawn/tar.gz/5f501966b4096427ced56cc869866d0b5b71fcb6
+    [dawn]=starbayhq/starship-dawn/tar.gz/6c16ab5250facb00525a4ffcf9101b3d40d5d3da
     [jotdown]=arpitjalan/omarchy-jotdown/tar.gz/1468c7968f32901369f01d8b3e7233a2fbcb1be1
 )
 declare -Ar archive_digest=(
-    [dawn]=e7a008600615a90db268d9c951a012e3d5b5aec6385d9eecdace23177024eae3
+    [dawn]=a69fcd2e33298930d4da1849006a1bd3aec8af8bc33cab4c45640b086731c67f
     [jotdown]=fd8c82e9db3648b87cf4b0bb4e90dc45699c521cdf45de5ccb7e426f7ca91f71
 )
 

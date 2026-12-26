@@ -47,7 +47,7 @@ Run `./check.sh --flight-kit "$HOME/flight-kit"` from Deck to see linked sources
 
 | I want to… | Where to start | See the result or undo it |
 | --- | --- | --- |
-| Change the wallpaper | Use **Super+Ctrl+Space** for Omarchy's background switcher. | Pick any image, then pick Flight 14 Dawn to go back. `omarchy theme bg current` prints its name. |
+| Change the wallpaper | Use **Super+Ctrl+Space** for Omarchy's background switcher. | Pick any image, then pick First Light to return to the default on new installations. `omarchy theme bg current` prints its name. |
 | Try another theme | Use **Super+Ctrl+T**. | Choose a stock theme. Switch back to Starship Dawn in the same picker. Omarchy generates the app colors. |
 | Change how diffs look | In `~/flight-kit/zed/settings.json`, find `diff_view_style`. The starter uses unified diffs. | Open a diff. Restore the previous value to undo. |
 | Add a shortcut | Open **Super+K** and check the chord. Put a new `o.bind` in `~/.config/hypr/bindings.lua`. | Save, check `hyprctl configerrors` and search again. Remove just your new line to undo. Deck keeps your line when you undo the kit. |
