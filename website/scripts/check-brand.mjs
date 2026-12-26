@@ -4,8 +4,8 @@ import { strictEqual } from 'node:assert';
 
 const source = process.env.BRANDING_DIR ?? '../../starbay-branding';
 let count = 0;
-function check(copy, original) {
-  strictEqual(readFileSync(copy).equals(readFileSync(join(source, original))), true, copy);
+function check(copy, original, root = source) {
+  strictEqual(readFileSync(copy).equals(readFileSync(join(root, original))), true, copy);
   count++;
 }
 for (const name of ['favicon.svg', 'favicon.ico', 'social-preview.png']) check('public/' + name, 'deck/' + name);
@@ -21,6 +21,9 @@ for (const name of [
 for (const name of ['starbay', 'pilot', 'outpost', 'logbook']) check(`public/brand/${name}-dark.svg`, `${name}/logo-dark.svg`);
 for (const name of ['deck', 'hatchway', 'dockside', 'comet']) {
   for (const suffix of ['', '-dark']) check(`public/brand/${name}${suffix}.svg`, `${name}/logo${suffix}.svg`);
+}
+for (const suffix of ['', '-dark']) {
+  check(`public/brand/systems${suffix}.svg`, `systems/assets/logo${suffix}.svg`, process.env.PARTS_DIR ?? '../..');
 }
 check('public/apple-touch-icon.png', 'deck/icon-180.png');
 check('src/styles/colors.css', 'tokens/colors.css');

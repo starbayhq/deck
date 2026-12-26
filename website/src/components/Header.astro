@@ -1,5 +1,6 @@
 ---
 import ThemeSwitch from './ThemeSwitch.astro';
+import { parts } from '../data/site';
 const home = Astro.url.pathname === '/';
 ---
 <header class="wrap">
@@ -9,7 +10,8 @@ const home = Astro.url.pathname === '/';
   </a>
   {home && <nav aria-label="On this page">
     <a href="#parts">What’s in it</a>
-    <a href="#flight-kit">Flight Kit</a>
+    {parts.slice(0, 3).map(({ id, name }) => <a href={`#${id}`}>{name}</a>)}
+    <a href="#tools">Tools</a>
     <a href="#install">Install</a>
   </nav>}
   <ThemeSwitch />
@@ -20,5 +22,6 @@ const home = Astro.url.pathname === '/';
   .home { margin-inline-end: auto; min-width: 0; min-height: var(--control); }
   .home img { width: calc(clamp(2.5rem, 4vw, 3.5rem) * 380 / 96); height: auto; }
   nav a { min-height: var(--control); padding-inline: 0.875rem; text-decoration: none; color: var(--starbay-text); font: 540 1rem/1.5 var(--interface); }
-  @container (width < 36rem) { nav { display: none; } }
+  @container (width < 50rem) { nav a { padding-inline: 0.5rem; } }
+  @container (width < 44rem) { nav { display: none; } }
 </style>

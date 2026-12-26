@@ -6,18 +6,23 @@
 #
 #   scripts/desktop/run.sh <new folder for pictures and logs> [scene…]
 #
-# It uses the last commit of each part, from the folders beside Deck. Every
-# scene gets a desktop of its own, and they all run at once.
+# Each scene runs on a private desktop using the latest commits beside Deck.
+# Keep at most two desktops in memory while capturing both layouts.
 set -eu
 here=$(dirname "$(realpath "$0")")
 
 if [[ ${1:-} != --inside ]]; then
+  set -o pipefail
   out=$(realpath -m "${1:?Name a folder for the pictures}"); shift
-  (($#)) || set -- launcher windows dock comet kit
+  (($#)) || set -- launcher launcher-phone windows windows-phone dock comet kit systems systems-phone
   deck=$(realpath "$here/../../..")
   parts=${PARTS_DIR:-$deck/..}
   mkdir -p "$out"; mkdir "$out/parts" "$out/logs"
-  for part in starship-dawn hatchway dockside comet; do
+  sources=(starship-dawn hatchway dockside comet)
+  for scene; do
+    if [[ ${scene%-phone} == systems ]]; then sources+=(systems); break; fi
+  done
+  for part in "${sources[@]}"; do
     repo=$parts/$part
     if [[ $part == starship-dawn ]]; then repo=${DAWN_DIR:-$repo}; fi
     mkdir "$out/parts/$part"
@@ -32,7 +37,12 @@ if [[ ${1:-} != --inside ]]; then
     [[ $(basename "$(readlink "$node/device/driver")") == nvidia ]] || card=/dev/dri/${node##*/}
   done
   [[ -n $card ]] || { echo "no graphics card to draw on"; exit 77; }
+  children=()
   for scene; do
+    if (( ${#children[@]} == 2 )); then
+      wait "${children[0]}" || failed=1
+      children=("${children[1]}")
+    fi
     mkdir "$out/logs/$scene"
     # The time zone makes it nine in the morning, whenever this runs.
     bwrap --ro-bind / / --dev /dev --dev-bind "$card" "$card" --proc /proc --tmpfs /tmp --tmpfs /run/user --tmpfs /home \
@@ -45,8 +55,9 @@ if [[ ${1:-} != --inside ]]; then
       --setenv DBUS_SESSION_BUS_ADDRESS unix:path=/run/user/1000/bus --setenv DBUS_SYSTEM_BUS_ADDRESS unix:path=/run/user/1000/no-bus \
       --setenv QT_QPA_PLATFORM wayland --setenv QS_NO_CRASH_HANDLER 1 --setenv LIBGL_DEBUG quiet \
       --chdir /home/you /bin/bash /home/kit/run.sh --inside "$scene" &
+    children+=("$!")
   done
-  for _; do wait -n || failed=1; done
+  for pid in "${children[@]}"; do wait "$pid" || failed=1; done
   exit "${failed:-0}"
 fi
 
@@ -65,7 +76,17 @@ printf '#!/bin/bash\nshift 3\nexec "$@" >> %s/shell.log 2>&1\n' "$logs" > ~/bin/
 chmod +x ~/bin/systemd-cat
 dbus-daemon --session --address="$DBUS_SESSION_BUS_ADDRESS" --nofork --nopidfile > "$logs/bus.log" 2>&1 &
 wait_for "$XDG_RUNTIME_DIR/bus"
-printf 'xwayland disable\nswaybg_command -\noutput * mode 2560x1600@60Hz\ndefault_border none\n' > ~/sway.conf
+# Omarchy scales the wallpaper to fill the screen. Keep the full height of
+# The Great Wave (4335 × 2990) and let the apps lay themselves out on phones.
+case $scene in
+  launcher|windows) width=1280 height=884 ;;
+  launcher-phone) width=960 height=884 ;;
+  windows-phone) width=680 height=1020 ;;
+  systems) width=1120 height=856 ;;
+  systems-phone) width=520 height=724 ;;
+  *) width=1280 height=800 ;;
+esac
+printf 'xwayland disable\nswaybg_command -\noutput * mode %dx%d@60Hz\ndefault_border none\n' "$((width * 2))" "$((height * 2))" > ~/sway.conf
 WLR_BACKENDS=headless WLR_RENDERER=gles2 WLR_RENDER_DRM_DEVICE=$CARD WLR_HEADLESS_OUTPUTS=1 WLR_LIBINPUT_NO_DEVICES=1 \
   sway -c ~/sway.conf > "$logs/sway.log" 2>&1 &
 wait_for "$XDG_RUNTIME_DIR/wayland-1"
@@ -87,4 +108,4 @@ for _ in {1..200}; do
 done
 export HYPRLAND_INSTANCE_SIGNATURE WAYLAND_DISPLAY=wayland-2
 wait_for "$XDG_RUNTIME_DIR/wayland-2"
-exec python3 -B /home/kit/desktop.py "$scene"
+exec python3 -B /home/kit/desktop.py "$scene" "$width" "$height"

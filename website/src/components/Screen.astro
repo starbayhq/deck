@@ -1,0 +1,16 @@
+---
+/** All three images show the entire desktop. A narrow display gets its own layout. */
+interface Props { name: string; alt: string }
+const { name, alt } = Astro.props;
+const file = `/screens/${name}`;
+const systems = name.startsWith('systems-');
+const [width, height] = systems ? [2240, 1712] : [2560, 1768];
+const phoneHeight = systems ? 1448 : name === 'windows' ? 1560 : 958;
+---
+<a class="picture" href={`${file}.webp`} aria-label={`Open full-size screenshot. ${alt}`}>
+  <picture>
+    <source media="(width < 40rem)" srcset={`${file}-phone.webp`} width="1040" height={phoneHeight} />
+    <img src={`${file}.webp`} srcset={`${file}-small.webp ${width / 2}w, ${file}.webp ${width}w`}
+      sizes="(width < 66rem) 100vw, 62rem" width={width} height={height} loading="lazy" alt={alt} />
+  </picture>
+</a>

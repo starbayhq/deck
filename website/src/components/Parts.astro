@@ -1,21 +1,28 @@
 ---
 import { parts, site } from '../data/site';
+import ScreenPicker from './ScreenPicker.astro';
+const desktops = [
+  {
+    file: 'desktop',
+    title: 'With plugins',
+    alt: 'A desktop with The Great Wave as its wallpaper, a dark search window in the middle, a dock along the bottom and a black arrow on the right.',
+    caption: 'With all three plugins on, Hatchway opens in the middle, Dockside sits at the bottom and Comet is the arrow on the right.'
+  },
+  {
+    file: 'theme',
+    title: 'Theme only',
+    alt: 'The crest of a breaking wave above three boats, with Mount Fuji in the distance. Omarchy’s bar and dock are visible.',
+    caption: 'Deck selects Starship Dawn and leaves all three plugins off. Here’s the same workspace with Omarchy’s own dock and cursor.'
+  }
+];
 ---
 <section id="parts" class="wrap" aria-labelledby="parts-title">
   <h2 id="parts-title">What’s in Deck</h2>
-  <p><a href={site.omarchy}>Omarchy</a> is a Linux desktop that you mostly use from the keyboard. Deck adds five things to it: a theme, a launcher, a dock, a cursor and a place for your own settings. Use all of them, or only the ones you like.</p>
-  <figure>
-    <a class="picture" href="/screens/desktop.webp" aria-label="Open the full-size picture of the whole desktop">
-      <picture>
-        <source media="(width < 40rem)" srcset="/screens/desktop-phone.webp" width="1000" height="814" />
-        <img src="/screens/desktop.webp" srcset="/screens/desktop-small.webp 1280w, /screens/desktop.webp 2560w" sizes="(width < 66rem) 100vw, 62rem"
-          width="2560" height="1600" loading="lazy"
-          alt="A desktop with The Great Wave as its wallpaper, a dark search window in the middle, a dock along the bottom and a black arrow for a cursor." />
-      </picture>
-    </a>
-    <figcaption>All of it on one screen, in Starship Dawn’s colors. Hatchway is open in the middle, Dockside is at the bottom, and Comet is the arrow on the right. The wallpaper is Hokusai’s <cite>The Great Wave off Kanagawa</cite>, one of the theme’s six.</figcaption>
-  </figure>
-  <ul>
+  <p><a href={site.omarchy}>Omarchy</a> is a Linux desktop you mostly use from the keyboard. Open apps with <a href="#hatchway">Hatchway</a>, see what’s running with <a href="#systems">Systems</a> and keep your settings in a <a href="#flight-kit">Flight Kit</a>.</p>
+  <p>Deck selects the Starship Dawn theme and leaves all three plugins off. You install Systems separately.</p>
+  <ScreenPicker name="desktop" legend="Compare the desktop with and without Deck’s plugins" views={desktops} />
+  <p class="note">The wallpaper is Hokusai’s <cite>The Great Wave off Kanagawa</cite>, one of the theme’s six.</p>
+  <ol>
     {parts.map(({ id, name, kind, summary, when }) => (
       <li>
         <p class="kind">{kind}</p>
@@ -24,12 +31,14 @@ import { parts, site } from '../data/site';
         <p class="note">{when}</p>
       </li>
     ))}
-  </ul>
+  </ol>
+  <p class="tools">Already using Omarchy? <a href="#tools">Check your workstation</a> from the terminal without installing Deck.</p>
 </section>
 <style>
-  figure { margin-top: 2.5rem; }
+  .wrap > .note { margin-top: 0.375rem; }
   cite { font-style: italic; }
-  ul { margin: 2.5rem 0 0; padding: 0; list-style: none; }
+  ol { margin: 2.5rem 0 0; padding: 0; list-style: none; }
+  .tools { margin-top: 2rem; }
   li { display: grid; gap: 0.25rem 2rem; padding-block: 1.125rem; border-top: var(--line); align-items: baseline; }
   li:last-child { padding-bottom: 0; }
   li p { margin: 0; }

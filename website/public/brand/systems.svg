@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" width="256" height="256" role="img">
+  <title>Systems</title>
+  <desc>A live signal crosses an orange sun and a green arc.</desc>
+  <path fill="#e1662d" d="M6 48A42 42 0 0 1 82 23Q76 25 70 33C63 41 60 52 55 52C50 52 48 20 29 20C16 20 14 42 6 48Z"/>
+  <path fill="#d66382" d="M6 48A42 42 0 0 1 82 23C61 3 22 9 6 48Z"/>
+  <path fill="#23665c" d="M90 47A42 42 0 0 1 14 73Q24 69 30 59L32 55C38 69 45 77 55 77C75 77 77 47 90 47Z"/>
+  <path fill="#11181a" d="M1 55H6C18 55 19 27 30 27C44 27 43 59 55 59C66 59 67 28 89 28H95V40H89C76 40 73 70 55 70C38 70 38 48 30 41C25 49 24 66 7 66H1Z"/>
+</svg>

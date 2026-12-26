@@ -14,14 +14,15 @@ def launcher(name, words="", view="", then=""):
     if words: write(words)
     if then: key(*then.split())
     time.sleep(0.4)
-    if name == "desktop": picture(name)
-    else: picture("launcher-" + name, 248, 183, 780, 508)
+    if name == "desktop": picture(scene.replace("launcher", "desktop"))
+    else: picture("launcher-" + name, 248, H // 4 - 17, 780, 508)
     # From a view, to an empty search, to closed.
     key("ctrl+a", "BackSpace", "Escape", "Escape")
     time.sleep(0.4)
 
 
 launcher("desktop")
+if scene.endswith("-phone"): sys.exit()
 launcher("app", "zed")
 launcher("time", "3pm london to nyc")
 launcher("menu", "wifi")

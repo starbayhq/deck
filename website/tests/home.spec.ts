@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { parts, site, starbay } from '../src/data/site';
+import { docs, parts, site, starbay } from '../src/data/site';
 import { existsSync, readFileSync } from 'node:fs';
 
 const widths = [320, 360, 390, 430, 600, 640, 768, 820, 959, 960, 1024, 1280, 1440, 1920];
@@ -126,6 +126,18 @@ for (const colorScheme of ['light', 'dark'] as const) {
       }
     });
 
+    test('the header, product list and sections follow the same priority', async ({ page }) => {
+      await page.goto('/');
+      const priority = ['hatchway', 'systems', 'flight-kit', 'dockside', 'starship-dawn', 'comet'];
+      const links = (selector: string) => page.locator(selector).evaluateAll((items) =>
+        items.map((item) => (item as HTMLAnchorElement).hash.slice(1))
+      );
+      expect(await links('header nav a')).toEqual(['parts', ...priority.slice(0, 3), 'tools', 'install']);
+      expect(await links('#parts ol a')).toEqual(priority);
+      const sections = await page.locator('main section[id]').evaluateAll(items => items.map(item => item.id));
+      expect(sections).toEqual(['parts', ...priority, 'tools', 'install']);
+    });
+
     test('every part has a place in the list and a section that says what it is', async ({ page }) => {
       await page.goto('/');
       const list = page.locator('#parts').getByRole('listitem');
@@ -140,7 +152,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
         await expect(section.getByRole('heading', { level: 2 })).toContainText(part.name);
         await expect(section).toContainText(part.kind);
         await expect(section.getByRole('link', { name: `${part.name} on GitHub` })).toHaveAttribute('href', part.repo);
-        // The three plugins have a mark and a tagline.
+        // The three plugins and the separate monitor have a mark and a tagline.
         const mark = section.locator('.mark:visible');
         if (!('tagline' in part)) await expect(mark).toHaveCount(0);
         else {
@@ -177,7 +189,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
           await page.getByRole('link', { name: 'See what’s in it' }).tap();
           await expect(page).toHaveURL(/#parts$/);
           // Each choice shows its own picture, and hides the others from everyone.
-          for (const id of ['hatchway', 'comet', 'flight-kit']) {
+          for (const id of ['parts', 'hatchway', 'systems', 'flight-kit', 'comet']) {
             const section = page.locator(`#${id}`);
             const radios = await section.getByRole('radio').all();
             for (const radio of [...radios.slice(1), radios[0]]) {
@@ -188,7 +200,8 @@ for (const colorScheme of ['light', 'dark'] as const) {
               const value = await radio.getAttribute('value');
               const picture = section.locator('.swap .picture').getByRole('img');
               await expect(picture).toHaveCount(1);
-              await expect(picture).toHaveAttribute('src', new RegExp(`/screens/[a-z]+-${value}\\.webp$`));
+              const prefix = { hatchway: 'launcher-', comet: 'comet-', 'flight-kit': 'kit-' }[id] ?? '';
+              await expect(picture).toHaveAttribute('src', `/screens/${prefix}${value}.webp`);
             }
           }
           await checkLayout(page);
@@ -200,11 +213,19 @@ for (const colorScheme of ['light', 'dark'] as const) {
           await expect(page.locator('.skip-link')).toBeFocused();
           await page.keyboard.press('Enter');
           await expect(page).toHaveURL(/#main$/);
-          for (let i = 0; i < 20; i++) {
-            await page.keyboard.press('Tab');
-            await expect(page.locator(':focus')).toHaveCSS('outline-style', 'solid');
-            if (await page.locator('input:focus').count()) break;
+          async function tabToChoice() {
+            for (let i = 0; i < 20; i++) {
+              await page.keyboard.press('Tab');
+              await expect(page.locator(':focus')).toHaveCSS('outline-style', 'solid');
+              if (await page.locator('input:focus').count()) break;
+            }
           }
+          await tabToChoice();
+          await expect(page.getByRole('radio', { name: 'With plugins' })).toBeFocused();
+          await page.keyboard.press('ArrowRight');
+          await expect(page.getByRole('radio', { name: 'Theme only' })).toBeChecked();
+          await expect(page.locator('#parts .picture:visible')).toHaveAttribute('href', '/screens/theme.webp');
+          await tabToChoice();
           const pictures = page.locator('#hatchway .picture').getByRole('img');
           await expect(page.getByRole('radio', { name: 'Open an app' })).toBeFocused();
           await page.keyboard.press('ArrowDown');
@@ -212,6 +233,21 @@ for (const colorScheme of ['light', 'dark'] as const) {
           await expect(pictures).toHaveAttribute('alt', /10:00 in New York/);
           await page.keyboard.press('ArrowUp');
           await expect(page.getByRole('radio', { name: 'Open an app' })).toBeChecked();
+        });
+
+        test('Systems follows one example from the overview to a memory limit', async ({ page }) => {
+          await page.goto('/#systems');
+          const section = page.locator('#systems');
+          await section.getByRole('radio', { name: 'Overview' }).focus();
+          for (const [title, caption] of [['Tasks', 'five processes'], ['Insights', 'own memory limit']]) {
+            await page.keyboard.press('ArrowRight');
+            await expect(section.getByRole('radio', { name: title })).toBeFocused();
+            await expect(section.locator('figcaption:visible')).toContainText(caption);
+            await expect(section.locator('.picture:visible')).toHaveAttribute('href', `/screens/systems-${title.toLowerCase()}.webp`);
+          }
+          await expect(section.getByRole('link', { name: 'Install Systems separately' })).toHaveAttribute(
+            'href', 'https://github.com/starbayhq/systems/blob/main/INSTALL.md'
+          );
         });
 
         test('Comet’s palette and custom example work from the keyboard', async ({ page }) => {
@@ -290,11 +326,14 @@ test('homepage links, metadata and install commands', async ({ page }) => {
       starbay.url,
       ...starbay.projects.map(({ url }) => url).filter((url) => url !== 'https://deck.starbayhq.com'),
       ...parts.map(({ repo }) => repo),
+      'https://github.com/starbayhq/systems/blob/main/INSTALL.md',
       site.maker.website,
       site.omarchy,
       site.repo,
       site.repo + '#try-deck',
-      site.repo + '/blob/main/docs/release.md#guest-results',
+      ...['doctor.md', 'doctor.md#compare-checks', 'doctor.md#limit-a-foreground-job', 'handbook.md',
+        'isolated-gui.md', 'jobs.md', 'readiness.md#before-a-restart', 'recovery-archive.md#check-coverage',
+        'rehearse-vm.md#full-flight-kit', 'release.md#guest-results', 'update-impact.md'].map(path => `${docs}/${path}`),
       site.repo + '/blob/main/LICENSE'
     ])
   );
@@ -308,13 +347,14 @@ test('homepage links, metadata and install commands', async ({ page }) => {
   expect(await page.getByLabel('Commands to install Deck').textContent()).toBe(install);
   await expect(page.getByLabel('Command to turn on the plugins')).toHaveText('./enable.sh all');
   // The same commands as “Take the starter Flight Kit for a spin”.
-  expect((await page.getByLabel('Commands to add a Flight Kit').textContent())!.trim().split('\n')).toEqual([
-    'mkdir "$HOME/flight-kit" && cp -R flight-kit/. "$HOME/flight-kit/"',
-    './install.sh --flight-kit "$HOME/flight-kit" --dry-run',
-    './install.sh --flight-kit "$HOME/flight-kit"'
-  ]);
-  expect(readFileSync('dist/index.html', 'utf8')).not.toMatch(/—|\/handbook/);
+  const kit = readme.split('## Take the starter Flight Kit for a spin\n')[1].split('\n## ')[0];
+  const commands = Array.from(kit.matchAll(/```sh\n([\s\S]*?)```/g), match => match[1]).join('');
+  expect(await page.getByLabel('Commands to add a Flight Kit').textContent()).toBe(commands);
+  expect(readFileSync('dist/index.html', 'utf8')).not.toMatch(/—|href="\/handbook/);
   await expect(page.locator('#install')).toContainText('v0.1 is in testing');
+  await expect(page.locator('#install')).not.toContainText('Systems');
+  await expect(page.locator('#tools dt')).toHaveText(['./doctor.sh', './doctor.sh --crashes', './doctor.sh --share']);
+  await expect(page.locator('#tools')).toContainText('without installing Deck');
 });
 
 test('the footer says who makes Deck, and shows where you are', async ({ page }) => {
@@ -339,16 +379,30 @@ test('404 returns a real error, stays out of search and links home', async ({ pa
   await expect(page).toHaveURL('/');
 });
 
-test('large pictures open on their own, and phones get a closer look', async ({ page }) => {
+test('desktop pictures keep their full height and phones get their own layout', async ({ page }) => {
   await page.goto('/');
   for (const width of [390, 1440]) {
     await page.setViewportSize({ width, height: 900 });
-    for (const name of ['desktop', 'windows']) {
-      const link = page.locator(`a[href="/screens/${name}.webp"]`);
-      await link.scrollIntoViewIfNeeded();
-      const shown = await link.locator('img').evaluate((img: HTMLImageElement) => img.decode().then(() => img.currentSrc));
-      expect(shown).toMatch(width < 640 ? `/screens/${name}-phone.webp` : `/screens/${name}`);
-      expect(shown.endsWith('-phone.webp')).toBe(width < 640);
+    for (const name of ['desktop', 'theme', 'windows', 'systems-overview', 'systems-tasks', 'systems-insights']) {
+      const group = name.startsWith('systems-') ? 'systems' : 'desktop';
+      if (name !== 'windows') await page.locator(`input[name="${group}"][value="${name}"]`).check();
+      const image = page.locator(`a[href="/screens/${name}.webp"] img`);
+      await image.scrollIntoViewIfNeeded();
+      // Switching the visible view can start a lazy load after the click.
+      await expect.poll(() => image.evaluate((img: HTMLImageElement) =>
+        img.complete && img.naturalWidth > 0 ? img.currentSrc : ''
+      )).toMatch(new RegExp(`/screens/${name}${width < 640 ? '-phone' : '(-small)?'}\\.webp$`));
+      const shown = await image.evaluate((img: HTMLImageElement) => {
+        const rect = img.getBoundingClientRect();
+        return { ratio: img.naturalWidth / img.naturalHeight, rendered: rect.width / rect.height };
+      });
+      expect(shown.rendered).toBeCloseTo(shown.ratio, 2);
+      // The Great Wave is 4335 × 2990. A wider display loses sky to Omarchy’s wallpaper fit.
+      expect(shown.ratio).toBeLessThanOrEqual(4335 / 2990);
+      // Both phone views must keep the whole 960 × 884 screen, including the bar.
+      if (width === 390 && group === 'desktop' && name !== 'windows') {
+        expect(shown.ratio).toBeCloseTo(960 / 884, 2);
+      }
     }
   }
 });

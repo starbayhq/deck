@@ -1,6 +1,6 @@
 # The dock on an empty workspace, with a look at one that isn't, and a folder.
 run("ghostty --working-directory=/home/you/harbor --font-size=11")
-run("zed --foreground /home/you/harbor /home/you/harbor/ferries.py")
+run("zeditor --foreground /home/you/harbor /home/you/harbor/ferries.py")
 run("omawrite /home/you/harbor/notes/walk.md", 2)
 run("omacalc", 2)
 run("mpv --pause --force-window --keep-open --title=Island /home/you/Downloads/island.jpg", 3)

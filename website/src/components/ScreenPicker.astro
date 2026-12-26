@@ -1,0 +1,36 @@
+---
+import Screen from './Screen.astro';
+interface Props {
+  name: string;
+  legend: string;
+  views: { file: string; title: string; alt: string; caption: string }[];
+}
+const { name, legend, views } = Astro.props;
+---
+<div class="pick">
+  <fieldset class="options">
+    <legend class="visually-hidden">{legend}</legend>
+    <div class="row">
+      {views.map(({ file, title }, i) => (
+        <label>
+          <input type="radio" name={name} value={file} checked={i === 0} />
+          <span>{title}</span>
+        </label>
+      ))}
+    </div>
+  </fieldset>
+  <div class="swap">
+    {views.map(({ file, alt, caption }) => (
+      <figure>
+        <Screen name={file} alt={alt} />
+        <figcaption>{caption}</figcaption>
+      </figure>
+    ))}
+  </div>
+</div>
+<style>
+  .options { margin-bottom: 1rem; }
+  @media (width < 24rem) {
+    .options label > span { padding-inline: 0.625rem; }
+  }
+</style>

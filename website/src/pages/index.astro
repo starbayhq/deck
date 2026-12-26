@@ -1,23 +1,35 @@
 ---
 import Site from '../layouts/Site.astro';
+import { parts } from '../data/site';
 import Hero from '../components/Hero.astro';
 import Parts from '../components/Parts.astro';
-import Dawn from '../components/Dawn.astro';
 import Hatchway from '../components/Hatchway.astro';
-import Dockside from '../components/Dockside.astro';
-import Comet from '../components/Comet.astro';
+import Systems from '../components/Systems.astro';
 import FlightKit from '../components/FlightKit.astro';
+import Dockside from '../components/Dockside.astro';
+import Dawn from '../components/Dawn.astro';
+import Comet from '../components/Comet.astro';
+import Tools from '../components/Tools.astro';
 import Install from '../components/Install.astro';
+
+const sections = {
+  hatchway: Hatchway,
+  systems: Systems,
+  'flight-kit': FlightKit,
+  dockside: Dockside,
+  'starship-dawn': Dawn,
+  comet: Comet
+};
 ---
 <Site>
   <main id="main">
     <Hero />
     <Parts />
-    <Dawn />
-    <Hatchway />
-    <Dockside />
-    <Comet />
-    <FlightKit />
+    {parts.map(({ id }) => {
+      const Section = sections[id];
+      return <Section />;
+    })}
+    <Tools />
     <Install />
   </main>
 </Site>

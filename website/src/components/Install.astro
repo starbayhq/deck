@@ -1,5 +1,5 @@
 ---
-import { site } from '../data/site';
+import { docs, site } from '../data/site';
 const kit = '"$HOME/flight-kit"';
 const steps = [
   {
@@ -10,21 +10,21 @@ const steps = [
   },
   {
     title: 'Turn on the plugins',
-    text: 'Hatchway, Dockside and Comet are on your computer now, but turned off. Turn on all three, or name the ones you want, like <code>./enable.sh comet</code>. They run inside Omarchy’s own shell, without a sandbox.',
+    text: 'Hatchway, Dockside and Comet start turned off. Turn on all three or name one, as in <code>./enable.sh comet</code>. The command shows you what will change and asks first. Plugins run inside Omarchy’s shell, without a sandbox.',
     label: 'Command to turn on the plugins',
     commands: ['./enable.sh all']
   },
   {
     title: 'Add a Flight Kit, if you want one',
-    text: 'Copy the starter to a folder of your own and look through <code>packages.list</code> and <code>options.list</code>. The first <code>install.sh</code> shows you the plan, and the second sets it up. In a virtual machine, run <code>omarchy pkg add vulkan-swrast</code> before that, because Zed needs it.',
+    text: 'Copy the starter to a new folder. Review <code>packages.list</code> and <code>options.list</code> before setup. Zed needs a Vulkan driver. In a virtual machine, run <code>omarchy pkg add vulkan-swrast</code> first. Installing packages requires <code>sudo</code>.',
     label: 'Commands to add a Flight Kit',
-    commands: [`mkdir ${kit} && cp -R flight-kit/. "$HOME/flight-kit/"`, `./install.sh --flight-kit ${kit} --dry-run`, `./install.sh --flight-kit ${kit}`]
+    commands: [`mkdir ${kit} && cp -R flight-kit/. "$HOME/flight-kit/"`, `./install.sh --flight-kit ${kit} --dry-run`, `./install.sh --flight-kit ${kit}`, `./check.sh --flight-kit ${kit}`]
   }
 ];
 ---
 <section id="install" class="wrap" aria-labelledby="install-title">
   <h2 id="install-title">Install the preview</h2>
-  <p><strong>Deck v0.1 is in testing.</strong> Start with the <a href={`${site.repo}#try-deck`}>recommended version of Omarchy</a> in a virtual machine you can throw away. Keep the <code>deck</code> folder afterwards, because you also need it to undo things.</p>
+  <p><strong>Deck v0.1 is in testing.</strong> Start with <a href={`${site.repo}#try-deck`}>Omarchy 4.6.3</a> in a virtual machine you can throw away. Run the commands as the signed-in user. Keep the <code>deck</code> folder for checks and undo.</p>
   <ol>
     {steps.map(({ title, text, label, commands }) => (
       <li>
@@ -43,11 +43,11 @@ const steps = [
     </div>
     <div>
       <h3>How to undo it</h3>
-      <p>Run <code>./uninstall.sh</code>. It shows you the changes and asks first. If you still use Starship Dawn, you get your earlier theme back. Plugins you turned on stay until you turn them off. To disconnect a Flight Kit, add <code>--flight-kit</code> and its folder. The folder itself stays.</p>
+      <p>Run <code>./uninstall.sh</code>. It shows you the changes and asks first. It keeps plugins you turned on or edited. To disconnect a Flight Kit, add <code>--flight-kit</code> and its folder. Your copy and packages stay.</p>
     </div>
     <div>
       <h3>What has been tested</h3>
-      <p>We tested setup and removal in <span class="whole">x86-64</span> virtual machines. The <a href={`${site.repo}/blob/main/docs/release.md#guest-results`}>test results</a> list the versions and what we tried in each one. We haven’t tested Deck on a real computer yet.</p>
+      <p>We tested setup and removal in <span class="whole">x86-64</span> virtual machines. The <a href={`${docs}/release.md#guest-results`}>test results</a> list the versions and what we tried in each one. We haven’t tested Deck on a real computer yet.</p>
     </div>
   </div>
   <p class="note">Deck is free to use and change under the <a href={`${site.repo}/blob/main/LICENSE`}>MIT License</a>. The <a href={site.repo}>source is on GitHub</a>.</p>

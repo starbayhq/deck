@@ -27,6 +27,14 @@ async function shoot(/** @type {'light' | 'dark'} */ colorScheme, /** @type {num
     for (const section of await page.locator('main section[id]').all()) {
       await section.screenshot({ path: `${base}-${await section.getAttribute('id')}.png` });
     }
+    // Include the unobstructed wallpaper and the other views of Systems.
+    for (const picker of await page.locator('#parts .pick, #systems .pick').all()) {
+      for (const choice of await picker.getByRole('radio').all()) {
+        if (await choice.isChecked()) continue;
+        await choice.check();
+        await picker.screenshot({ path: `${base}-${await choice.inputValue()}.png` });
+      }
+    }
   }
   await page.close();
 }

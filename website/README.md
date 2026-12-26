@@ -35,7 +35,7 @@ Before sending a change, run `pnpm check`, `pnpm build`, `pnpm test` and `pnpm s
 | `pnpm build` | Builds the site into `dist/` |
 | `pnpm preview` | Serves the built site |
 | `pnpm check` | Checks types |
-| `pnpm check:brand` | Compares the local copies with `starbay-branding` beside Deck, or with the folder in `BRANDING_DIR` |
+| `pnpm check:brand` | Compares the local copies with `starbay-branding` and the two Systems marks with `systems/assets` |
 | `pnpm test` | Tests the built site in a browser. Run `pnpm exec playwright install chromium` once before. With `--browser=all` it also uses Firefox and WebKit |
 | `pnpm shoot` | Takes pictures of the built page in light and dark, on a desktop and on a phone |
 | `node scripts/draw.mjs` | Draws the cabin in `src/assets/art/` again |
@@ -43,7 +43,21 @@ Before sending a change, run `pnpm check`, `pnpm build`, `pnpm test` and `pnpm s
 | `scripts/desktop/save.sh <folder>` | Puts those pictures in `public/screens/` |
 | `scripts/cursors.py` | Draws the cursors in `public/cursors/` with Comet’s own code |
 
-The build uses the files in this folder. To take new desktop pictures, put `starship-dawn`, `hatchway`, `dockside` and `comet` beside Deck or set `PARTS_DIR` to the folder that holds them. If the theme lives elsewhere, set `DAWN_DIR` to its checkout. The pictures use the last commit of each part and the [starter Flight Kit](../flight-kit/) from this Deck checkout.
+The build uses only the files in this folder. The brand check looks for `starbay-branding` and [Systems](https://github.com/starbayhq/systems) beside Deck. Set `BRANDING_DIR` to the branding checkout or `PARTS_DIR` to the folder containing Systems if they live elsewhere.
+
+## Refresh the desktop pictures
+
+Put `starship-dawn`, `hatchway`, `dockside`, `comet` and `systems` beside Deck or in `PARTS_DIR`. If the theme lives elsewhere, set `DAWN_DIR` to its checkout. The pictures use the last commit of each part and the [starter Flight Kit](../flight-kit/) from this Deck checkout.
+
+Run `scripts/desktop/run.sh` with a new private folder. Inspect the pictures before running `scripts/desktop/save.sh` with the same folder. To refresh one set, append the arguments in the table to each command.
+
+| Pictures | Arguments for `run.sh` | Argument for `save.sh` |
+| --- | --- | --- |
+| Desktop with and without the plugins | `launcher launcher-phone` | `desktop` |
+| Ghostty and Zed | `windows windows-phone` | `windows` |
+| Systems | `systems systems-phone` | `systems` |
+
+The phone pictures come from narrower displays so the top bar, wallpaper and dock fit without trimming the top. The Systems window runs in the sandbox with [sample readings](scripts/desktop/systems-sample.py) in place of the live monitor. Its own health checks interpret those readings. Systems has a [separate installer](https://github.com/starbayhq/systems/blob/main/INSTALL.md).
 
 To refresh just the Comet demo, run `scripts/cursors.py` and `scripts/desktop/run.sh <new folder> comet`. Inspect every picture before running `scripts/desktop/save.sh <folder> comet`. The demo, the cursors and the screenshots share the color samples in [comet.json](scripts/desktop/comet.json).
 
@@ -75,7 +89,7 @@ scripts/desktop/        the desktop in the pictures
 
 ## Design
 
-The site follows the Starbay design rules: the Starship Dawn and Starship Day palettes, Fraunces and Literata for reading, and Instrument Sans for controls. `src/styles/colors.css`, the fonts and everything in `public/brand/` are unchanged copies from Starbay’s branding files. Change them there first.
+The site uses the Starship Dawn and Starship Day palettes, Fraunces and Literata for reading, and Instrument Sans for controls. Keep `src/styles/colors.css`, the fonts and the artwork in `public/brand/` identical to the originals. The Systems marks come from the app’s [assets](https://github.com/starbayhq/systems/tree/main/assets). The rest come from Starbay’s branding files.
 
 ## License
 

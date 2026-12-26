@@ -1,0 +1,58 @@
+---
+import { docs } from '../data/site';
+---
+<section id="tools" class="wrap" aria-labelledby="tools-title">
+  <h2 id="tools-title">Check your workstation</h2>
+  <div class="check">
+    <div>
+      <p>Did a build stop halfway through? <a href={`${docs}/doctor.md`}>Deck’s doctor</a> checks whether Linux recently stopped a job to free up memory. It also checks disk space, old jobs, Omarchy’s shell and your services.</p>
+      <p>Run it from the <code>deck</code> folder. The check is read-only. You can use it without installing Deck or adding a Flight Kit.</p>
+    </div>
+    <dl>
+      <div>
+        <dt><code>./doctor.sh</code></dt>
+        <dd>Check the desktop you’re using now.</dd>
+      </div>
+      <div>
+        <dt><code>./doctor.sh --crashes</code></dt>
+        <dd>Also look for signs of a crash before the last restart.</dd>
+      </div>
+      <div>
+        <dt><code>./doctor.sh --share</code></dt>
+        <dd>Print a shorter report for you to review. Nothing gets uploaded.</dd>
+      </div>
+    </dl>
+  </div>
+  <h3>Before you make a change</h3>
+  <div class="guides">
+    <p>
+      <a href={`${docs}/doctor.md#limit-a-foreground-job`}>Plan a big build</a>
+      Check how much memory you can give a job and set a limit. Run tests in a <a href={`${docs}/isolated-gui.md`}>disposable browser</a>.
+    </p>
+    <p>
+      <a href={`${docs}/update-impact.md`}>Preview an update</a>
+      See which settings could change. <a href={`${docs}/doctor.md#compare-checks`}>Compare desktop checks</a> from before and after the update.
+    </p>
+    <p>
+      <a href={`${docs}/readiness.md#before-a-restart`}>Get ready to restart</a>
+      See which <a href={`${docs}/jobs.md`}>background jobs</a> Deck is running and which maintenance steps still need attention.
+    </p>
+    <p>
+      <a href={`${docs}/recovery-archive.md#check-coverage`}>Check your backups</a>
+      Check whether snapshots are set up for your home folder. <a href={`${docs}/rehearse-vm.md#full-flight-kit`}>Try your Flight Kit</a> in a virtual machine.
+    </p>
+  </div>
+  <a class="handbook" href={`${docs}/handbook.md`}>Open the Deck handbook</a>
+</section>
+<style>
+  .check, .guides { display: grid; gap: 1.5rem 3rem; }
+  dl { margin: 0; padding: 1.25rem; border: var(--line); border-radius: 6px; background: var(--starbay-surface); }
+  dl div + div { margin-top: 1rem; }
+  dt { font: 500 0.9375rem/1.5 var(--code); color: var(--starbay-heading); overflow-wrap: anywhere; }
+  dd { margin: 0.25rem 0 0; font: 450 0.9375rem/1.5 var(--interface); color: var(--starbay-secondary); }
+  h3 { margin: 2.5rem 0 1.25rem; }
+  .guides p { margin: 0; border-top: var(--line); padding-top: 1rem; font-size: 1rem; }
+  .guides a:first-child { display: block; width: fit-content; margin-bottom: 0.5rem; font: 600 1.0625rem/1.5 var(--interface); }
+  .handbook { display: inline-flex; align-items: center; min-height: var(--control); margin-top: 1.5rem; font: 600 1rem/1.5 var(--interface); }
+  @media (width >= 44rem) { .check, .guides { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+</style>

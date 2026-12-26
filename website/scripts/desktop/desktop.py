@@ -11,7 +11,7 @@ sys.path.insert(0, "/home/out/parts/comet/tests/desktop")
 from pointer import Pointer
 
 HOME, OUT = Path.home(), Path("/home/out")
-W, H = 1280, 800
+scene, W, H = sys.argv[1], int(sys.argv[2]), int(sys.argv[3])
 
 
 def sh(command):
@@ -96,6 +96,10 @@ put(".config/dockside/config.json", '{"onboardingSeen": true, "autohide": "off"}
 dispatch('exec_cmd("omarchy-launch-shell")')
 until(answers)
 pointer = Pointer(W, H)
+if scene.startswith("launcher"):
+    pointer.move(W - 70, 250)
+    time.sleep(1)
+    picture(scene.replace("launcher", "theme"))
 # A keyboard that stays, as a desktop has.
 subprocess.Popen(["wtype", "-s", "600000", "-k", "Shift_L"])
 # What ./enable.sh all does, and Dockside's "Turn it off" for Omarchy's own dock.
@@ -105,6 +109,7 @@ omarchy plugin enable starbay.dockside && omarchy plugin disable omarchy.dock
 starbay.comet/bin/comet install && omarchy restart shell""")
 time.sleep(0.5)
 until(answers)
-pointer.move(1080, 250)
+pointer.move(min(1080, W - 70), 250)
 
-exec(compile(Path(f"/home/kit/scenes/{sys.argv[1]}.py").read_text(), sys.argv[1] + ".py", "exec"))
+script = scene.removesuffix("-phone") + ".py"
+exec(compile((Path("/home/kit/scenes") / script).read_text(), script, "exec"))

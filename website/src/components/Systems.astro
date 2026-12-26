@@ -1,0 +1,36 @@
+---
+import Part from './Part.astro';
+import ScreenPicker from './ScreenPicker.astro';
+const views = [
+  {
+    file: 'systems-overview',
+    title: 'Overview',
+    alt: 'A processor graph rises sharply. Systems reports that some tasks are waiting for memory, with 6 GiB still available.',
+    caption: 'The processor is busy, but the warning points to memory. Open a reading to see its graph.'
+  },
+  {
+    file: 'systems-tasks',
+    title: 'Tasks',
+    alt: 'Kdenlive heads the list with five processes using 52.4% of the processor and 3.9 GiB of memory.',
+    caption: 'The video editor, Kdenlive, is using the most memory. Open the arrow beside its name to see its five processes.'
+  },
+  {
+    file: 'systems-insights',
+    title: 'Insights',
+    alt: 'Systems reports that Kdenlive hit its memory limit and suggests trying a smaller workload.',
+    caption: 'Kdenlive hit its own memory limit, even though the computer still had memory to spare.'
+  }
+];
+---
+<Part id="systems">
+  <p>What’s slowing down your computer? Systems shows you what’s running, how much space your drives have left and when apps have to wait.</p>
+  <p>Install the desktop app, the widget for Omarchy’s bar or both. Type <strong>Systems</strong> in the launcher to open the app. In the bar, click the wave for <strong>Overview</strong> or right-click for <strong>Tasks</strong>.</p>
+  <div slot="show">
+    <h3>Why is this video export slow?</h3>
+    <p>Follow one export through three views with sample readings.</p>
+    <ScreenPicker name="systems" legend="View in Systems" views={views} />
+  </div>
+</Part>
+<style>
+  h3 { margin-bottom: 0.5rem; }
+</style>

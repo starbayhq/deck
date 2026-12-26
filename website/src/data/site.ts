@@ -2,7 +2,7 @@ export const site = {
   name: 'Starbay Deck',
   title: 'Starbay Deck · Your workstation. At your command.',
   description:
-    'Deck adds a theme, a launcher, a dock and a cursor to Omarchy, a Linux desktop, and a folder for your own settings. Version 0.1 is in testing.',
+    'Open apps with Hatchway, check what’s running with Systems and make Omarchy your own with a Flight Kit. Starbay Deck v0.1 is in testing.',
   previewAlt:
     'Starbay Deck. Your workstation. At your command. Beside the words, the sunrise through three windows, above a long curved console.',
   repo: 'https://github.com/starbayhq/deck',
@@ -15,16 +15,10 @@ export const site = {
   }
 } as const;
 
-/** Everything in Deck, in the order of the page. Each one has a section with this id. */
+export const docs = `${site.repo}/blob/main/docs`;
+
+/** The first three also appear in the header. All six have a section in this order. */
 export const parts = [
-  {
-    id: 'starship-dawn',
-    name: 'Starship Dawn',
-    kind: 'The theme',
-    summary: 'The colors of everything on your desktop, from the terminal to the line around a window.',
-    when: 'On when you install Deck',
-    repo: 'https://github.com/starbayhq/starship-dawn'
-  },
   {
     id: 'hatchway',
     name: 'Hatchway',
@@ -33,6 +27,24 @@ export const parts = [
     summary: 'Press a key and type a few letters to open an app, find a file or paste something you copied earlier.',
     when: 'Off until you turn it on',
     repo: 'https://github.com/starbayhq/hatchway'
+  },
+  {
+    id: 'systems',
+    name: 'Systems',
+    kind: 'System monitor',
+    tagline: 'Your computer. At a glance.',
+    summary: 'See which apps are busy and whether they’re waiting for the processor, memory or a drive.',
+    when: 'Install separately',
+    repo: 'https://github.com/starbayhq/systems',
+    install: 'https://github.com/starbayhq/systems/blob/main/INSTALL.md'
+  },
+  {
+    id: 'flight-kit',
+    name: 'Flight Kit',
+    kind: 'Your settings',
+    summary: 'A folder of text files that says which apps you want and how they are set up.',
+    when: 'Yours to add',
+    repo: 'https://github.com/starbayhq/deck/tree/main/flight-kit'
   },
   {
     id: 'dockside',
@@ -44,6 +56,14 @@ export const parts = [
     repo: 'https://github.com/starbayhq/dockside'
   },
   {
+    id: 'starship-dawn',
+    name: 'Starship Dawn',
+    kind: 'The theme',
+    summary: 'The colors of everything on your desktop, from the terminal to the line around a window.',
+    when: 'On when you install Deck',
+    repo: 'https://github.com/starbayhq/starship-dawn'
+  },
+  {
     id: 'comet',
     name: 'Comet',
     kind: 'The cursor',
@@ -51,14 +71,6 @@ export const parts = [
     summary: 'A mouse pointer that you can find at a glance.',
     when: 'Off until you turn it on',
     repo: 'https://github.com/starbayhq/comet'
-  },
-  {
-    id: 'flight-kit',
-    name: 'Flight Kit',
-    kind: 'Your settings',
-    summary: 'A folder of text files that says which apps you want and how they are set up.',
-    when: 'Yours to add',
-    repo: 'https://github.com/starbayhq/deck/tree/main/flight-kit'
   }
 ] as const;
 
