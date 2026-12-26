@@ -54,13 +54,34 @@ if [[ $1 == --online ]]; then shift; fi
 stock=/usr/share/omarchy/themes
 names=(01-first-light.webp 02-cloudbreak.webp 03-first-orbit.webp
        1-flight14-dawn.webp 5-tree-tops.webp 6-kanagawa.jpg)
-files=("$dawn"/backgrounds/*)
-[[ ${#files[@]} == ${#names[@]} ]]
+backgrounds="$dawn/backgrounds"
+files=("$backgrounds"/*)
+intros=("$backgrounds"/intros/*)
+# Only the six stills belong in the picker. Their intros live one level down.
+(( ${#files[@]} == ${#names[@]} + 1 && ${#intros[@]} == 2 ))
+[[ -d $backgrounds/intros && ! -L $backgrounds/intros ]]
+resolver=/usr/share/omarchy/bin/omarchy-theme-bg-boot-intro
+if [[ ! -x $resolver ]]; then echo "SKIP native intro matching (Omarchy helper unavailable)"; fi
 for i in "${!names[@]}"; do
     [[ ${files[i]##*/} == "${names[i]}" ]]
     read -r width height < <(magick identify -ping -format '%w %h\n' "${files[i]}")
     (( width >= 1920 && height >= 1080 ))
     if (( i < 3 )); then (( width == 7680 && height == 4320 )); fi
+
+    expected=''
+    if (( i < 2 )); then
+        expected="$backgrounds/intros/${names[i]%.*}.mp4"
+        [[ -f $expected && ! -L $expected ]]
+        ffprobe -v error -show_streams -of json "$expected" | jq -e '
+            (.streams | length) == 1 and (.streams[0] |
+                .codec_name == "h264" and .width == 3840 and .height == 2160 and
+                .avg_frame_rate == "30/1" and (.duration | tonumber) == 5)
+        ' >/dev/null
+    fi
+    if [[ -x $resolver ]]; then
+        actual=$("$resolver" --resolve-only "${files[i]}")
+        [[ $actual == "$expected" ]]
+    fi
 done
 cmp "$stock/starship/backgrounds/2-flight14-dawn.webp" "$dawn/backgrounds/1-flight14-dawn.webp"
 cmp "$stock/everforest/backgrounds/1-tree-tops.webp" "$dawn/backgrounds/5-tree-tops.webp"
@@ -71,8 +92,8 @@ jq -e '.type == "dark" and .semanticHighlighting' "$dawn/vscode-theme.json" >/de
 small="$tmp/small/starship-dawn"
 mkdir "$tmp/small"
 cp -R "$dawn" "$small"
-magick mogrify -resize '1920x1080^' "$small"/backgrounds/*
+magick mogrify -resize '1920x1080^' "$small"/backgrounds/*.{webp,jpg}
 OMARCHY_PATH=/usr/share/omarchy omarchy agent look theme "$small" --out "$tmp/preview.png" | tee "$tmp/report"
 grep -Fxq 'problems: none' "$tmp/report"
 [[ -s $tmp/preview.png ]]
-echo "Dawn wallpaper order and native preview passed."
+echo "Dawn wallpaper order, two silent intros and native preview passed."
