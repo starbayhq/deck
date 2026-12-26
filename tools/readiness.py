@@ -8,6 +8,7 @@ import re
 import shutil
 import subprocess
 import sys
+import tempfile
 
 TOOLS = Path(__file__).resolve().parent
 sys.path.insert(0, str(TOOLS.parent / "lib"))
@@ -106,6 +107,44 @@ def capabilities(args):
                skills=skills, missing_tools=missing, missing_helpers=helpers)
 
 
+def versions(required):
+    # Probe only known runtimes, from / with a disposable home. Never run arbitrary --tool values.
+    names = ("ruby", "bundle", "node", "pnpm", "go", "bun")
+    mise = Path.home() / ".local/share/mise"
+
+    def probe(name, path):
+        found = shutil.which(name, path=path)
+        if not found:
+            return "missing"
+        exe = Path(found)
+        target = exe.resolve(strict=True)
+        runtime = "ruby" if name == "bundle" else name
+        if exe == mise / "shims" / name and target == Path("/usr/bin/mise"):
+            pass  # mise selects the tool by the shim's name.
+        elif (target.parent.parent.parent == mise / "installs" / runtime
+              and target.parent.name == "bin" and target.name == name):
+            exe = target
+        elif exe != Path("/usr/bin") / name:
+            return "untrusted"
+        try:
+            text = output(exe, "version" if name == "go" else "--version", env=env)
+        except (OSError, ValueError, subprocess.SubprocessError):
+            return "unusable"
+        match = re.match(r"(?:ruby |go version go|Bundler version |v)?(\d+\.\d+(?:\.\d+)?)(?:\s|$)", text)
+        return match[1] if match else "unusable"
+
+    with tempfile.TemporaryDirectory() as tmp:
+        env = dict(HOME=tmp, PATH="/usr/bin", LANG="C.UTF-8", GOTOOLCHAIN="local",
+                   BUNDLE_IGNORE_CONFIG="1", BUNDLE_DISABLE_VERSION_CHECK="true",
+                   COREPACK_ENABLE_NETWORK="0", npm_config_offline="true",
+                   MISE_SAFE="1", MISE_OFFLINE="1", MISE_AUTO_INSTALL="false", MISE_EXEC_AUTO_INSTALL="false",
+                   MISE_DATA_DIR=str(mise), MISE_CONFIG_DIR=str(Path.home() / ".config/mise"))
+        agent = {n: probe(n, os.environ.get("PATH", "")) for n in names}
+        gui = {n: probe(n, "/usr/bin") for n in names}
+    return row(any(agent[n] in ("missing", "unusable", "untrusted") for n in names if n in required),
+               agent=agent, gui=gui)
+
+
 def gui():
     # Match the isolated runner's fixed PATH. Never launch the browser or compositor.
     missing = [name for name in ("systemd-run", "systemctl", "dbus-daemon", "sway", "grim")
@@ -158,6 +197,7 @@ def main():
     agent = modes.add_parser("agents", allow_abbrev=False)
     agent.add_argument("--skill", action="append", default=[], help="shared, codex, claude or pi followed by :name")
     agent.add_argument("--tool", action="append", default=[])
+    agent.add_argument("--versions", action="store_true", help="Probe known runtime versions on PATH and in /usr/bin")
     for option in ("gui", "gpu", "battery"):
         agent.add_argument("--" + option, action="store_true")
     for mode in (agent, restart):
@@ -187,6 +227,8 @@ def main():
                 or any(not re.fullmatch(r"[\w][\w.+-]*", t) for t in args.tool)):
             parser.error("Use a skill target and name, or a tool name without a path.")
         check("agents", capabilities, args)
+        if args.versions:
+            check("versions", versions, args.tool)
         for name, probe in (("gui", gui), ("gpu", gpu), ("battery", battery)):
             if getattr(args, name):
                 check(name, probe)

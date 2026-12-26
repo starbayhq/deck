@@ -22,8 +22,8 @@ From a trusted Deck checkout on the [tested Omarchy version](v0.1.md), start wit
 | See what an update might affect | [Preview local commits against live settings](update-impact.md) |
 | Check the previous boot | [Look for crash indicators](doctor.md#crashes-after-reboot) |
 | Find what a reboot would interrupt | [Check the kernel, managed jobs and outstanding maintenance](readiness.md#before-a-restart) |
-| Check skills and GUI prerequisites | [Inspect the agent environment](readiness.md#before-an-agent-task) |
-| Leave a test running with a deadline | [Manage a background job](jobs.md) |
+| Check skills, runtimes and GUI prerequisites | [Inspect the agent environment](readiness.md#before-an-agent-task) and add `--versions` to compare runtimes |
+| Leave a test or preview running with a deadline | [Manage a background job](jobs.md) and [verify its result or HTTP listener](jobs.md#inspect-and-stop) |
 | Investigate a large worktree or cache | [Measure storage and check file sharing](doctor.md#workspace-storage) |
 | Check an agent’s instructions and tools | [Inspect links](doctor.md#agent-instructions) and [compare PATHs](doctor.md#missing-tools) |
 | Keep test windows and build files separate | [Use a private display or browser](isolated-gui.md) and [temporary disk space](doctor.md#disk-backed-scratch-space) |
@@ -31,7 +31,7 @@ From a trusted Deck checkout on the [tested Omarchy version](v0.1.md), start wit
 | Rehearse setup and undo without changing this PC | [Test one setting or a full Flight Kit in a guest](rehearse-vm.md) |
 | Review a copied configuration update | [Compare both templates with the installed copy](copied-config.md) |
 | Check for private data before sharing | [Scan tracked or staged files](private-check.md) |
-| Inspect a project before running it | Run [`./tools/project.sh --json DIRECTORY`](../tools/project.sh) to check Ruby, Node, Go and mise filenames. It reads no project code and runs no installers. Exit 3 means review the reported issues. |
+| Inspect a project before running it | Run [`./tools/project.sh --json DIRECTORY`](../tools/project.sh) to check Ruby, Node, Go and mise filenames. Add `--dependencies` to compare the last document of `pnpm-lock.yaml` with `node_modules/.pnpm/lock.yaml`. Links, empty project locks and files over 16 MiB need review. Exit 3 lists issues. A match cannot prove installation finished. |
 | Change the font size, editor or player | [Find the file to edit](../config/README.md) |
 | Keep my Bash files, links and overrides | [Bring existing settings](personalization.md) |
 | Save work I haven't pushed | [Check for local Git work](git-work.md) and [back up commits and tracked edits](personalization.md#keep-local-git-work) |

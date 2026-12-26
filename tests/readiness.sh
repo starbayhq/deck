@@ -21,6 +21,23 @@ with tempfile.TemporaryDirectory() as tmp:
     assert row["status"] == "review" and row["skills"] == {"codex:linked":"readable","codex:broken":"broken"}
     assert row["missing_tools"] == ["missing"] and tmp not in str(row)
 
+    # A PATH hit can fail, and a checkout can shadow a system command.
+    installs = root / ".local/share/mise/installs"
+    node, go = installs / "node/24/bin/node", installs / "go/1.25/bin/go"
+    for exe in (node, go, root / "ruby"):
+        exe.parent.mkdir(parents=True, exist_ok=True)
+        exe.touch(mode=0o700)
+    os.environ["PATH"] = f"{root}:{node.parent}:{go.parent}"
+    def version(exe, arg, env):
+        assert exe in (node, go) or exe.parent == Path("/usr/bin")
+        assert env["MISE_OFFLINE"] == "1" and env["PATH"] == "/usr/bin"
+        return "go version go1.25.1 linux/amd64" if arg == "version" else "private"
+    r.output = version
+    result = r.versions(["node"])
+    assert result["agent"]["ruby"] == "untrusted" and "private" not in str(result)
+    assert result["status"] == "review" and result["agent"]["node"] == "unusable"
+    assert result["agent"]["go"] == "1.25.1" and r.versions(["go"])["status"] == "ok"
+
     # A second kernel is harmless. Losing the running kernel's files is significant.
     for release in (os.uname().release, "alternate-kernel"):
         (root / release).mkdir()

@@ -12,6 +12,10 @@ Repeat `--skill` with `shared:NAME`, `codex:NAME`, `claude:NAME` or `pi:NAME`. T
 
 `--tool` checks this process's PATH without starting the program. The report also lists missing Deck launchers. `--gui` checks the system tools, browser and user manager used by the [isolated tests](isolated-gui.md). Try the actual test to verify rendering.
 
+Add `--versions` to compare Ruby, Bundler, Node, pnpm, Go and Bun on the agent's PATH with the GUI runner's `/usr/bin`. For example, `./tools/readiness.py agents --tool ruby --tool node --versions --json` requires working Ruby and Node on the agent. Other versions and GUI differences are informational. Check `checks.versions.agent` and `checks.versions.gui` before reinstalling anything. Use an explicit executable path for a GUI test that needs a particular version.
+
+The probe selects each executable on the indicated PATH, then runs it from `/` with a temporary home, offline settings and `PATH=/usr/bin` for child processes. Wrappers and project-specific mise selections can behave differently inside a checkout. It trusts system commands, standard mise installs and system mise shims in `~/.local/share/mise/shims`. `missing` means no executable, `unusable` means the command failed or returned no recognized version, and `untrusted` means the executable was skipped because of its location.
+
 On applicable hardware, `--gpu` runs the system Vulkan summary without a display and counts integrated or discrete GPUs. An application can still use software rendering. `--battery` compares full capacity with design capacity for system batteries. Below 80% suggests review. Missing hardware data is unavailable.
 
 ## Before a restart

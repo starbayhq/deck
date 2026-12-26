@@ -29,7 +29,9 @@ Each job gets a temporary user service in the caller's slice. A parent cap can s
 
 ## Inspect and stop
 
-While running, `usage` includes available memory, peak and swap bytes, CPU nanoseconds and task count. `finished` includes the command's `exit_code`. The job starting successfully does not show that a server is ready. Check the app separately.
+While running, `usage` includes available memory, peak and swap bytes, CPU nanoseconds and task count. `status` can succeed even when the command failed. Use `"$job" verify "$id" --json` to require `finished` with `exit_code` zero. Exit 1 means the job is still running or did not succeed.
+
+For an HTTP preview, bind the server explicitly to `127.0.0.1`. Before sharing its URL, run `"$job" verify "$id" --port 5173 --json` with the actual port. This checks that the job is running, every listener on that port belongs to its service and loopback address, and a direct GET of `/` returns 2xx within three seconds. It follows no redirects. Exit 1 means the preview isn't ready. Inspect `http` and the private log before starting another server.
 
 The command's combined output and private state stay in `${XDG_STATE_HOME:-$HOME/.local/state}/starbay-deck/jobs/$id/`. Read `output.log` locally. Logs can grow, and remain after the service stops. Remove only a finished job's directory when you no longer need it.
 

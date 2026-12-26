@@ -40,6 +40,7 @@ run 2 start --high 1G --max 1024M --swap 0 --seconds 5 -- true
 run 2 start "${budget[@]}" --seconds 5
 run 2 stop '../test'
 run 2 status deck-job-123.service
+run 2 verify ffffffffffffffff --port 65536
 run 2 list -- true
 run 3 stop ffffffffffffffff
 ln -s "$tmp/home" "$tmp/link"
@@ -86,8 +87,21 @@ if systemctl --user show "$unit" -p ExecStart | grep -F sentinel; then exit 1; f
 if grep -q "/user@$(id -u).service/" /proc/self/cgroup; then
     [[ $(dirname "$(cut -d: -f3 /proc/self/cgroup)") == "$(dirname "$(cut -d: -f3 "/proc/$child/cgroup")")" ]]
 fi
-run 0 start "${budget[@]}" --seconds 15 -- sleep 20
+run 0 start "${budget[@]}" --seconds 15 -- python3 -IBS -c '
+from http.server import HTTPServer, SimpleHTTPRequestHandler
+server = HTTPServer(("127.0.0.1", 0), SimpleHTTPRequestHandler)
+print(server.server_port, flush=True)
+server.serve_forever()'
 two=$(jq -r .id "$tmp/out")
+log="$root/$two/output.log"
+for _ in {1..40}; do [[ -s $log ]] && break; sleep .05; done
+read -r port <"$log"
+run 1 verify "$one" --port "$port"
+check '.ready==false and .http=="no-owned-listener"'
+[[ $(wc -l <"$log") == 1 ]]
+run 0 verify "$two" --port "$port"
+check '.ready and .http=="200"'
+run 1 verify "$two"
 run 0 list
 check '.jobs | length==2 and all(.status=="running")'
 cp "$dir/state" "$tmp/original"
@@ -108,11 +122,16 @@ run 0 start "${budget[@]}" --seconds 1 -- sleep 20
 expire=$(jq -r .id "$tmp/out")
 run 0 start "${budget[@]}" --seconds 5 -- sh -c 'echo done; exit 17'
 finish=$(jq -r .id "$tmp/out")
+run 0 start "${budget[@]}" --seconds 5 -- true
+success=$(jq -r .id "$tmp/out")
 sleep 1.5
 run 0 status "$expire"
 check '.status=="expired"'
 run 0 status "$finish"
 check '.status=="finished" and .exit_code==17'
+run 1 verify "$finish"
+run 0 verify "$success"
+check '.ready and .exit_code==0'
 run 3 start "${budget[@]}" --seconds 5 -- "$tmp/missing"
 check '.status=="failed"'
 echo 'Background job preview, private logs, limits, working directory, expiry, invocation and cleanup checks passed.'

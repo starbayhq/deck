@@ -36,6 +36,20 @@ check '.status=="inspected" and .ready and (.files|length)==9 and .node_managers
 check '(.next|join(" ")|contains("Rails")) and (.next|join(" ")|contains("go mod"))'
 run 0 "$root"
 grep -q pnpm "$work/out"
+
+installed="$root/node_modules/.pnpm/lock.yaml"
+deps() { run "$1" --dependencies --json "$root"; jq -e --arg d "$2" '.dependencies==$d' "$work/out" >/dev/null; }
+deps 3 missing
+mkdir -p "${installed%/*}"
+printf 'old: data\n---\nprivate: value\n' >"$root/pnpm-lock.yaml"
+printf 'private: value\n' >"$installed"
+deps 0 matched
+echo 'changed: true' >>"$installed"
+deps 3 mismatch
+mv "$root/node_modules" "$work/modules"
+ln -s "$work/modules" "$root/node_modules"
+deps 3 unavailable
+
 touch "$root/yarn.lock"
 run 3 "$root" --json
 check '.status=="review" and .node_managers==["pnpm","yarn"] and .next==[]'

@@ -32,7 +32,7 @@ def private(path):
 
 
 def manager(folder):
-    props = ",".join(("InvocationID", "ActiveState", "MainPID", *RESOURCES))
+    props = ",".join(("InvocationID", "ActiveState", "MainPID", "ControlGroup", *RESOURCES))
     result = subprocess.check_output(
         ["/usr/bin/systemctl", "--user", "show", "--no-pager", "--property=" + props, unit(folder)],
         stderr=subprocess.DEVNULL, text=True, timeout=5)
@@ -114,7 +114,25 @@ def record(folder):
     return row.pop("invocation"), row.pop("pid"), row
 
 
-def status(folder, stop=False):
+def preview_http(group, port):
+    # Check every socket before sending a request, including shared or wildcard listeners.
+    def owns_port():
+        rows = subprocess.check_output(
+            ["/usr/bin/ss", "-H", "-ltn", "--cgroup", f"sport = :{port}"],
+            stderr=subprocess.DEVNULL, text=True, timeout=2).splitlines()
+        return group and rows and all(line.split()[3:] == [
+            f"127.0.0.1:{port}", "0.0.0.0:*", f"cgroup:{group}"] for line in rows)
+
+    if not owns_port():
+        return "no-owned-listener"
+    probe = subprocess.run([
+        "/usr/bin/curl", "-q", "--silent", "--noproxy", "*", "--max-time", "3",
+        "--output", "/dev/null", "--write-out", "%{http_code}", f"http://127.0.0.1:{port}/"
+    ], env={}, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True, timeout=4)
+    return probe.stdout if not probe.returncode and owns_port() else "unavailable"
+
+
+def status(folder, stop=False, port=None):
     invocation, pid, row = record(folder)
     if row["status"] != "running":
         return row
@@ -147,6 +165,10 @@ def status(folder, stop=False):
         return status(folder)
     else:
         row["usage"] = {k: int(live[k]) for k in RESOURCES if live.get(k, "").isdigit()}
+        if port is not None:
+            code = preview_http(live["ControlGroup"], port)
+            row = status(folder)
+            row["http"] = code
     return row
 
 
@@ -164,8 +186,9 @@ def inventory(root):
 def main():
     parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False,
         epilog="Preview or start with --high 512M --max 1G --swap 0 --seconds 600 -- COMMAND [ARG...]")
-    parser.add_argument("action", choices=["preview", "start", "list", "status", "stop"])
+    parser.add_argument("action", choices=["preview", "start", "list", "status", "verify", "stop"])
     parser.add_argument("id", nargs="?")
+    parser.add_argument("--port", type=int, help="Verify a running job's HTTP preview on 127.0.0.1")
     for flag in ("high", "max", "swap", "seconds"):
         parser.add_argument("--" + flag)
     parser.add_argument("--json", action="store_true")
@@ -173,6 +196,8 @@ def main():
     argv = sys.argv[1:]
     split = argv.index("--") if "--" in argv else len(argv)
     options = parser.parse_args(argv[:split])
+    if options.port is not None and (options.action != "verify" or not 1 <= options.port <= 65535):
+        parser.error("Use verify ID --port 1..65535.")
     command = argv[split + 1:]
     launching = options.action in ("preview", "start")
     rc = 0
@@ -190,7 +215,7 @@ def main():
     elif (options.capacity or split != len(argv)
           or any(v is not None for v in (options.high, options.max, options.swap, options.seconds))
           or (options.id is not None if options.action == "list" else not re.fullmatch(ID, options.id or ""))):
-        parser.error("Use list, status ID or stop ID.")
+        parser.error("Use list, status ID, verify ID or stop ID.")
     root = Path(os.environ.get("XDG_STATE_HOME") or Path.home() / ".local/state") / "starbay-deck/jobs"
     try:
         if not root.is_absolute() or root.resolve() != root:
@@ -209,11 +234,17 @@ def main():
             folder = root / (options.id or secrets.token_hex(8))
             if launching:
                 start(folder, command, limits)
-            result = status(folder, options.action == "stop")
+            result = status(folder, options.action == "stop", options.port)
     except ERRORS:
         result = dict(status="unavailable", detail="Check the job ID, private state and systemd user manager.")
     if options.capacity:
         result["capacity"] = report
+    if options.action == "verify":
+        if options.port is None:
+            result["ready"] = result["status"] == "finished" and result.get("exit_code") == 0
+        else:
+            result["ready"] = result["status"] == "running" and result.get("http", "").startswith("2")
+        rc = 0 if result["ready"] else 1
     if options.json:
         print(json.dumps(result))
     else:
