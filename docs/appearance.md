@@ -32,16 +32,18 @@ Open the printed preview path. Delete just that trial directory when finished. T
 
 ## Show the sunrise in Bash
 
-Deck includes the [pixel art](../config/bash/sunrise.bash) from [Starship Dawn](https://github.com/starbayhq/starship-dawn), by Arpit Jalan, under the [MIT license](../LICENSE). Setup leaves it off. Run the first command in a true-color terminal to preview the seven-line greeting. Run the second to turn it on.
+Deck includes the [pixel art](../config/bash/sunrise.bash) from [Starship Dawn](https://github.com/starbayhq/starship-dawn), by Arpit Jalan, under the [MIT license](../LICENSE). The sunrise keeps its six colors. The sky and the gaps between the reflections use your terminal’s background, so they follow your theme.
+
+Setup leaves the greeting off. Run the first command in a true-color terminal to preview it. Run the second to turn it on or update an earlier copy.
 
 ```sh
 ./tools/sunrise.sh
 ./tools/sunrise.sh --apply
 ```
 
-Open a new local Bash terminal to see it. Scripts, SSH sessions, nested shells and terminals with `NO_COLOR` set stay quiet. The greeting uses Dawn’s colors with any theme, including a copy you installed yourself.
+Open a new local Bash terminal to see it. Scripts, SSH sessions, nested shells and terminals with `NO_COLOR` set stay quiet.
 
-The second command adds a self-contained block to `~/.bashrc`. New shells run no files from Deck. The tool leaves linked files alone. Use `--json` for a report without the drawing.
+The second command writes a self-contained block to `~/.bashrc`. If you already have the original greeting with a blue-green rectangle, `--apply` replaces that block in place. The tool leaves linked files and edited greetings alone. New shells run no files from Deck. Use `--json` for a report without the drawing.
 
 The greeting is independent of theme removal. Preview its removal with `./tools/sunrise.sh --undo`, then run `./tools/sunrise.sh --undo --apply`. This removes only the unchanged block and keeps other edits. If you customized the block, edit it by hand.
 

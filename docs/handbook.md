@@ -13,7 +13,7 @@ From a trusted Deck checkout on the [tested Omarchy version](v0.1.md), start wit
 | I want to… | Open |
 | --- | --- |
 | See Dawn before switching | [Preview the theme](appearance.md#try-the-colors-without-changing-your-session) |
-| Start a terminal with Dawn’s sunrise | [Preview or turn on the Bash greeting](appearance.md#show-the-sunrise-in-bash) |
+| Start a terminal with Dawn’s sunrise on my own background | [Preview, enable or update the Bash greeting](appearance.md#show-the-sunrise-in-bash) |
 | Turn on the launcher, dock and cursor | [Turn on the plugins](../README.md#turn-on-the-plugins) |
 | Add another theme and keep my current one active | [Add a theme without switching](appearance.md#add-a-theme-without-switching) |
 | Try the apps and shortcuts in the screenshots | [Copy the starter Flight Kit](../flight-kit/README.md) |
