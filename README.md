@@ -124,7 +124,7 @@ Before an update, [save a local baseline](docs/doctor.md#compare-checks) and com
 - [**Pilot**](https://pilot.starbayhq.com/) is the AI agent you talk to every day.
 - [**Outpost**](https://outpost.starbayhq.com/) sets up and maintains your own always-on development server.
 - [**Logbook**](https://logbook.starbayhq.com/) is your notebook.
-- **Deck** is a personal Linux workstation built on Omarchy.
+- [**Deck**](https://deck.starbayhq.com/) is a personal Linux workstation built on Omarchy.
 
 Each one is useful without the others. Deck doesn't install them.
 
