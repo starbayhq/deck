@@ -1,9 +1,13 @@
 #!/usr/bin/python3 -IBS
 """Run a trusted foreground Wayland test or check a fresh headless Chromium."""
+import base64
 import json
 import os
+import re
 import shutil
 import signal
+import socket
+import struct
 import subprocess
 import sys
 import tempfile
@@ -11,7 +15,9 @@ import time
 from contextlib import contextmanager, suppress
 from pathlib import Path
 
-USAGE = "Usage: ./tools/run-gui.py --browser | -- COMMAND [ARG...]"
+USAGE = """Usage: ./tools/run-gui.py [--screenshot PNG | --screenshot-on-failure PNG] --browser | -- COMMAND [ARG...]
+       ./tools/run-gui.py --checkpoint   (inside an opted-in Wayland test)"""
+CAPTURE = ("--screenshot", "--screenshot-on-failure")
 
 
 @contextmanager
@@ -38,7 +44,33 @@ def wait_for(proc, filename):
     raise RuntimeError(f"{proc.args[0]} failed to start")
 
 
-def desktop(home, env, argv):
+def checkpoint(root):
+    # A test may change its environment. Give grim only the connected socket
+    # of the compositor that this invocation started, never a display name.
+    record = json.loads((root / "display.json").read_text())
+    if (not isinstance(record, list) or len(record) != 2 or not isinstance(record[0], str)
+            or not re.fullmatch(r"wayland-[0-9]+", record[0])):
+        raise RuntimeError("Invalid private display")
+    name, pid = record
+    with socket.socket(socket.AF_UNIX) as peer:
+        peer.settimeout(2)
+        peer.connect(str(root / "home" / name))
+        owner, uid, _ = struct.unpack("3i", peer.getsockopt(socket.SOL_SOCKET, socket.SO_PEERCRED, 12))
+        if (owner != pid or uid != os.getuid() or
+                Path(f"/proc/{owner}/cgroup").read_bytes() != Path("/proc/self/cgroup").read_bytes()):
+            raise RuntimeError("Refusing a different compositor")
+        peer.setblocking(True)
+        fd = peer.fileno()
+        with tempfile.NamedTemporaryFile(dir=root, delete=False) as image:
+            result = subprocess.run(["/usr/bin/grim", "-"], stdin=subprocess.DEVNULL, stdout=image,
+                                    env={"WAYLAND_SOCKET": str(fd)}, pass_fds=(fd,), timeout=5)
+            if result.returncode:
+                raise RuntimeError("Private display capture failed")
+            # Replace only our temporary checkpoint, never an external file.
+            os.replace(image.name, root / "frame.png")
+
+
+def desktop(home, env, argv, capture):
     # No service activation or shared bus. Avoid Sway's default config and autostart.
     bus = home / "bus"
     config = home / "bus.conf"
@@ -58,12 +90,20 @@ def desktop(home, env, argv):
             if display is None:
                 raise RuntimeError("No private Wayland display")
             env.update(SWAYSOCK=str(ipc), WAYLAND_DISPLAY=display.name)
+            root = home.parent
+            if capture:
+                (root / "display.json").write_text(json.dumps([display.name, compositor.pid]))
+                env["DECK_GUI"] = str(Path(__file__).resolve())
             with child(argv, env) as test:
                 code = test.wait()
+                if capture and (code or capture == "--screenshot") and not (root / "frame.png").exists():
+                    # A capture failure must not replace the command's exit status.
+                    with suppress(OSError, RuntimeError, ValueError, subprocess.TimeoutExpired):
+                        checkpoint(root)
                 return code if code >= 0 else 128 - code
 
 
-def browser(home, env):
+def browser(home, env, capture):
     chrome = next((name for name in ("chromium", "google-chrome-stable", "google-chrome")
                    if shutil.which(name, path=env["PATH"])), None)
     if not chrome:
@@ -105,21 +145,36 @@ def browser(home, env):
         if not tab:
             raise RuntimeError("Browser did not open a page")
         session.update(send("Target.attachToTarget", targetId=tab["targetId"], flatten=True))
-        ready = send("Runtime.evaluate", awaitPromise=True, expression="""
-            new Promise(resolve => {
-              const button = document.body.appendChild(document.createElement('button'));
-              button.style.cssText = 'position:fixed;inset:0;width:100%;height:100%';
-              button.textContent = 'Press';
-              button.onclick = event => { if (event.isTrusted) button.textContent = 'Passed' };
-              requestAnimationFrame(() => requestAnimationFrame(() => resolve(true)));
-            })""")
-        if ready["result"].get("value") is not True:
-            raise RuntimeError("Browser failed to render")
-        for kind in ("mousePressed", "mouseReleased"):
-            send("Input.dispatchMouseEvent", type=kind, x=10, y=10, button="left", clickCount=1)
-        response = send("Runtime.evaluate", expression="document.querySelector('button').textContent")
-        if response["result"].get("value") != "Passed":
-            raise RuntimeError("Browser failed to deliver a trusted click")
+
+        def frame():
+            data = send("Page.captureScreenshot", format="png")["data"]
+            with (home.parent / "frame.png").open("xb") as out:
+                out.write(base64.b64decode(data, validate=True))
+
+        try:
+            ready = send("Runtime.evaluate", awaitPromise=True, expression="""
+                new Promise(resolve => {
+                  const button = document.body.appendChild(document.createElement('button'));
+                  button.style.cssText = 'position:fixed;inset:0;width:100%;height:100%';
+                  button.textContent = 'Press';
+                  button.onclick = event => { if (event.isTrusted) button.textContent = 'Passed' };
+                  requestAnimationFrame(() => requestAnimationFrame(() => resolve(true)));
+                })""")
+            if ready["result"].get("value") is not True:
+                raise RuntimeError("Browser failed to render")
+            for kind in ("mousePressed", "mouseReleased"):
+                send("Input.dispatchMouseEvent", type=kind, x=10, y=10, button="left", clickCount=1)
+            response = send("Runtime.evaluate", expression="document.querySelector('button').textContent")
+            if response["result"].get("value") != "Passed":
+                raise RuntimeError("Browser failed to deliver a trusted click")
+        except (OSError, RuntimeError, ValueError):
+            if capture:
+                signal.alarm(3)  # The render timeout may already have fired.
+                with suppress(OSError, RuntimeError, ValueError, KeyError):
+                    frame()
+            raise
+        if capture == "--screenshot":
+            frame()
         session.clear()
         send("Browser.close")
         if proc.wait() != 0:
@@ -140,6 +195,7 @@ def worker(root):
     request = root / "request.json"
     argv = json.loads(request.read_text())
     request.unlink()
+    capture = argv.pop(0) if argv[0] in CAPTURE else None
     for number in (signal.SIGTERM, signal.SIGHUP, signal.SIGINT, signal.SIGALRM):
         signal.signal(number, interrupt)
     home = root / "home"
@@ -150,10 +206,10 @@ def worker(root):
     if argv == ["--browser"]:
         signal.alarm(25)
         try:
-            return browser(home, env)
+            return browser(home, env, capture)
         finally:
             signal.alarm(0)
-    return desktop(home, env, argv[1:])
+    return desktop(home, env, argv[1:], capture)
 
 
 def isolated(root, argv):
@@ -191,7 +247,36 @@ def isolated(root, argv):
     return manager.returncode if manager.returncode >= 0 else 128 - manager.returncode
 
 
+def output(path):
+    parent = path.parent
+    with suppress(OSError):
+        info = parent.lstat()
+        if (parent == parent.resolve(strict=True) and parent.is_dir() and info.st_uid == os.getuid()
+                and not info.st_mode & 0o077 and path.suffix == ".png" and not os.path.lexists(path)):
+            return info
+    raise RuntimeError("Choose a new .png file in a private directory you own, without links")
+
+
+def publish(source, target, directory):
+    if (not os.path.samestat(directory, output(target)) or not source.is_file()
+            or source.is_symlink() or source.stat().st_nlink != 1):
+        raise RuntimeError("Screenshot unavailable")
+    # Stage beside the destination, then publish atomically without overwriting.
+    with source.open("rb") as data, tempfile.NamedTemporaryFile(dir=target.parent) as tmp:
+        if data.read(8) != b"\x89PNG\r\n\x1a\n":
+            raise ValueError
+        data.seek(0)
+        shutil.copyfileobj(data, tmp)
+        tmp.flush()
+        os.link(tmp.name, target)
+
+
 def main(argv):
+    if argv == ["--checkpoint"] and os.geteuid() != 0:
+        unit = Path("/proc/self/cgroup").read_text().strip().rsplit("/", 1)[-1]
+        if re.fullmatch(r"deck-gui-[a-z0-9_]+\.service", unit):
+            checkpoint(Path("/tmp") / unit.removesuffix(".service"))
+            return 0
     if len(argv) == 2 and argv[0] == "--worker" and os.geteuid() != 0:
         root = Path(argv[1])
         if root.parent == Path("/tmp") and root.name.startswith("deck-gui-") and (
@@ -200,18 +285,32 @@ def main(argv):
     if argv == ["--help"]:
         print(USAGE)
         return 0
+    capture = None
+    if len(argv) >= 3 and argv[0] in CAPTURE:
+        capture, filename, *argv = argv
     if argv != ["--browser"] and (len(argv) < 2 or argv[0] != "--" or not argv[1]):
         print(USAGE, file=sys.stderr)
         return 2
     if os.geteuid() == 0:
         raise RuntimeError("Run as an ordinary user")
+    if capture:
+        target = Path(filename).absolute()
+        directory = output(target)
+        argv = [capture, *argv]
     with tempfile.TemporaryDirectory(prefix="deck-gui-", dir="/tmp") as folder:
-        return isolated(Path(folder), argv)
+        result = isolated(Path(folder), argv)
+        if capture and (result or capture == "--screenshot"):
+            try:
+                publish(Path(folder) / "frame.png", target, directory)
+            except (OSError, RuntimeError, ValueError):
+                print("No screenshot saved. Check the private display and destination.", file=sys.stderr)
+                return result or 3
+        return result
 
 
 if __name__ == "__main__":
     try:
         sys.exit(main(sys.argv[1:]))
-    except (OSError, RuntimeError, ValueError) as error:
+    except (OSError, RuntimeError, ValueError, subprocess.TimeoutExpired) as error:
         print(f"GUI test unavailable: {error}", file=sys.stderr)
         sys.exit(3)

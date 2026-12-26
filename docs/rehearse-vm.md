@@ -30,3 +30,13 @@ List one relative file per line, including `packages.list`, any `options.list` a
 4. A final offline boot tests removal of the kit settings and public setup. Installed packages stay on the disposable overlay, which is discarded.
 
 To test personal steps, explicitly list `tests/verify-kit.bash`. The [guest driver](../tests/vm-guest.bash) runs it with Bash as the guest desktop user from the kit root on each disconnected boot. The first argument is `kit` after setup, `verify` after the repeat checks or `undo` before removal. The second is the guest Deck directory. Return a nonzero status on failure. Only include code you trust. The host never runs the kit's test script.
+
+## Rehearse a verified backup
+
+Use a reviewed [source archive](recovery-archive.md) and its independently saved digest. The list path is relative to the archived kit. Review the archived list and guest script first. Archived Deck code runs on the networked preparation boot.
+
+```sh
+./tests/vm.sh --recover "$image" --archive "$archive" --sha256 "$sha" --files tests/rehearse-files
+```
+
+The current verifier extracts into private temporary storage. The same five boots use the archived Deck release, package list and selected kit files. Only the host's trusted test driver and staging tools run on the host. A passing result confirms the rehearsed scopes. Personal data, sign-ins and any files outside the list still require separate checks.

@@ -17,11 +17,13 @@ docs/git-work.md
 docs/handbook.md
 docs/installation.md
 docs/isolated-gui.md
+docs/jobs.md
 docs/personalization.md
 docs/private-check.md
 docs/recovery-archive.md
 docs/rehearse-vm.md
 docs/release.md
+docs/update-impact.md
 docs/screenshots/dawn-notebook.png
 docs/screenshots/dawn-wide.png
 docs/screenshots/desktop.webp
@@ -45,6 +47,7 @@ lib/doctor.py
 lib/files.sh
 lib/health_state.py
 lib/incidents.py
+lib/local_git.py
 lib/plugins.sh
 lib/report.sh
 lib/selection.sh
@@ -58,6 +61,7 @@ tests/flight-kit.sh
 tests/git-work.sh
 tests/incidents.sh
 tests/installer.sh
+tests/jobs.sh
 tests/maintenance.sh
 tests/mpv-window.sh
 tests/personalization.sh
@@ -74,10 +78,12 @@ tests/run-limited.sh
 tests/run-scratch.sh
 tests/shortcuts.sh
 tests/theme-add.sh
+tests/update-impact.sh
 tests/vm-guest.bash
 tests/vm-inputs.sh
 tests/vm.sh
 tests/webapp.sh
+tests/workspace.sh
 tests/workstation.sh
 themes/add.sh
 themes/prepare-dawn.sh
@@ -85,6 +91,7 @@ tools/copied-config.sh
 tools/copied_config.py
 tools/export-release.sh
 tools/git-work.py
+tools/jobs.py
 tools/maintenance.py
 tools/optional.bash
 tools/private-check.py
@@ -95,5 +102,7 @@ tools/release-files
 tools/run-gui.py
 tools/run-limited.sh
 tools/run-scratch.py
+tools/update-impact.py
 tools/webapp.sh
+tools/workspace.py
 uninstall.sh

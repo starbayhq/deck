@@ -8,13 +8,15 @@ import os
 import re
 import subprocess
 import sys
+from pathlib import Path
+import tempfile
 sys.path.insert(0, "lib")
-from incidents import KERNEL, OOMD, probe
+from incidents import KERNEL, OOMD, probe, previous_boot, persistent
 
 
 def command(*args, no_match=False):
     assert args[:5] == ("journalctl", "--system", "--no-pager", "--output=json", "--output-fields=_TRANSPORT")
-    if args[5:] == ("-n1", KERNEL):
+    if args[5:] in (("-n1", KERNEL), ("-b-1", "-n1", KERNEL)):
         return "access"
     assert args[5:8] == (window, "-n101", "--case-sensitive=no") and len(args) == 10 and no_match
     pattern = args[8].removeprefix("--grep=")
@@ -65,5 +67,30 @@ oom, stalls, pressure = probe(command, "@100", [])
 assert oom["reports"] == oom["system"] == 100 and oom["truncated"] and oom["latest_us"] == 120
 assert stalls["status"] == "unavailable" and pressure["status"] == "ok"
 assert all(row["status"] == "unavailable" for row in probe(lambda *args: "", "boot", []))
+window = "-b-1"
+events = [(KERNEL, msg) for msg in ("Kernel panic - not syncing: private", "GPU HANG",
+          "NVRM: Xid", "[Hardware Error]: private", "NETDEV WATCHDOG", "unrelated")]
+result = previous_boot(command)
+assert result["latest_us"] == 5 and result["gpu"] == 2 and result["hardware"] == result["driver"] == 1
+assert "private" not in json.dumps(result)
+undated = previous_boot(lambda *args, **kwargs: '{"__REALTIME_TIMESTAMP":null}')
+assert undated["status"] == "warning" and undated["latest_us"] is None
+try:
+    previous_boot(lambda *args: "")
+    raise AssertionError("No previous boot must not look healthy")
+except OSError:
+    pass
+with tempfile.TemporaryDirectory() as tmp:
+    root = Path(tmp)
+    assert persistent(root)["status"] == "ok"
+    (root / "123").mkdir()
+    (root / "123/dmesg.txt").write_text("private Oops: " + os.uname().release)
+    (root / "dmesg-old").write_text("GPU reset " + os.uname().release + "-older")
+    (root / "dmesg-link").symlink_to(root / "dmesg-old")
+    (root / "dmesg-empty").mkdir()
+    (root / "456").symlink_to(root / "123")
+    result = persistent(root)
+    assert result["matching_files"] == result["files"] == 2 and result["current_kernel_matches"] == 1
+    assert result["status"] == "warning" and "private" not in json.dumps(result)
 PY
 echo 'Journal windows, pressure, blocked tasks and kernel victim attribution passed.'

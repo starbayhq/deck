@@ -221,6 +221,7 @@ def volume():
 
 
 GUIDES = {
+    "crashes": "crashes-after-reboot",
     "memory": "memory-and-freezes", "oom": "memory-and-freezes", "pressure": "memory-and-freezes",
     "stalls": "memory-and-freezes", "slice": "memory-and-freezes", "jobs": "jobs-and-storage",
     "storage": "jobs-and-storage", "services": "desktop-session", "volume": "desktop-session", "shell": "desktop-session",
@@ -261,6 +262,9 @@ def inspect(args, before):
     else:
         checks.extend(dict(name=name, status="unavailable", detail="No baseline for this selection.")
                       for name in ("oom", "stalls", "pressure"))
+    if args.crashes:
+        check("crashes", incidents.previous_boot, command, subject="previous-boot")
+        check("crashes", incidents.persistent, subject="pstore")
     for unit in args.slice:
         check("slice", slice_limits, unit, subject=unit)
     check("storage", storage, "/", subject="root")
@@ -319,6 +323,7 @@ def main():
     mode.add_argument("--compare", action="store_true", help="Compare with the saved baseline")
     mode.add_argument("--since-baseline", action="store_true", help="Show journal incidents and slice activity since baseline")
     parser.add_argument("--since-boot", action="store_true", help="Limit journal checks to this boot")
+    parser.add_argument("--crashes", action="store_true", help="Also check the previous boot and saved kernel records")
     args = parser.parse_args()
     if args.guide:
         if len(sys.argv) != (2 if sys.argv[1].startswith("--guide=") else 3):

@@ -12,7 +12,7 @@ cd "$tmp/starbay-deck"
 [[ ! -e website ]] || { echo "The website belongs outside the workstation release." >&2; exit 1; }
 diff -u <(sort tools/release-files) <(find . -type f -printf '%P\n' | sort)
 [[ -z $(find . -type l -print -quit) ]]
-for script in install.sh uninstall.sh check.sh doctor.sh enable.sh themes/*.sh tests/*.sh config/hypr/*.sh tools/*.sh tools/{git-work,maintenance,recovery-archive}.py tools/run-*.py; do
+for script in install.sh uninstall.sh check.sh doctor.sh enable.sh themes/*.sh tests/*.sh config/hypr/*.sh tools/*.sh tools/{git-work,jobs,maintenance,recovery-archive,update-impact,workspace}.py tools/run-*.py; do
     [[ -x $script ]] || { echo "Missing executable bit on $script" >&2; exit 1; }
 done
 

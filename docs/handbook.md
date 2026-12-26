@@ -19,8 +19,13 @@ From a trusted Deck checkout on the [tested Omarchy version](v0.1.md), start wit
 | Install a list of tools without changing my setup | [Use a separate package list](installation.md#install-a-separate-package-list) |
 | Find out why a workstation feels slow | [Check memory, storage and the desktop](doctor.md) or [limit a foreground job](doctor.md#limit-a-foreground-job) |
 | Check what changed after maintenance | [Compare checks](doctor.md#compare-checks) and [track unfinished work](doctor.md#maintenance-history) |
+| See what an update might affect | [Preview local commits against live settings](update-impact.md) |
+| Check the previous boot | [Look for crash indicators](doctor.md#crashes-after-reboot) |
+| Leave a test running with a deadline | [Manage a background job](jobs.md) |
+| Investigate a large worktree or cache | [Measure storage and check file sharing](doctor.md#workspace-storage) |
 | Check an agent’s instructions and tools | [Inspect links](doctor.md#agent-instructions) and [compare PATHs](doctor.md#missing-tools) |
 | Keep test windows and build files separate | [Use a private display or browser](isolated-gui.md) and [temporary disk space](doctor.md#disk-backed-scratch-space) |
+| Keep a screenshot of a failing test | [Capture only the disposable browser or test display](isolated-gui.md#keep-a-screenshot) |
 | Rehearse setup and undo without changing this PC | [Test one setting or a full Flight Kit in a guest](rehearse-vm.md) |
 | Review a copied configuration update | [Compare both templates with the installed copy](copied-config.md) |
 | Check for private data before sharing | [Scan tracked or staged files](private-check.md) |
@@ -29,6 +34,7 @@ From a trusted Deck checkout on the [tested Omarchy version](v0.1.md), start wit
 | Keep my Bash files, links and overrides | [Bring existing settings](personalization.md) |
 | Save work I haven't pushed | [Check for local Git work](git-work.md) and [back up commits and tracked edits](personalization.md#keep-local-git-work) |
 | Keep a verified copy of both sources | [Create and test a recovery archive](recovery-archive.md) |
+| Check snapshots and the latest archive | [Inspect coverage and verify the backup destination](recovery-archive.md#check-coverage) |
 | Move to a new computer | [Save what the kit doesn't hold, then set it up again](personalization.md#move-to-a-new-computer) |
 | Ask an agent to set up my copy | [Review the same plan in JSON](installation.md#agents-and-scripts) |
 | See what Deck owns | Run `./check.sh` for the theme and plugins or `./check.sh --flight-kit "$HOME/flight-kit"` for your copy. |

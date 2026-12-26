@@ -13,6 +13,9 @@ check_usage --
 check_usage --browser extra
 check_usage --browser -- true
 check_usage --worker /tmp/deck-gui-fixture
+check_usage --checkpoint
+check_usage --screenshot
+check_usage --screenshot-on-failure image.png --
 if (( EUID == 0 )); then
     echo 'SKIP disposable GUI and browser tests (require an ordinary user)'
     exit 0
@@ -26,6 +29,31 @@ if ! systemctl --user show -p Version --value >/dev/null 2>&1; then
     echo 'SKIP disposable GUI and browser tests (require a systemd user manager)'
     exit 0
 fi
+
+out=$(mktemp -d)
+trap 'rm -rf -- "$out"' EXIT
+png() {
+    [[ -f $1 && ! -L $1 && $(stat -c %a "$1") == 600 ]]
+    python3 -IBS - "$@" <<'PY'
+from pathlib import Path
+import struct
+import sys
+data = Path(sys.argv[1]).read_bytes()
+assert data.startswith(b"\x89PNG\r\n\x1a\n") and data[-8:-4] == b"IEND"
+if len(sys.argv) > 2:
+    assert struct.unpack(">II", data[16:24]) == tuple(map(int, sys.argv[2:]))
+PY
+}
+mkdir -m755 "$out/shared"
+ln -s "$out" "$out/link"
+ln -s "$out/missing" "$out/broken.png"
+echo keep >"$out/before.png"
+for file in shared/test.png link/test.png broken.png before.png bad.jpg; do
+    rc=0
+    "$gui" --screenshot "$out/$file" -- touch "$out/started" 2>/dev/null || rc=$?
+    [[ $rc == 3 && ! -e $out/started ]]
+done
+[[ $(<"$out/before.png") == keep && -L $out/broken.png && ! -e $out/missing ]]
 
 if [[ -x /usr/bin/sway && -x /usr/bin/dbus-daemon ]]; then
     rc=0
@@ -102,12 +130,43 @@ with start() as first, start() as second:
     assert not any(path.exists() for path in second_paths)
 PY
     echo "Private displays, bus, arguments, exit status and detached worker cleanup across concurrent jobs passed."
+    if [[ -x /usr/bin/grim ]]; then
+        "$gui" --screenshot "$out/check point.png" -- bash -ec '
+            swaymsg "output * mode 640x480" >/dev/null
+            XDG_RUNTIME_DIR=/invalid WAYLAND_DISPLAY=wrong "$DECK_GUI" --checkpoint
+            swaymsg "output * mode 1280x720" >/dev/null'
+        png "$out/check point.png" 640 480
+        "$gui" --screenshot-on-failure "$out/ok.png" -- bash -ec '"$DECK_GUI" --checkpoint'
+        [[ ! -e $out/ok.png ]]
+        rc=0
+        "$gui" --screenshot-on-failure "$out/error.png" -- bash -c 'exit 17' || rc=$?
+        [[ $rc == 17 ]]
+        png "$out/error.png" 1280 720
+        # A path created while the test is running must survive even on failure.
+        rc=0
+        "$gui" --screenshot "$out/race.png" -- bash -c 'echo keep >"$1"; exit 23' test "$out/race.png" 2>/dev/null || rc=$?
+        [[ $rc == 23 && $(<"$out/race.png") == keep ]]
+        rc=0
+        "$gui" --screenshot "$out/lost.png" -- bash -c 'rm "$HOME/../display.json"' 2>/dev/null || rc=$?
+        [[ $rc == 3 && ! -e $out/lost.png ]]
+        echo "Private checkpoints, failure screenshots, exit status and output preservation passed."
+    else
+        echo 'SKIP Wayland screenshots (requires grim)'
+    fi
 else
     echo 'SKIP disposable GUI (requires Sway and dbus-daemon)'
 fi
 
 if [[ -x /usr/bin/chromium || -x /usr/bin/google-chrome-stable || -x /usr/bin/google-chrome ]]; then
     "$gui" --browser
+    "$gui" --screenshot "$out/browser.png" --browser
+    png "$out/browser.png"
+    # Make the assertion fail in a throwaway copy after the synthetic click.
+    sed 's/!= "Passed"/!= "never"/' "$gui" >"$out/browser-failure.py"
+    rc=0
+    python3 -IBS "$out/browser-failure.py" --screenshot-on-failure "$out/click.png" --browser 2>/dev/null || rc=$?
+    [[ $rc == 3 ]]
+    png "$out/click.png"
 else
     echo 'SKIP headless browser check (requires Chromium or Chrome)'
 fi

@@ -91,9 +91,31 @@ Check `./doctor.sh --since-boot` first. For a seven-day view use the default. `o
 
 `stalls` counts kernel blocked-task reports, which can involve storage or drivers. `pressure` counts logged memory and swap alerts and zero-free-swap messages, including systems with swap disabled. Compare with the live `memory` row. Multiple records can refer to one freeze. Retention, access and message wording limit coverage. Counts cap at 100. `latest_us` is the latest matching Unix timestamp in microseconds when available. For heavy builds, lower the worker count or [set a budget](#limit-a-foreground-job).
 
+## Crashes after reboot
+
+Use `./doctor.sh --crashes --json` to include the previous boot's kernel journal and saved kernel records in systemd's pstore directory. These two extra checks have their own time ranges, independent of the journal window. Include the same flag when saving and comparing a baseline.
+
+The first row counts matching records per category (up to 100), the second counts saved files. A single event can appear several times. Look for kernel failures, GPU hangs, hardware error reports and driver or watchdog messages. `current_kernel_matches` counts affected files mentioning the running kernel version. Old records can survive several reboots. A match is a lead to investigate. An empty search cannot rule out a crash. Missing access or an absent previous journal gives an unavailable row. No raw messages, filenames or machine identifiers appear in the report.
+
+## Workspace storage
+
+From Deck, specify trusted Git checkout roots in the order you want to inspect them. Include a worktree directory to measure it as a whole. Select an individual linked worktree as another root to measure it separately.
+
+```sh
+./tools/workspace.py --cache "$HOME/.cache" --worktrees "$worktrees" --large-gib 10 --json . "$kit"
+```
+
+The helper measures allocated bytes with a ten-second limit per directory. It flags sizes at or above the chosen GiB threshold, temporary Git packs older than a day, and different devices from the cache. It counts shared Git object directories once. A pack may still be in use. Directory sizes can overlap and shared data can count more than once. This command never removes project files.
+
+The `limits` row checks the calling process's open-file soft limit and the user's inotify caps. The review thresholds are 65536 files, 524288 watches and 1024 instances. The helper never raises limits. Matching devices alone cannot prove that files can be shared. To try actual hard links and copy-on-write clones, add `--probe-links`. This creates and removes temporary samples in each selected directory, so use it only when writes there are appropriate.
+
+Exit 0 means no findings, 1 means review, 2 means invalid options and 3 means the report is partial. No paths or filenames are printed. Compare the numbered checkouts in argument order.
+
 ## Jobs and storage
 
 Inspect the job and its owner locally before stopping anything. Compare `--storage "$HOME/.cache" --usage` with available disk space. On a RAM-backed temporary filesystem, try [private scratch space](#disk-backed-scratch-space) for large builds. Leave existing files and running jobs alone.
+
+For work that should survive closing a terminal, [start a background job](jobs.md) with a memory budget and a deadline.
 
 ## Desktop session
 

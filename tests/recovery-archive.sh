@@ -38,12 +38,41 @@ expect() {
     if grep -qF "$tmp" "$report" "$tmp/err"; then exit 1; fi
 }
 expect 2 "${create[@]}" --apply
+expect 2 --coverage --require-mount "$tmp"
+expect 2 --coverage --output-dir "$vault" --apply
+expect 2 --coverage --sha256 "$(printf '%064d' 0)"
+expect 0 --coverage
+jq -e '.status=="coverage" and (.verified|not) and (.snapper.root|IN("configured","missing","unknown"))' "$report" >/dev/null
+expect 0 --coverage --output-dir "$vault"
+jq -e '.latest=="missing" and (.verified|not)' "$report" >/dev/null
+expect 3 --coverage --output-dir "$vault" --sha256 "$(printf '%064d' 0)"
+expect 3 "${create[@]}" --require-mount "$tmp"
+expect 3 --coverage --output-dir "$vault" --require-mount "$tmp"
+python3 -IBS - "$tool" "$tmp" <<'PY'
+from pathlib import Path
+import runpy
+import sys
+
+snapper = runpy.run_path(sys.argv[1])["snapper"]
+configs = Path(sys.argv[2]) / "configs"
+configs.mkdir()
+(configs / "root").write_text('SUBVOLUME="/"\n')
+assert snapper("/", configs) == dict(root="configured", home="configured", separate_home=False)
+assert snapper("/proc", configs) == dict(root="configured", home="missing", separate_home=True)
+assert snapper(configs / "absent", configs)["home"] == "unknown"
+(configs / "other").write_text('SUBVOLUME="/proc"\n')
+assert snapper("/proc", configs)["home"] == "configured"
+(configs / "other").write_text("bad\n")
+assert snapper("/proc", configs)["home"] == "unknown"
+assert snapper("/", configs / "root")["root"] == "unknown"
+PY
 expect 0 "${create[@]}"
 id=$(jq -er 'select(.ready and .status=="pending") | .plan_id' "$report")
 [[ -z $(ls -A "$vault") && ! -e $tmp/hook-ran ]]
 PRIVATE_TERMS=literal expect 3 "${create[@]}"
 chmod 755 "$vault"
 expect 3 "${create[@]}"
+expect 3 --coverage --output-dir "$vault"
 chmod 700 "$vault"
 touch "$kit/untracked"
 expect 3 "${create[@]}"
@@ -70,6 +99,38 @@ d=$(git -C "$deck" rev-parse HEAD)
 k=$(git -C "$kit" rev-parse HEAD)
 [[ $archive == "$vault/rebuild-${d:0:12}-${k:0:12}.tar.gz" && $(stat -c %a "$archive") == 600 ]]
 expect 3 "${create[@]}" --apply --expect-plan "$id"
+mount_at=$(findmnt -n -o TARGET -T "$vault")
+status=(--coverage --output-dir "$vault" --require-mount "$mount_at")
+expect 0 "${status[@]}"
+jq -e '.latest=="unverified" and .mount_checked and (.verified|not)' "$report" >/dev/null
+expect 0 "${status[@]}" --sha256 "$digest"
+jq -e '.latest=="verified" and .verified and .mount_checked' "$report" >/dev/null
+# A newer archive must not inherit verification of an earlier digest.
+newer="$vault/rebuild-111111111111-222222222222.tar.gz"
+touch -d '2 hours' "$newer"
+expect 3 "${status[@]}" --sha256 "$digest"
+touch -r "$archive" "$newer"
+expect 3 "${status[@]}"
+rm "$newer"
+ln -s "$archive" "$newer"
+expect 3 "${status[@]}"
+rm "$newer"
+# Replacing a reviewed vault or dropping its mount constraint invalidates the plan.
+guarded="$tmp/guarded"
+mkdir -m700 "$guarded"
+guard=(--flight-kit "$kit" --output-dir "$guarded" --require-mount "$mount_at")
+expect 0 "${guard[@]}"
+guard_id=$(jq -er 'select(.mount_checked) | .plan_id' "$report")
+expect 4 --flight-kit "$kit" --output-dir "$guarded" --apply --expect-plan "$guard_id"
+mv "$guarded" "$tmp/previous"
+mkdir -m700 "$guarded"
+expect 4 "${guard[@]}" --apply --expect-plan "$guard_id"
+[[ -z $(ls -A "$guarded") ]]
+expect 0 "${guard[@]}"
+guard_id=$(jq -er .plan_id "$report")
+expect 0 "${guard[@]}" --apply --expect-plan "$guard_id"
+jq -e '.mount_checked and .verified and .status=="created"' "$report" >/dev/null
+[[ -f $guarded/${archive##*/} ]]
 verify=(--verify "$archive" --sha256 "$digest")
 expect 0 "${verify[@]}"
 jq -e --arg d "$d" --arg k "$k" '.verified and .deck_revision==$d and .kit_revision==$k' "$report" >/dev/null

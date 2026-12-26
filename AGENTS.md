@@ -6,6 +6,12 @@ Work in their copy. The public [starter Flight Kit](flight-kit/) is the template
 
 Read the copy's [agent guide](flight-kit/AGENTS.md) and edit only the requested preferences. Keep setup, package installation, activation of Dawn and removal separate from creating a copy. Use the same reviewed JSON interface as a person. Never apply the starter to the owner's running session as a development test.
 
+## When working on an existing desktop
+
+Use the [handbook's task index](docs/handbook.md#where-should-i-start) to find the relevant tool. From a trusted Deck checkout, [`./doctor.sh --json`](docs/doctor.md) checks runtime health. Add `--crashes` for the previous boot or `--agents` to check instruction links. [`./check.sh --json`](docs/installation.md#agents-and-scripts) checks installation separately.
+
+For builds and tests, see [foreground limits](docs/doctor.md#limit-a-foreground-job), [temporary jobs](docs/jobs.md) and [isolated screenshots](docs/isolated-gui.md#keep-a-screenshot). Before changing a workstation, review [storage](docs/doctor.md#workspace-storage), [update impact](docs/update-impact.md) or [backup coverage](docs/recovery-archive.md#check-coverage) as appropriate. Keep reports private. Inspection never authorizes changes.
+
 ## When changing the website
 
 Read `website/AGENTS.md` and run the checks in `website/README.md` from `website/`. Keep the install examples in sync with Deck’s README. The site builds separately and stays out of the workstation release.

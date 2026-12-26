@@ -171,17 +171,111 @@ def verify(args):
                 deck_revision=deck, kit_revision=kit, files=len(files))
 
 
-def create(args):
-    kit, vault = checked(args.flight_kit), checked(args.output_dir)
-    require(vault.is_dir() and vault.stat().st_uid == os.getuid() and not vault.stat().st_mode & 0o077
-            and not any(vault.is_relative_to(p) for p in (kit, DECK)),
-            "Use a private directory you own outside both checkouts.")
+@contextlib.contextmanager
+def mounted(directory):
+    # st_dev alone cannot distinguish bind mounts. Keep the opened directory pinned
+    # so a detached volume can never redirect a write to the directory underneath.
+    fd = os.open(directory, os.O_DIRECTORY | os.O_NOFOLLOW | os.O_PATH)
+    try:
+        info = Path(f"/proc/self/fdinfo/{fd}").read_text()
+        match = re.search(r"^mnt_id:\s*(\d+)$", info, re.M)
+        require(match, "Cannot identify the mounted volume.")
+        for line in Path("/proc/self/mountinfo").read_text(errors="surrogateescape").splitlines():
+            fields = line.split(" ", 5)
+            if fields[0] == match[1]:
+                name = re.sub(r"\\([0-7]{3})", lambda m: chr(int(m[1], 8)), fields[4])
+                yield Path(f"/proc/self/fd/{fd}"), Path(name), match[1]
+                return
+        raise Review("Cannot identify the mounted volume.")
+    finally:
+        os.close(fd)
+
+
+def snapper(home, configs=Path("/etc/snapper/configs")):
+    # A config identifies intent only. Do not infer recent snapshots or a backup.
+    try:
+        with mounted(home) as (_, mount, _):
+            home_mount = mount
+    except (OSError, Review):
+        home_mount = None
+    configured, other = set(), "missing"
+    try:
+        entries = list(configs.iterdir())
+    except FileNotFoundError:
+        entries = []
+    except OSError:
+        entries, other = [], "unknown"
+    for path in entries:
+        try:
+            if not stat.S_ISREG(path.lstat().st_mode):
+                raise ValueError
+            lines = re.findall(r"^SUBVOLUME=(.*)$", path.read_text(), re.M)
+            match = re.fullmatch(r"""(["']?)(/[^"'\n]*)\1""", lines[0]) if len(lines) == 1 else None
+            if not match:
+                raise ValueError
+            configured.add(Path(match[2]))
+        except (OSError, ValueError):
+            other = "unknown"
+    return dict(root="configured" if Path("/") in configured else other,
+                home="unknown" if home_mount is None else "configured" if home_mount in configured else other,
+                separate_home=None if home_mount is None else home_mount != Path("/"))
+
+
+def coverage(vault=None, sha=None):
+    row = dict(status="coverage", snapper=snapper(Path.home()), verified=False)
+    if vault is None:
+        return row
+    latest = []
+    for path in vault.iterdir():
+        if re.fullmatch(r"rebuild-[0-9a-f]{12}-[0-9a-f]{12}\.tar\.gz", path.name):
+            info = path.lstat()
+            require(stat.S_ISREG(info.st_mode), "Check the latest archive. Use regular files only.")
+            latest.append((info.st_mtime_ns, path))
+    if not latest:
+        require(not sha, "No source archives found in this directory.")
+        return dict(row, latest="missing")
+    latest.sort(reverse=True)
+    require(len(latest) == 1 or latest[0][0] != latest[1][0], "Latest archive is ambiguous. Verify one file directly.")
+    modified, path = latest[0]
+    row.update(archive=path.name, modified_ns=modified, latest="unverified")
+    if sha:
+        digest, deck, kit, files = read_archive(path, sha)
+        row.update(latest="verified", verified=True, sha256=digest,
+                   deck_revision=deck, kit_revision=kit, files=len(files))
+    return row
+
+
+def destination(args):
+    if not args.output_dir:
+        return coverage()
+    vault = checked(args.output_dir)
+    info = vault.stat()
+    require(stat.S_ISDIR(info.st_mode) and info.st_uid == os.getuid() and not info.st_mode & 0o077,
+            "Use a private backup directory you own.")
+    if not args.require_mount:
+        return coverage(vault, args.sha256) if args.coverage else create(args, vault, None)
+    with mounted(vault) as (pinned, mount, number):
+        require(mount == checked(args.require_mount) and os.path.samestat(info, pinned.stat()),
+                "The expected mount does not hold this backup directory.")
+        boot = Path("/proc/sys/kernel/random/boot_id").read_text().strip()
+        identity = [boot, str(mount), number, info.st_dev, info.st_ino]
+        report = coverage(pinned, args.sha256) if args.coverage else create(args, pinned, identity)
+        return dict(report, mount_checked=True)
+
+
+def create(args, vault, identity):
+    kit = checked(args.flight_kit)
+    directory = args.output_dir.absolute()
+    require(not any(directory.is_relative_to(p) for p in (kit, DECK)), "Use a directory outside both checkouts.")
     deck, revision, files = sources(kit)
     manifest = describe(deck, revision, files)
     require(len(files) <= MAX_FILES and len(manifest) + sum(len(data) for _, data in files.values()) <= MAX_BYTES)
     target = vault / f"rebuild-{deck[:12]}-{revision[:12]}.tar.gz"
     require(not os.path.lexists(target), "That archive already exists. Verify it or choose another directory.")
-    plan = hashlib.sha256(manifest + json.dumps([str(DECK), str(kit), str(vault)]).encode()).hexdigest()
+    selection = [str(DECK), str(kit), str(directory)]
+    if identity:
+        selection.append(identity)
+    plan = hashlib.sha256(manifest + json.dumps(selection).encode()).hexdigest()
     result = dict(archive=target.name, deck_revision=deck, kit_revision=revision, files=len(files))
     if not args.apply:
         return dict(result, status="pending", plan_id=plan, verified=False)
@@ -201,14 +295,22 @@ def main():
     group = parser.add_mutually_exclusive_group(required=True)
     group.add_argument("--flight-kit", type=Path)
     group.add_argument("--verify", type=Path)
+    group.add_argument("--coverage", action="store_true", help="Check Snapper configuration and optionally the latest archive")
     parser.add_argument("--output-dir", type=Path)
+    parser.add_argument("--require-mount", type=Path, help="Require this exact mount for the backup directory")
     parser.add_argument("--extract", type=Path)
     parser.add_argument("--sha256")
     parser.add_argument("--expect-plan")
     parser.add_argument("--apply", action="store_true")
     parser.add_argument("--json", action="store_true")
     args = parser.parse_args()
-    if args.verify:
+    if args.require_mount and not args.output_dir:
+        parser.error("Use --require-mount with --output-dir.")
+    if args.coverage:
+        if (args.apply or args.extract or args.expect_plan is not None
+                or args.sha256 is not None and (not args.output_dir or not re.fullmatch(HEX, args.sha256))):
+            parser.error("Use --coverage [--output-dir VAULT [--sha256 DIGEST] [--require-mount MOUNT]].")
+    elif args.verify:
         if args.output_dir or args.apply or args.expect_plan is not None or not re.fullmatch(HEX, args.sha256 or ""):
             parser.error("Use --verify ARCHIVE --sha256 DIGEST [--extract NEW_DIRECTORY].")
     elif (not args.output_dir or args.extract or args.sha256 is not None or args.apply != (args.expect_plan is not None)
@@ -216,7 +318,7 @@ def main():
         parser.error("Use --flight-kit KIT --output-dir VAULT [--apply --expect-plan ID].")
     os.umask(0o077)
     try:
-        row = verify(args) if args.verify else create(args)
+        row = verify(args) if args.verify else destination(args)
         row.setdefault("ready", True)
     except Review as error:
         row = dict(status="blocked", ready=False, detail=str(error))

@@ -1,12 +1,85 @@
-"""Count matching journal records. Never request message text, command lines or process names."""
+"""Keep journal messages, kernel dumps, command lines and process names out of reports."""
 import json
 import os
+from pathlib import Path
 import re
+import stat
 import subprocess
 
 KERNEL = "_TRANSPORT=kernel"
 OOMD = "_SYSTEMD_UNIT=systemd-oomd.service"
 LIMIT = 100
+
+# Indicators, not diagnoses. Count journal records and saved dumps separately.
+CRASHES = {
+    "kernel": r"\b(Kernel panic|Oops:|BUG: (unable to handle|kernel NULL)|general protection fault:)",
+    "gpu": r"GPU (hang|reset|fault)|NVRM: Xid|amdgpu.*ring .*timeout|i915.*timed out",
+    "hardware": r"\[Hardware Error\]|Machine check events logged|AER: Uncorrected|EDAC.*uncorrected",
+    "driver": r"NETDEV WATCHDOG|watchdog: BUG: (soft|hard) lockup|failed to load firmware",
+}
+
+
+def crash_report(counts, **fields):
+    hits = [f"{name} {display(n)}" for name, n in counts.items() if n]
+    return dict(status="warning" if hits else "ok", issues=[k for k, n in counts.items() if n],
+                detail="Crash indicators, " + ", ".join(hits) if hits else "No matching crash indicators.",
+                **{k: min(n, LIMIT) for k, n in counts.items()}, **fields)
+
+
+def previous_boot(command):
+    args = ("journalctl", "--system", "--no-pager", "--output=json", "--output-fields=_TRANSPORT", "-b-1")
+    if not command(*args, "-n1", KERNEL):
+        raise OSError
+    counts, latest = {}, 0
+    for name, pattern in CRASHES.items():
+        data = command(*args, f"-n{LIMIT + 1}", "--case-sensitive=no", "--grep=" + pattern,
+                       KERNEL, no_match=True)
+        counts[name] = len(data.splitlines())
+        for line in data.splitlines():
+            try:
+                latest = max(latest, int(json.loads(line)["__REALTIME_TIMESTAMP"]))
+            except (ValueError, KeyError, TypeError):
+                continue  # Keep the match even if its timestamp is missing.
+    return crash_report(counts, latest_us=latest or None)
+
+
+def persistent(root=Path("/var/lib/systemd/pstore")):
+    # systemd-pstore stores dmesg.txt in timestamp directories. Some versions
+    # keep individual dmesg-* records instead. Never follow links into other files.
+    counts = dict.fromkeys(CRASHES, 0)
+    files = matched = same = 0
+    kernel = re.compile(r"(?<![\w.-])" + re.escape(os.uname().release) + r"(?![\w.-])")
+    if root.resolve(strict=True) != root:
+        raise OSError
+    for entry in root.iterdir():
+        mode = entry.lstat().st_mode
+        if stat.S_ISDIR(mode):
+            entry = entry / "dmesg.txt"
+            try:
+                mode = entry.lstat().st_mode
+            except FileNotFoundError:
+                continue
+        elif not entry.name.startswith("dmesg-"):
+            continue
+        if not stat.S_ISREG(mode):
+            continue
+        files += 1
+        if files > LIMIT:
+            raise OSError
+        with entry.open("rb") as stream:
+            data = stream.read(2**20 + 1)
+        if len(data) > 2**20:
+            raise OSError
+        text = data.decode(errors="replace")
+        hits = [key for key, pattern in CRASHES.items() if re.search(pattern, text, re.I)]
+        for key in hits:
+            counts[key] += 1
+        if hits:
+            matched += 1
+            same += bool(kernel.search(text))
+    row = crash_report(counts, files=files, matching_files=matched, current_kernel_matches=same)
+    row["detail"] += f" {files} saved records, {same} with indicators mention the running kernel."
+    return row
 
 
 def display(n):

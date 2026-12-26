@@ -3,17 +3,25 @@
 set -euo pipefail
 if ! [[ $# == 2 && ( $1 == --run || $1 == --rehearse ) ||
         $# == 4 && $1 == --rehearse && $3 == --mpv ||
-        $# == 6 && $1 == --full && $3 == --flight-kit && $5 == --files ]]; then
+        $# == 6 && $1 == --full && $3 == --flight-kit && $5 == --files ||
+        $# == 8 && $1 == --recover && $3 == --archive && $5 == --sha256 && $7 == --files ]]; then
     echo "Usage: ./tests/vm.sh --run READ_ONLY_IMAGE | --rehearse READ_ONLY_IMAGE [--mpv FILE]" >&2
     echo "       ./tests/vm.sh --full READ_ONLY_IMAGE --flight-kit DIRECTORY --files LIST" >&2
+    echo "       ./tests/vm.sh --recover READ_ONLY_IMAGE --archive FILE --sha256 DIGEST --files KIT_RELATIVE_LIST" >&2
     exit 2
 fi
 guest_script=vm-guest.bash
 resources=(-smp 6 -m 8192)
 extra=()
 image=$(realpath -e -- "$2")
+mode=$1
+if [[ $1 == --recover ]]; then
+    archive=$(realpath -ms -- "$4")
+    [[ $8 =~ ^[a-zA-Z0-9._/-]+$ && $8 != /* && ! $8 =~ (^|/)\.\.?(/|$) ]] || exit 2
+    mode=--full
+fi
+if [[ $mode == --full ]]; then resources=(-smp 4 -m 8192); fi
 if [[ $1 == --full ]]; then
-    resources=(-smp 4 -m 8192)
     kit=$(realpath -ms -- "$4")
     list=$(realpath -ms -- "$6")
 fi
@@ -41,18 +49,27 @@ qemu_data=${QEMU_DATA_DIR:-/usr/share/qemu}
 umask 077
 work=$(mktemp -d)
 trap 'rm -rf -- "$work"' EXIT
+if [[ $1 == --recover ]]; then
+    # Only the trusted checkout runs on the host. Archive code runs in the guest.
+    ./tools/recovery-archive.py --verify "$archive" --sha256 "$6" --extract "$work/restored" --json |
+        jq -e 'select(.verified and .status=="extracted") | {deck_revision,kit_revision,files}'
+    kit=$work/restored/flight-kit
+    list=$kit/$8
+    tar -czf "$work/public.tar.gz" -C "$work/restored" starbay-deck
+else
+    ./tools/export-release.sh >"$work/public.tar.gz"
+fi
 if [[ $1 == --rehearse ]]; then
     cat <"$sample" >"$work/sample"
     extra=(sample)
-elif [[ $1 == --full ]]; then
+elif [[ $mode == --full ]]; then
     ./tests/prepare-kit.sh "$kit" "$list" "$work"
     # Online boots get just the public export and repository package names.
     extra=(requests)
 fi
-./tools/export-release.sh >"$work/public.tar.gz"
+cp "tests/$guest_script" "$work/guest"
 cd "$work"
 sha256sum public.tar.gz
-tar -xOf public.tar.gz "starbay-deck/tests/$guest_script" >guest
 tar -cf transfer.tar guest public.tar.gz "${extra[@]}"
 qemu-img create -q -f qcow2 -F qcow2 -b "$image" overlay.qcow2
 cp "$firmware/OVMF_VARS.4m.fd" vars.fd
@@ -99,7 +116,6 @@ EOF
         exit 1
     fi
 }
-mode=$1
 if [[ $1 == --rehearse ]]; then
     boot apply
     boot recover

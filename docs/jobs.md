@@ -1,0 +1,40 @@
+# Manage a background job
+
+Use [jobs.py](../tools/jobs.py) from a **trusted** working directory when a command needs to keep running after the terminal closes. For a build you will wait for, use [a foreground budget](doctor.md#limit-a-foreground-job). Both require a running systemd user manager.
+
+## Preview and start
+
+Set `deck` to your trusted Deck checkout. Choose limits that fit inside the available memory and the calling slice. For example, preview a one-minute test job.
+
+```bash
+job="$deck/tools/jobs.py"
+budget=(--high 512M --max 1G --swap 0 --seconds 60)
+"$job" preview "${budget[@]}" --json -- sleep 45
+```
+
+Preview validates the options without running anything. Use whole M or G values with the high threshold below the cap. Swap can also be zero. The lifetime is 1 to 86400 seconds. Review the command as well. Only `start` launches it.
+
+```bash
+started=$("$job" start "${budget[@]}" --json -- sleep 45) &&
+  id=$(jq -er .id <<<"$started")
+"$job" list
+"$job" status "$id" --json
+```
+
+Give the helper a command that stays in the foreground. Arguments pass literally. The command inherits the working directory, HOME and PATH with a fixed C.UTF-8 locale. It receives no other caller environment, shell startup hook or interactive input. The program can still read your files, load project settings and access the network. Bind servers to loopback explicitly. Keep secrets out of arguments and logs.
+
+Each job gets a temporary user service in the caller's slice. A parent cap can still stop it. The service stops on expiry or when the user manager shuts down, which can happen at logout. The helper never enables services or changes login settings.
+
+## Inspect and stop
+
+While running, `usage` includes available memory, peak and swap bytes, CPU nanoseconds and task count. `finished` includes the command's `exit_code`. The job starting successfully does not show that a server is ready. Check the app separately.
+
+The command's combined output and private state stay in `${XDG_STATE_HOME:-$HOME/.local/state}/starbay-deck/jobs/$id/`. Read `output.log` locally. Logs can grow, and remain after the service stops. Remove only a finished job's directory when you no longer need it.
+
+```bash
+"$job" stop "$id" --json
+```
+
+Stop checks the recorded service invocation and process identity first. When the worker exits, systemd stops the remaining processes in that service, including detached children. Separately launched services have their own lifetime. An interrupted job may lack a final result. Review an unverified or unavailable record before taking further action.
+
+Every command accepts `--json`. Exit 2 indicates incorrect usage. Exit 3 means launch, inspection or control could not be verified. The helper reports the command's own exit code in its record.

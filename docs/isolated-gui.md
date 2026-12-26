@@ -39,3 +39,31 @@ under `/tmp`. Save test results outside that directory and keep large build arti
 Keep the test in the foreground until its work is done. A separate service started by the
 test has its own lifetime. The test runs as you and can still access files and the network.
 Use a disposable VM for untrusted code, system changes or a real Omarchy session.
+
+## Keep a screenshot
+
+Screenshots are off by default. Choose a **new** `.png` file in a private directory
+you own (mode `0700`), without links. Keep the directory outside the repository.
+
+```sh
+shots=$(mktemp -d "$HOME/.cache/deck-shots.XXXXXXXX")
+./tools/run-gui.py --screenshot "$shots/click.png" --browser
+./tools/run-gui.py --screenshot-on-failure "$shots/error.png" -- ./my-wayland-test
+```
+
+`--screenshot` keeps one frame. `--screenshot-on-failure` keeps it only if the test
+fails. The browser captures its synthetic page through its private pipe. Wayland
+uses `grim` on the private Sway socket just after the test command exits. A window
+may already have closed by then. To capture it earlier, put this line in the test
+while the window is visible.
+
+```sh
+"$DECK_GUI" --checkpoint
+```
+
+The most recent checkpoint replaces the automatic frame. The runner writes the
+final file with mode `0600` and leaves existing files alone. If the display or
+browser has already closed, a frame may be unavailable. A failed command keeps
+its exit status even if capture fails. A successful test with a required but
+missing screenshot exits 3. Review images locally before sharing and delete them
+when finished.

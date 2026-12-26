@@ -17,6 +17,9 @@ Run these from Deck as an ordinary user. The [release checklist](docs/release.md
 ./tests/recovery.sh
 ./tests/project.sh
 ./tests/git-work.sh
+./tests/workspace.sh
+./tests/update-impact.sh
+./tests/jobs.sh
 ./tests/recovery-archive.sh
 ./tests/vm-inputs.sh
 ./tests/doctor.sh

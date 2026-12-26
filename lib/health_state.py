@@ -59,6 +59,8 @@ def baseline_name(args):
     # Keep a different baseline for each selection without storing the paths or tool names.
     selection = [args.slice, args.storage, args.usage, args.volume, args.tool, args.agents, args.agent_rules,
                  sorted(args.observation), args.since_boot]
+    if args.crashes:
+        selection.append("crashes")
     return hashlib.sha256(json.dumps(selection).encode()).hexdigest() + ".json"
 
 
