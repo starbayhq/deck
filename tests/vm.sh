@@ -4,10 +4,11 @@ set -euo pipefail
 if ! [[ $# == 2 && ( $1 == --run || $1 == --rehearse ) ||
         $# == 4 && $1 == --rehearse && $3 == --mpv ||
         $# == 6 && $1 == --full && $3 == --flight-kit && $5 == --files ||
-        $# == 8 && $1 == --recover && $3 == --archive && $5 == --sha256 && $7 == --files ]]; then
+        ( $# == 8 || $# == 9 && $9 == --record-rehearsal ) &&
+            $1 == --recover && $3 == --archive && $5 == --sha256 && $7 == --files ]]; then
     echo "Usage: ./tests/vm.sh --run READ_ONLY_IMAGE | --rehearse READ_ONLY_IMAGE [--mpv FILE]" >&2
     echo "       ./tests/vm.sh --full READ_ONLY_IMAGE --flight-kit DIRECTORY --files LIST" >&2
-    echo "       ./tests/vm.sh --recover READ_ONLY_IMAGE --archive FILE --sha256 DIGEST --files KIT_RELATIVE_LIST" >&2
+    echo "       ./tests/vm.sh --recover READ_ONLY_IMAGE --archive FILE --sha256 DIGEST --files KIT_RELATIVE_LIST [--record-rehearsal]" >&2
     exit 2
 fi
 guest_script=vm-guest.bash
@@ -51,7 +52,8 @@ work=$(mktemp -d)
 trap 'rm -rf -- "$work"' EXIT
 if [[ $1 == --recover ]]; then
     # Only the trusted checkout runs on the host. Archive code runs in the guest.
-    ./tools/recovery-archive.py --verify "$archive" --sha256 "$6" --extract "$work/restored" --json |
+    verifier=$PWD/tools/recovery-archive.py
+    "$verifier" --verify "$archive" --sha256 "$6" --extract "$work/restored" --json |
         jq -e 'select(.verified and .status=="extracted") | {deck_revision,kit_revision,files}'
     kit=$work/restored/flight-kit
     list=$kit/$8
@@ -133,6 +135,19 @@ if [[ $mode == --full ]]; then
     boot undo
     qemu-img check -q overlay.qcow2
     echo 'Full Flight Kit rehearsal passed. Reboot, unchanged repeat plans and recovery verified.'
+    if [[ $# == 9 ]]; then
+        /usr/bin/python3 -IBS - "$verifier" "$6" "$list" <<'PY'
+from pathlib import Path
+import runpy
+import sys
+
+try:
+    runpy.run_path(sys.argv[1])["rehearsal"](sys.argv[2], Path(sys.argv[3]))
+except (OSError, ValueError, RuntimeError):
+    sys.exit("Rehearsal passed but the private receipt could not be saved.")
+PY
+        echo 'Recorded the last successful archive rehearsal locally.'
+    fi
     exit
 fi
 boot setup

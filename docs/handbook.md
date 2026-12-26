@@ -21,6 +21,8 @@ From a trusted Deck checkout on the [tested Omarchy version](v0.1.md), start wit
 | Check what changed after maintenance | [Compare checks](doctor.md#compare-checks) and [track unfinished work](doctor.md#maintenance-history) |
 | See what an update might affect | [Preview local commits against live settings](update-impact.md) |
 | Check the previous boot | [Look for crash indicators](doctor.md#crashes-after-reboot) |
+| Find what a reboot would interrupt | [Check the kernel, managed jobs and outstanding maintenance](readiness.md#before-a-restart) |
+| Check skills and GUI prerequisites | [Inspect the agent environment](readiness.md#before-an-agent-task) |
 | Leave a test running with a deadline | [Manage a background job](jobs.md) |
 | Investigate a large worktree or cache | [Measure storage and check file sharing](doctor.md#workspace-storage) |
 | Check an agent’s instructions and tools | [Inspect links](doctor.md#agent-instructions) and [compare PATHs](doctor.md#missing-tools) |

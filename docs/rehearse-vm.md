@@ -40,3 +40,5 @@ Use a reviewed [source archive](recovery-archive.md) and its independently saved
 ```
 
 The current verifier extracts into private temporary storage. The same five boots use the archived Deck release, package list and selected kit files. Only the host's trusted test driver and staging tools run on the host. A passing result confirms the rehearsed scopes. Personal data, sign-ins and any files outside the list still require separate checks.
+
+Append `--record-rehearsal` to save a private receipt after all five boots and the final disk check succeed. It replaces the last receipt at `${XDG_STATE_HOME:-$HOME/.local/state}/starbay-deck/doctor/rehearsal.json` with the UTC time, verified archive digest and SHA-256 of the reviewed file list. A failed trial leaves the previous receipt in place. Keep the original digest separately. Use the [freshness report](recovery-archive.md#how-recent-is-the-backup) to compare the receipt with a verified archive.

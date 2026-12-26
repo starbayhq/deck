@@ -14,6 +14,8 @@ budget=(--high 512M --max 1G --swap 0 --seconds 60)
 
 Preview validates the options without running anything. Use whole M or G values with the high threshold below the cap. Swap can also be zero. The lifetime is 1 to 86400 seconds. Review the command as well. Only `start` launches it.
 
+For a busy desktop, add `--capacity` to `preview` and `start` before the command separator. Inspect `capacity.advice`. The [memory check](doctor.md#limit-a-foreground-job) runs each time. A `review` result exits 1 and an `unavailable` result exits 3. In either case a requested start returns `blocked` without launching a service or creating a job record.
+
 ```bash
 started=$("$job" start "${budget[@]}" --json -- sleep 45) &&
   id=$(jq -er .id <<<"$started")

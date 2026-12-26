@@ -26,6 +26,12 @@ run 0 list
 check '.jobs==[]'
 run 0 preview "${budget[@]}" --seconds 5 -- touch "$tmp/sentinel"
 check '.status=="preview" and .inherit_slice and .same_dir and .inherit_path and .limits.seconds==5'
+# A budget larger than the host must never reach systemd, even when the
+# session cannot identify a user slice. The arithmetic is in run-limited.sh.
+rc=0
+"$jobs" start --capacity --high 999998G --max 999999G --swap 0 --seconds 1 --json -- touch "$tmp/sentinel" >"$tmp/out" || rc=$?
+[[ $rc == 1 || $rc == 3 ]]
+check '.status=="blocked" and (.capacity.status|IN("review","unavailable"))'
 [[ ! -e $tmp/sentinel && ! -e $XDG_STATE_HOME ]]
 for bad in 0 1.5 -1 86401; do
     run 2 start "${budget[@]}" --seconds "$bad" -- true

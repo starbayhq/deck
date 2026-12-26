@@ -23,6 +23,7 @@ Run these from Deck as an ordinary user. The [release checklist](docs/release.md
 ./tests/recovery-archive.sh
 ./tests/vm-inputs.sh
 ./tests/doctor.sh
+./tests/readiness.sh
 ./tests/incidents.sh
 ./tests/maintenance.sh
 ./tests/run-gui.sh

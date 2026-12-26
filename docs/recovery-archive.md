@@ -17,7 +17,24 @@ To check a private backup directory, set `vault` to its absolute path. The first
 ./tools/recovery-archive.py --coverage --output-dir "$vault" --sha256 "$sha" --json
 ```
 
-Check `latest` for `missing`, `unverified` or `verified`. Copying an archive can change its modification time. Check the revisions too. For tied timestamps, renamed files or older backups, [verify a specific file](#verify-and-recover). The tool stores no history and cannot tell whether another copy exists elsewhere.
+Check `latest` for `missing`, `unverified` or `verified`. Copying an archive can change its modification time. For tied timestamps, renamed files or older backups, [verify a specific file](#verify-and-recover).
+
+### How recent is the backup?
+
+From a trusted Deck checkout, add `--freshness` to inspect snapshot dates and the last [recorded recovery rehearsal](rehearse-vm.md#rehearse-a-verified-backup). With a known archive digest, add `--against "$kit"` to compare both source checkouts. For an external drive, include its expected mount point.
+
+```sh
+./tools/recovery-archive.py --coverage --freshness --json
+./tools/recovery-archive.py --coverage --freshness --output-dir "$vault" \
+  --require-mount "$mount" --sha256 "$sha" --against "$kit" --json
+```
+
+- `snapshots.root` and `snapshots.home` show the newest numbered Snapper entry for each mount, in UTC and whole days. `missing` means no configuration or no saved entries. Inaccessible, ambiguous or invalid results are `unknown`. The tool never requests elevation. A shared mount gives both rows the same result. Check nested subvolumes separately.
+- `mount_checked` confirms the required mount point. A missing drive or mismatched checksum blocks the check. Inspect the connected drive to confirm its identity.
+- `sources.deck` and `sources.kit` show `current` for matching clean checkouts, `changed` for different commits, `dirty` for unarchived changes or unsupported files and `unknown` for incomplete inspections. Ignored files still need separate coverage.
+- `rehearsal` shows the date of the last recorded success. With a verified archive, `matched` and `different` compare its digest to the record. Without one, `recorded` gives a date only. Compare `list_sha256` with your reviewed file list to confirm scope. A missing or unreadable record gives `missing` or `unknown`.
+
+These checks write nothing. A recent snapshot or rehearsal cannot confirm an independent copy of personal data.
 
 ## Review and create
 

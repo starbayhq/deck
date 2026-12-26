@@ -161,10 +161,6 @@ def inventory(root):
     return dict(jobs=rows)
 
 
-def size(value):
-    return int(value[:-1]) * (1024 if value.endswith("G") else 1)
-
-
 def main():
     parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False,
         epilog="Preview or start with --high 512M --max 1G --swap 0 --seconds 600 -- COMMAND [ARG...]")
@@ -173,33 +169,40 @@ def main():
     for flag in ("high", "max", "swap", "seconds"):
         parser.add_argument("--" + flag)
     parser.add_argument("--json", action="store_true")
+    parser.add_argument("--capacity", action="store_true", help="Check headroom and start only if the budget fits")
     argv = sys.argv[1:]
     split = argv.index("--") if "--" in argv else len(argv)
     options = parser.parse_args(argv[:split])
     command = argv[split + 1:]
     launching = options.action in ("preview", "start")
+    rc = 0
     if launching:
+        from capacity import assess, exit_code, valid_limits, valid_seconds
+
         if (options.id or not command or not command[0]
-                or not all(re.fullmatch("[1-9][0-9]{0,5}[MG]", v or "") for v in
-                           [options.high, options.max] + ([] if options.swap == "0" else [options.swap]))
-                or size(options.high) >= size(options.max)
-                or not re.fullmatch("[1-9][0-9]{0,4}", options.seconds or "") or int(options.seconds) > 86400):
+                or not valid_limits(options.high, options.max, options.swap) or not valid_seconds(options.seconds)):
             parser.error("Choose --high SIZE --max SIZE --swap SIZE --seconds 1..86400 -- COMMAND [ARG...]")
         limits = dict(MemoryHigh=options.high, MemoryMax=options.max, MemorySwapMax=options.swap,
                       seconds=int(options.seconds))
-    elif (split != len(argv) or any(v is not None for v in (options.high, options.max, options.swap, options.seconds))
+        if options.capacity:
+            report = assess(options.high, options.max, options.swap)
+            rc = exit_code(report)
+    elif (options.capacity or split != len(argv)
+          or any(v is not None for v in (options.high, options.max, options.swap, options.seconds))
           or (options.id is not None if options.action == "list" else not re.fullmatch(ID, options.id or ""))):
         parser.error("Use list, status ID or stop ID.")
     root = Path(os.environ.get("XDG_STATE_HOME") or Path.home() / ".local/state") / "starbay-deck/jobs"
     try:
         if not root.is_absolute() or root.resolve() != root:
             raise ValueError
-        if options.action == "start":
+        if options.action == "start" and not rc:
             root.mkdir(mode=0o700, parents=True, exist_ok=True)
         if root.exists():
             private(root)
         if options.action == "preview":
             result = dict(status="preview", limits=limits, inherit_slice=True, same_dir=True, inherit_path=True)
+        elif rc:
+            result = dict(status="blocked", limits=limits)
         elif options.action == "list":
             result = inventory(root)
         else:
@@ -209,6 +212,8 @@ def main():
             result = status(folder, options.action == "stop")
     except ERRORS:
         result = dict(status="unavailable", detail="Check the job ID, private state and systemd user manager.")
+    if options.capacity:
+        result["capacity"] = report
     if options.json:
         print(json.dumps(result))
     else:
@@ -217,7 +222,7 @@ def main():
     if result.get("status") in ("interrupted", "failed") or any(
             row["status"] in ("unavailable", "unverified") for row in result.get("jobs", [result])):
         return 3
-    return 0
+    return rc
 
 
 if __name__ == "__main__":

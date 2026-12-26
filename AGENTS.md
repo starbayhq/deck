@@ -10,7 +10,7 @@ Read the copy's [agent guide](flight-kit/AGENTS.md) and edit only the requested 
 
 Use the [handbook's task index](docs/handbook.md#where-should-i-start) to find the relevant tool. From a trusted Deck checkout, [`./doctor.sh --json`](docs/doctor.md) checks runtime health. Add `--crashes` for the previous boot or `--agents` to check instruction links. [`./check.sh --json`](docs/installation.md#agents-and-scripts) checks installation separately.
 
-For builds and tests, see [foreground limits](docs/doctor.md#limit-a-foreground-job), [temporary jobs](docs/jobs.md) and [isolated screenshots](docs/isolated-gui.md#keep-a-screenshot). Before changing a workstation, review [storage](docs/doctor.md#workspace-storage), [update impact](docs/update-impact.md) or [backup coverage](docs/recovery-archive.md#check-coverage) as appropriate. Keep reports private. Inspection never authorizes changes.
+Check [agent prerequisites and restart impact](docs/readiness.md) on demand. Before a heavy job, preview [foreground limits](docs/doctor.md#limit-a-foreground-job) or [temporary jobs](docs/jobs.md) with `--capacity`. Give [GUI tests](docs/isolated-gui.md#limit-a-test) their own limits. Before changing a workstation, review [storage](docs/doctor.md#workspace-storage), [update impact](docs/update-impact.md) or [backup coverage](docs/recovery-archive.md#check-coverage) as appropriate. Keep reports private. Inspection never authorizes changes.
 
 ## When changing the website
 

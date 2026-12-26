@@ -1,9 +1,11 @@
 #!/usr/bin/python3 -IBS
 """Inspect selected local Git worktrees and storage. Never remove Git files."""
 import argparse
+import hashlib
 import json
 import os
 from pathlib import Path
+import re
 import resource
 import stat
 import subprocess
@@ -13,8 +15,66 @@ import time
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "lib"))
 from local_git import git
+from health_state import save, state_file, timestamp
 
 ERRORS = (ValueError, OSError, RuntimeError, subprocess.SubprocessError)
+
+# Report only familiar categories. Never expose arbitrary directory names.
+CACHES = {
+    "go-build": "Check go env GOCACHE before considering go clean -cache. Builds will be slower once.",
+    "mise": "Review mise cache help. Keep installed runtimes and project selections.",
+    "uv": "Review uv cache prune after active installs finish.",
+    "pip": "Inspect python -m pip cache info in the intended environment.",
+    "pnpm": "Check pnpm store path separately. The store can be outside the cache.",
+    "ms-playwright": "Check which browser versions the test suites require before removing any.",
+    "BraveSoftware": "Review cached images and files in the browser. Keep profiles and sign-ins.",
+    "other": "Review locally. Other files may belong to active work.",
+}
+
+
+def cache_details(root, used, write):
+    sizes = dict.fromkeys(CACHES, 0)
+    total = -1
+    for row in used.split(b"\0"):
+        if row:
+            size, name = row.split(b"\t", 1)
+            path = Path(os.fsdecode(name))
+            if path == root:
+                total = int(size)
+            elif path.name in sizes and path.name != "other":
+                sizes[path.name] = int(size)
+    sizes["other"] = total - sum(sizes.values())
+    disk = os.statvfs(root)
+    if sizes["other"] < 0 or not disk.f_blocks:
+        raise ValueError
+    filename = "cache-" + hashlib.sha256(os.fsencode(root)).hexdigest() + ".json"
+    details = dict(bytes=total, free_bytes=disk.f_bavail * disk.f_frsize,
+                   low_space=disk.f_bavail * 10 < disk.f_blocks)
+    before = {}
+    try:
+        with state_file(filename, write=write) as path:
+            if write:
+                details["saved"] = timestamp()
+                save(path, dict(time=details["saved"], sizes=sizes))
+            else:
+                record = json.loads(path.read_text())
+                before = record["sizes"]
+                if (not isinstance(before, dict) or before.keys() != sizes.keys()
+                        or not all(type(v) is int and v >= 0 for v in before.values())
+                        or not re.fullmatch(r"[0-9T:+-]{25}", record["time"])):
+                    raise ValueError
+                details.update(baseline=record["time"], growth_bytes=total - sum(before.values()))
+    except FileNotFoundError:
+        if write:
+            raise
+        details["baseline"] = None
+    except (TypeError, KeyError) as error:
+        raise ValueError from error
+    details["categories"] = {
+        key: dict(bytes=size, growth_bytes=size - before[key] if before else None, advice=CACHES[key])
+        for key, size in sizes.items() if size or before.get(key)
+    }
+    return details
 
 
 def directory(path):
@@ -69,17 +129,21 @@ def sharing(cache, root):
         return dict(hardlink=links, reflink=trial.returncode == 0)
 
 
-def inspect(root, cache, args, seen, checkout=True):
+def inspect(root, cache, args, seen, checkout=True, detailed=False):
     result = {"status": "ok"}
     try:
         directory(root)
         if checkout:
             result.update(packs(root, seen))
-        used = subprocess.check_output(["/usr/bin/du", "-sx", "-B1", "--", root], timeout=10,
+        depth = ["-d1", "--null"] if detailed else ["-s"]
+        used = subprocess.check_output(["/usr/bin/du", "-x", *depth, "-B1", "--", root], timeout=10,
                                        stderr=subprocess.DEVNULL, env={"PATH": "/usr/bin"})
-        result["bytes"] = int(used.split(b"\t", 1)[0])
+        if detailed:
+            result.update(cache_details(root, used, args.save_cache))
+        else:
+            result["bytes"] = int(used.split(b"\t", 1)[0])
         result["large"] = result["bytes"] >= args.large_gib * 2**30
-        if result["large"] or result.get("older_than_day"):
+        if result["large"] or result.get("older_than_day") or result.get("low_space"):
             result["status"] = "review"
         result["same_device_as_cache"] = directory(cache).stat().st_dev == root.stat().st_dev
         if args.probe_links and root != cache:
@@ -99,6 +163,9 @@ def main():
     parser.add_argument("--cache", type=Path, default=os.environ.get("XDG_CACHE_HOME") or Path.home() / ".cache")
     parser.add_argument("--worktrees", type=Path, help="Measure a whole worktree directory as well")
     parser.add_argument("--large-gib", type=int, default=10)
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--cache-details", action="store_true", help="Group usage and compare with any saved reading")
+    mode.add_argument("--save-cache", action="store_true", help="Save or replace private cache size reference")
     parser.add_argument("--probe-links", action="store_true", help="Create and remove a sample in each directory")
     parser.add_argument("--json", action="store_true")
     args = parser.parse_args()
@@ -110,7 +177,7 @@ def main():
         readings = limits()
     except ERRORS:
         readings = dict(status="partial")
-    report = dict(limits=readings, cache=inspect(cache, cache, args, seen, False))
+    report = dict(limits=readings, cache=inspect(cache, cache, args, seen, False, args.cache_details or args.save_cache))
     if args.worktrees:
         report["worktrees"] = inspect(args.worktrees.absolute(), cache, args, seen, False)
     for i, root in enumerate(args.roots, 1):

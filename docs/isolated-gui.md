@@ -5,6 +5,31 @@ runs during setup or in the doctor. Each invocation starts a temporary user serv
 caller's slice, so the slice's memory limits still apply. If the service cannot start, the
 helper stops before launching a test.
 
+## Limit a test
+
+Choose a budget inside the available host and parent slice limits. Put the options
+before `--browser` or `-- COMMAND`. For example, allow twenty seconds for a browser check
+or give a Wayland test a minute.
+
+```sh
+./tools/run-gui.py --high 512M --max 1G --swap 0 --seconds 20 --browser
+./tools/run-gui.py --seconds 60 -- ./my-wayland-test
+```
+
+Pass `--high`, `--max` and `--swap` together for a memory budget on the temporary
+service, including the display and its workers. Use whole M or G units with the
+throttling threshold below the cap. Swap can also be zero. A limit on a separate
+foreground scope may leave the GUI service outside that scope.
+
+`--seconds` works independently and accepts 1 to 86400. The worker returns 124
+on deadline and tries any requested failure capture while the test is still visible.
+Systemd enforces a second deadline five seconds later for cleanup. The browser's
+own 25-second timeout remains in force. A forced stop or memory kill can prevent
+capture and produce a different exit status.
+
+With either limit, systemd prints a summary including peak memory and swap when
+available on standard error. Standard output still belongs to the test.
+
 ## Check browser rendering and input
 
 ```sh

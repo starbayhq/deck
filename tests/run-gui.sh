@@ -16,6 +16,9 @@ check_usage --worker /tmp/deck-gui-fixture
 check_usage --checkpoint
 check_usage --screenshot
 check_usage --screenshot-on-failure image.png --
+check_usage --high 1G --max 2G -- true
+check_usage --seconds 0 --browser
+check_usage --seconds 1 --seconds 2 -- true
 if (( EUID == 0 )); then
     echo 'SKIP disposable GUI and browser tests (require an ordinary user)'
     exit 0
@@ -101,8 +104,8 @@ select.select([sys.stdin], [], [], 15)
 sys.exit(17)
 """
 
-def start():
-    return subprocess.Popen([sys.argv[1], "--", "python3", "-IBS", "-c", program, os.getcwd()],
+def start(*options):
+    return subprocess.Popen([sys.argv[1], *options, "--", "python3", "-IBS", "-c", program, os.getcwd()],
                             stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True)
 
 def inspect(job):
@@ -118,9 +121,11 @@ def inspect(job):
         assert group.rsplit("/", 1)[0] == caller.rsplit("/", 1)[0]
     return root, Path("/proc", pid), Path("/proc", detached)
 
-with start() as first, start() as second:
+with start("--seconds", "30") as first, start() as second:
     first_paths, second_paths = inspect(first), inspect(second)
     assert first_paths[0] != second_paths[0]
+    assert subprocess.check_output(["systemctl", "--user", "show", "-p", "RuntimeMaxUSec", "--value",
+                                    first_paths[0].name + ".service"], text=True).strip() == "35s"
     first.stdin.close()
     assert first.wait(timeout=5) == 17
     assert not any(path.exists() for path in first_paths)
@@ -130,7 +135,21 @@ with start() as first, start() as second:
     assert not any(path.exists() for path in second_paths)
 PY
     echo "Private displays, bus, arguments, exit status and detached worker cleanup across concurrent jobs passed."
+    # Check all limits on the actual test service and hang on its private display.
+    rc=0
+    capture=()
+    if [[ -x /usr/bin/grim ]]; then capture=(--screenshot-on-failure "$out/hung.png"); fi
+    folder=$(LC_ALL=C "$gui" --seconds 2 "${capture[@]}" --high 256M --max 512M --swap 0 -- bash -ec '
+        group=/sys/fs/cgroup$(cut -d: -f3 /proc/self/cgroup)
+        [[ $(<"$group/memory.high") == 268435456 && $(<"$group/memory.max") == 536870912 ]]
+        [[ $(<"$group/memory.swap.max") == 0 ]]
+        echo "$HOME"
+        exec sleep 12
+    ' 2>"$out/summary") || rc=$?
+    [[ $rc == 124 && -n $folder && ! -e $folder ]]
+    grep -q "Memory peak:" "$out/summary"
     if [[ -x /usr/bin/grim ]]; then
+        png "$out/hung.png" 1280 720
         "$gui" --screenshot "$out/check point.png" -- bash -ec '
             swaymsg "output * mode 640x480" >/dev/null
             XDG_RUNTIME_DIR=/invalid WAYLAND_DISPLAY=wrong "$DECK_GUI" --checkpoint
@@ -138,10 +157,6 @@ PY
         png "$out/check point.png" 640 480
         "$gui" --screenshot-on-failure "$out/ok.png" -- bash -ec '"$DECK_GUI" --checkpoint'
         [[ ! -e $out/ok.png ]]
-        rc=0
-        "$gui" --screenshot-on-failure "$out/error.png" -- bash -c 'exit 17' || rc=$?
-        [[ $rc == 17 ]]
-        png "$out/error.png" 1280 720
         # A path created while the test is running must survive even on failure.
         rc=0
         "$gui" --screenshot "$out/race.png" -- bash -c 'echo keep >"$1"; exit 23' test "$out/race.png" 2>/dev/null || rc=$?
@@ -158,8 +173,7 @@ else
 fi
 
 if [[ -x /usr/bin/chromium || -x /usr/bin/google-chrome-stable || -x /usr/bin/google-chrome ]]; then
-    "$gui" --browser
-    "$gui" --screenshot "$out/browser.png" --browser
+    "$gui" --high 512M --max 1G --swap 0 --screenshot "$out/browser.png" --browser
     png "$out/browser.png"
     # Make the assertion fail in a throwaway copy after the synthetic click.
     sed 's/!= "Passed"/!= "never"/' "$gui" >"$out/browser-failure.py"

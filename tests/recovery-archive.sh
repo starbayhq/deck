@@ -5,12 +5,13 @@ cd -P "$(dirname "$0")/.."
 tmp=$(mktemp -d)
 trap 'rm -rf -- "$tmp"' EXIT
 unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_CONFIG_COUNT PRIVATE_TERMS
-export HOME="$tmp" GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1 GIT_ALLOW_PROTOCOL=''
+export HOME="$tmp" XDG_STATE_HOME="$tmp/state" GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1 GIT_ALLOW_PROTOCOL=''
 export GIT_AUTHOR_NAME=Tester GIT_AUTHOR_EMAIL=test@example.org
 export GIT_COMMITTER_NAME="$GIT_AUTHOR_NAME" GIT_COMMITTER_EMAIL="$GIT_AUTHOR_EMAIL"
 deck="$tmp/deck" kit="$tmp/private kit" vault="$tmp/vault" new="$tmp/recovered"
-mkdir -p "$deck/tools" "$kit/nested" "$tmp/template"
+mkdir -p "$deck/tools" "$deck/lib" "$kit/nested" "$tmp/template"
 mkdir -m700 "$vault"
+cp lib/health_state.py "$deck/lib/"
 cp tools/{private-check.py,recovery-archive.py,export-release.sh} "$deck/tools/"
 printf '%s\n' tools/{private-check.py,recovery-archive.py,export-release.sh,release-files} >"$deck/tools/release-files"
 touch "$deck/outside-release"
@@ -41,6 +42,7 @@ expect 2 "${create[@]}" --apply
 expect 2 --coverage --require-mount "$tmp"
 expect 2 --coverage --output-dir "$vault" --apply
 expect 2 --coverage --sha256 "$(printf '%064d' 0)"
+expect 2 --coverage --freshness --against "$kit"
 expect 0 --coverage
 jq -e '.status=="coverage" and (.verified|not) and (.snapper.root|IN("configured","missing","unknown"))' "$report" >/dev/null
 expect 0 --coverage --output-dir "$vault"
@@ -52,6 +54,7 @@ python3 -IBS - "$tool" "$tmp" <<'PY'
 from pathlib import Path
 import runpy
 import sys
+from unittest.mock import patch
 
 snapper = runpy.run_path(sys.argv[1])["snapper"]
 configs = Path(sys.argv[2]) / "configs"
@@ -61,7 +64,14 @@ assert snapper("/", configs) == dict(root="configured", home="configured", separ
 assert snapper("/proc", configs) == dict(root="configured", home="missing", separate_home=True)
 assert snapper(configs / "absent", configs)["home"] == "unknown"
 (configs / "other").write_text('SUBVOLUME="/proc"\n')
-assert snapper("/proc", configs)["home"] == "configured"
+snapshots = {}
+with patch("subprocess.check_output", side_effect=["0*,\n2,2002-01-02 02:00:00\n1,2001-01-01 01:00:00\n", "0,\n"]):
+    assert snapper("/proc", configs, snapshots)["home"] == "configured"
+assert snapshots["root"]["time"] == "2002-01-02T02:00:00+00:00" and snapshots["root"]["age_days"] >= 0
+assert snapshots["home"]["status"] == "missing"
+with patch("subprocess.check_output", side_effect=PermissionError):
+    snapper("/", configs, snapshots)
+assert snapshots["root"] == snapshots["home"] == {"status": "unknown"}
 (configs / "other").write_text("bad\n")
 assert snapper("/proc", configs)["home"] == "unknown"
 assert snapper("/", configs / "root")["root"] == "unknown"
@@ -105,6 +115,40 @@ expect 0 "${status[@]}"
 jq -e '.latest=="unverified" and .mount_checked and (.verified|not)' "$report" >/dev/null
 expect 0 "${status[@]}" --sha256 "$digest"
 jq -e '.latest=="verified" and .verified and .mount_checked' "$report" >/dev/null
+# No host snapshot queries. Only the disposable archive, checkouts and state directory are used.
+python3 -IBS - "$tool" "$kit" "$vault" "$digest" <<'PY'
+from argparse import Namespace
+from pathlib import Path
+import os
+import runpy
+import sys
+from unittest.mock import patch
+
+_, tool, kit, vault, sha = sys.argv
+api = runpy.run_path(tool)
+args = Namespace(against=Path(kit), freshness=True, sha256=sha)
+state = Path(os.environ["XDG_STATE_HOME"])
+with patch.dict(api["snapper"].__globals__, latest_snapshot=lambda _: {"status": "unknown"}):
+    def report():
+        return api["coverage"](args, Path(vault))
+
+    initial = report()
+    assert initial["sources"] == {"kit": "current", "deck": "current"}
+    assert initial["rehearsal"]["status"] == "missing" and not state.exists()
+    api["rehearsal"](sha, Path(kit) / "packages.list")
+    record = report()["rehearsal"]
+    assert record["status"] == "matched" and record["age_days"] == 0
+    assert api["rehearsal"]("0" * 64)["status"] == "different"
+    receipt = state / "starbay-deck/doctor/rehearsal.json"
+    assert receipt.stat().st_mode & 0o777 == 0o600 and kit not in receipt.read_text()
+    receipt.write_text("{}")
+    other = Path(kit) / "untracked"
+    other.touch()
+    result = report()
+    assert result["rehearsal"]["status"] == "unknown" and result["sources"]["kit"] == "dirty"
+    other.unlink()
+    assert api["source_status"](Path(kit), "0" * 40) == "changed"
+PY
 # A newer archive must not inherit verification of an earlier digest.
 newer="$vault/rebuild-111111111111-222222222222.tar.gz"
 touch -d '2 hours' "$newer"

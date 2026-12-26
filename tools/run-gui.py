@@ -15,9 +15,14 @@ import time
 from contextlib import contextmanager, suppress
 from pathlib import Path
 
-USAGE = """Usage: ./tools/run-gui.py [--screenshot PNG | --screenshot-on-failure PNG] --browser | -- COMMAND [ARG...]
+USAGE = """Usage: ./tools/run-gui.py [--high 512M --max 1G --swap 0] [--seconds 30]
+                          [--screenshot PNG | --screenshot-on-failure PNG] --browser | -- COMMAND [ARG...]
        ./tools/run-gui.py --checkpoint   (inside an opted-in Wayland test)"""
 CAPTURE = ("--screenshot", "--screenshot-on-failure")
+
+
+class Deadline(RuntimeError):
+    pass
 
 
 @contextmanager
@@ -95,7 +100,11 @@ def desktop(home, env, argv, capture):
                 (root / "display.json").write_text(json.dumps([display.name, compositor.pid]))
                 env["DECK_GUI"] = str(Path(__file__).resolve())
             with child(argv, env) as test:
-                code = test.wait()
+                try:
+                    code = test.wait()
+                except Deadline:
+                    # A hung test may still be visible before we close the display.
+                    code = 124
                 if capture and (code or capture == "--screenshot") and not (root / "frame.png").exists():
                     # A capture failure must not replace the command's exit status.
                     with suppress(OSError, RuntimeError, ValueError, subprocess.TimeoutExpired):
@@ -185,7 +194,7 @@ def browser(home, env, capture):
 
 def interrupt(number, frame):
     if number == signal.SIGALRM:
-        raise RuntimeError("Browser check timed out")
+        raise Deadline("Browser check timed out")
     raise SystemExit(128 + number)
 
 
@@ -193,7 +202,7 @@ def worker(root):
     # Only the isolated service runs this side. Keep arguments out of the unit
     # description and ExecStart, and acknowledge startup before launching helpers.
     request = root / "request.json"
-    argv = json.loads(request.read_text())
+    argv, seconds = json.loads(request.read_text())
     request.unlink()
     capture = argv.pop(0) if argv[0] in CAPTURE else None
     for number in (signal.SIGTERM, signal.SIGHUP, signal.SIGINT, signal.SIGALRM):
@@ -203,22 +212,29 @@ def worker(root):
     folder = str(home)
     env = dict(PATH="/usr/bin", HOME=folder, XDG_RUNTIME_DIR=folder, TMPDIR=folder,
                LANG="C.UTF-8", DBUS_SYSTEM_BUS_ADDRESS="disabled:", DBUS_SESSION_BUS_ADDRESS="disabled:")
-    if argv == ["--browser"]:
-        signal.alarm(25)
-        try:
+    smoke_timeout = argv == ["--browser"] and (not seconds or seconds > 25)
+    signal.alarm(25 if smoke_timeout else seconds)
+    try:
+        if argv == ["--browser"]:
             return browser(home, env, capture)
-        finally:
-            signal.alarm(0)
-    return desktop(home, env, argv[1:], capture)
+        return desktop(home, env, argv[1:], capture)
+    except Deadline:
+        if smoke_timeout:
+            raise
+        print("GUI test timed out", file=sys.stderr)
+        return 124
+    finally:
+        signal.alarm(0)
 
 
-def isolated(root, argv):
+def isolated(root, argv, properties, seconds):
     # A transient service, unlike a process group, also collects workers that
     # start a new session. Keep the temporary home until the whole unit stops.
     unit = root.name + ".service"
     request = root / "request.json"
-    request.write_text(json.dumps(argv))
-    command = ["/usr/bin/systemd-run", "--user", "--quiet", "--collect", "--pipe", "--wait",
+    request.write_text(json.dumps([argv, seconds]))
+    # systemd-run --wait reports the full unit's peak usage on stderr.
+    command = ["/usr/bin/systemd-run", "--user", *(properties or ["--quiet"]), "--collect", "--pipe", "--wait",
                "--same-dir", "--slice-inherit", "--expand-environment=no", "--service-type=exec",
                "--property=KillMode=control-group", "--property=TimeoutStopSec=1s", "--unit=" + unit,
                "--description=Deck GUI test", "--", "/usr/bin/env", "-i", "/usr/bin/python3", "-IBS",
@@ -271,6 +287,30 @@ def publish(source, target, directory):
         os.link(tmp.name, target)
 
 
+def limits(options):
+    if not options:
+        return [], 0
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "lib"))
+    from capacity import valid_limits, valid_seconds
+
+    properties = []
+    seconds = 0
+    if "--seconds" in options:
+        value = options.pop("--seconds")
+        if not valid_seconds(value):
+            raise ValueError
+        seconds = int(value)
+        # Backstop the worker's deadline even if a helper hangs during cleanup.
+        properties.append(f"--property=RuntimeMaxSec={seconds + 5}s")
+    if options:
+        if not valid_limits(options.get("--high"), options.get("--max"), options.get("--swap")):
+            raise ValueError
+        properties.extend(["--property=MemoryHigh=" + options["--high"],
+                           "--property=MemoryMax=" + options["--max"],
+                           "--property=MemorySwapMax=" + options["--swap"]])
+    return properties, seconds
+
+
 def main(argv):
     if argv == ["--checkpoint"] and os.geteuid() != 0:
         unit = Path("/proc/self/cgroup").read_text().strip().rsplit("/", 1)[-1]
@@ -285,10 +325,22 @@ def main(argv):
     if argv == ["--help"]:
         print(USAGE)
         return 0
-    capture = None
-    if len(argv) >= 3 and argv[0] in CAPTURE:
-        capture, filename, *argv = argv
-    if argv != ["--browser"] and (len(argv) < 2 or argv[0] != "--" or not argv[1]):
+    options = {}
+    while len(argv) >= 2 and argv[0] in (*CAPTURE, "--high", "--max", "--swap", "--seconds"):
+        if argv[0] in options:
+            break
+        flag, value, *argv = argv
+        options[flag] = value
+    try:
+        if argv != ["--browser"] and (len(argv) < 2 or argv[0] != "--" or not argv[1]):
+            raise ValueError
+        capture = next((k for k in CAPTURE if k in options), None)
+        if capture:
+            if all(k in options for k in CAPTURE):
+                raise ValueError
+            filename = options.pop(capture)
+        properties, seconds = limits(options)
+    except ValueError:
         print(USAGE, file=sys.stderr)
         return 2
     if os.geteuid() == 0:
@@ -298,7 +350,7 @@ def main(argv):
         directory = output(target)
         argv = [capture, *argv]
     with tempfile.TemporaryDirectory(prefix="deck-gui-", dir="/tmp") as folder:
-        result = isolated(Path(folder), argv)
+        result = isolated(Path(folder), argv, properties, seconds)
         if capture and (result or capture == "--screenshot"):
             try:
                 publish(Path(folder) / "frame.png", target, directory)

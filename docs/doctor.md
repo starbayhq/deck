@@ -109,6 +109,10 @@ The helper measures allocated bytes with a ten-second limit per directory. It fl
 
 The `limits` row checks the calling process's open-file soft limit and the user's inotify caps. The review thresholds are 65536 files, 524288 watches and 1024 instances. The helper never raises limits. Matching devices alone cannot prove that files can be shared. To try actual hard links and copy-on-write clones, add `--probe-links`. This creates and removes temporary samples in each selected directory, so use it only when writes there are appropriate.
 
+Add `--cache-details` to see available filesystem space and allocated bytes by category. The helper groups unknown directory names into `other`. A large cache can trigger `review` with plenty of free space. `low_space` means less than 10% remains. Read the advice for a category before considering cleanup. It never runs the suggested commands or removes cache entries.
+
+To track growth, run `./tools/workspace.py --save-cache --json .` once from Deck. This explicitly saves or replaces a private reading for that cache path in the [doctor state directory](#compare-checks). Run `./tools/workspace.py --cache-details --json .` later. Growth can be negative. A null baseline means no earlier reading exists. A scan of a busy cache is an estimate.
+
 Exit 0 means no findings, 1 means review, 2 means invalid options and 3 means the report is partial. No paths or filenames are printed. Compare the numbered checkouts in argument order.
 
 ## Jobs and storage
@@ -146,6 +150,12 @@ budget=(--high 4G --max 6G --swap 1G)
 ```
 
 Only the form with `-- COMMAND` starts work. Use a trusted command with a normal foreground lifetime. The tool uses a transient systemd user scope that inherits the caller's slice. It passes arguments literally, keeps the current directory and environment, and returns the command's exit status. There is no fallback to running without limits. Use whole positive numbers in M or G, with the high threshold below the maximum. Swap also accepts zero.
+
+Add `--capacity` to check the budget against other work. Preview with `./tools/run-limited.sh "${budget[@]}" --capacity --json`. Add the same flag before `-- COMMAND` to check again immediately before launching. The [background job helper](jobs.md) accepts it too.
+
+Read `capacity.advice` and `capacity.issues`. The check leaves 10% of total RAM and swap free in its estimate. For each requested limit it uses the tightest remaining margin across the host, inherited user slice and its ancestors. Each group's raw usage includes file cache and all descendants. The estimate can be conservative. The caller's own scope is a sibling of the new unit.
+
+If a budget exceeds those margins or memory pressure reaches 10% over the last minute, the check exits 1 (`review`). Wait or choose fewer workers and a smaller budget. Missing readings or an unknown user slice give exit 3 (`unavailable`). Both prevent launch when `--capacity` is set. An `ok` reading reserves nothing. Stagger simultaneous starts and check again.
 
 A job above its hard limit can be killed. Other work sharing a tighter parent limit can still hit that limit first. A separately launched service has its own scope and needs its own budget. This controls memory only. It leaves existing processes and persistent settings alone.
 

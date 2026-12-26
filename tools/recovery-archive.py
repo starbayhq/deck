@@ -2,6 +2,8 @@
 """Back up a reviewed pair of source checkouts, or verify a trusted backup offline."""
 import argparse
 import contextlib
+import csv
+from datetime import datetime, timezone
 import hashlib
 import io
 import json
@@ -53,10 +55,14 @@ def git(root, *args):
              "GIT_ALLOW_PROTOCOL": "", "GIT_TERMINAL_PROMPT": "0"})
 
 
-def checkout(root):
+def head(root):
     require((root / ".git").exists() and not (root / ".git").is_symlink()
             and git(root, "rev-parse", "--show-prefix") == b"\n", "Choose a Git checkout root.")
-    revision = git(root, "rev-parse", "--verify", "HEAD^{commit}").strip().decode()
+    return git(root, "rev-parse", "--verify", "HEAD^{commit}").strip().decode()
+
+
+def checkout(root):
+    revision = head(root)
     dirty = "Keep local work separately. Both checkouts must be clean."
     require(not git(root, "ls-files", "--others", "--exclude-standard", "-z"), dirty)
     index = git(root, "ls-files", "--stage", "-z").split(b"\0")
@@ -191,14 +197,38 @@ def mounted(directory):
         os.close(fd)
 
 
-def snapper(home, configs=Path("/etc/snapper/configs")):
+def dated(status, date):
+    date = date.astimezone(timezone.utc)
+    days = (datetime.now(timezone.utc) - date).days
+    if days < 0:
+        raise ValueError
+    return dict(status=status, time=date.isoformat(timespec="seconds"), age_days=days)
+
+
+def latest_snapshot(config):
+    try:
+        output = subprocess.check_output(
+            ["/usr/bin/snapper", "--utc", "--iso", "--csvout", "--no-headers", "--config", config,
+             "list", "--columns", "number,date"], timeout=5, stdin=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL, text=True, env={"PATH": "/usr/bin", "LC_ALL": "C"})
+        dates = []
+        for number, stamp in csv.reader(output.splitlines(), strict=True):
+            if int(number.rstrip("+-*")) > 0:  # 0 is the live system.
+                date = datetime.fromisoformat(stamp)
+                dates.append(date if date.tzinfo else date.replace(tzinfo=timezone.utc))
+        return dated("found", max(dates)) if dates else dict(status="missing")
+    except (OSError, ValueError, OverflowError, csv.Error, subprocess.SubprocessError):
+        return dict(status="unknown")
+
+
+def snapper(home, configs=Path("/etc/snapper/configs"), snapshots=None):
     # A config identifies intent only. Do not infer recent snapshots or a backup.
     try:
         with mounted(home) as (_, mount, _):
             home_mount = mount
     except (OSError, Review):
         home_mount = None
-    configured, other = set(), "missing"
+    configured, other = {}, "missing"
     try:
         entries = list(configs.iterdir())
     except FileNotFoundError:
@@ -213,16 +243,66 @@ def snapper(home, configs=Path("/etc/snapper/configs")):
             match = re.fullmatch(r"""(["']?)(/[^"'\n]*)\1""", lines[0]) if len(lines) == 1 else None
             if not match:
                 raise ValueError
-            configured.add(Path(match[2]))
+            configured.setdefault(Path(match[2]), []).append(path.name)
         except (OSError, ValueError):
             other = "unknown"
+    if snapshots is not None:
+        for key, mount in (("root", Path("/")), ("home", home_mount)):
+            names = configured.get(mount, [])
+            if key == "home" and mount == Path("/"):
+                snapshots[key] = snapshots["root"]
+            elif len(names) == 1:
+                snapshots[key] = latest_snapshot(names[0])
+            else:
+                snapshots[key] = dict(status="unknown" if names or mount is None else other)
     return dict(root="configured" if Path("/") in configured else other,
                 home="unknown" if home_mount is None else "configured" if home_mount in configured else other,
                 separate_home=None if home_mount is None else home_mount != Path("/"))
 
 
-def coverage(vault=None, sha=None):
-    row = dict(status="coverage", snapper=snapper(Path.home()), verified=False)
+def rehearsal(digest, reviewed_list=None):
+    # Only the trusted VM driver supplies a list, after all boots and the disk check pass.
+    state = runpy.run_path(str(DECK / "lib/health_state.py"))
+    with state["state_file"]("rehearsal.json", write=reviewed_list is not None) as path:
+        if reviewed_list is not None:
+            require(re.fullmatch(HEX, digest))
+            return state["save"](path, dict(time=state["timestamp"](), sha256=digest,
+                                            list_sha256=hashlib.sha256(reviewed_list.read_bytes()).hexdigest()))
+        data = json.loads(path.read_text())
+        if not all(re.fullmatch(HEX, data[key]) for key in ("sha256", "list_sha256")):
+            raise ValueError
+        when = datetime.fromisoformat(data["time"])
+        if not when.tzinfo:
+            raise ValueError
+        status = "recorded" if not digest else "matched" if digest == data["sha256"] else "different"
+        return dict(dated(status, when), list_sha256=data["list_sha256"])
+
+
+def source_status(root, archived):
+    try:
+        root = checked(root)
+        if head(root) != archived:
+            return "changed"
+        try:
+            return "current" if checkout(root)[0] == archived else "changed"
+        except (Review, FileNotFoundError):
+            return "dirty"
+    except (Review, OSError, ValueError, RuntimeError, subprocess.SubprocessError):
+        return "unknown"
+
+
+def coverage(args, vault=None):
+    sha = args.sha256
+    snapshots = {} if args.freshness else None
+    row = dict(status="coverage", verified=False, snapper=snapper(Path.home(), snapshots=snapshots))
+    if args.freshness:
+        row["snapshots"] = snapshots
+        try:
+            row["rehearsal"] = rehearsal(sha)
+        except FileNotFoundError:
+            row["rehearsal"] = dict(status="missing")
+        except (OSError, ValueError, OverflowError, KeyError, TypeError, RuntimeError):
+            row["rehearsal"] = dict(status="unknown")
     if vault is None:
         return row
     latest = []
@@ -242,24 +322,26 @@ def coverage(vault=None, sha=None):
         digest, deck, kit, files = read_archive(path, sha)
         row.update(latest="verified", verified=True, sha256=digest,
                    deck_revision=deck, kit_revision=kit, files=len(files))
+        if args.against:
+            row["sources"] = dict(deck=source_status(DECK, deck), kit=source_status(args.against, kit))
     return row
 
 
 def destination(args):
     if not args.output_dir:
-        return coverage()
+        return coverage(args)
     vault = checked(args.output_dir)
     info = vault.stat()
     require(stat.S_ISDIR(info.st_mode) and info.st_uid == os.getuid() and not info.st_mode & 0o077,
             "Use a private backup directory you own.")
     if not args.require_mount:
-        return coverage(vault, args.sha256) if args.coverage else create(args, vault, None)
+        return coverage(args, vault) if args.coverage else create(args, vault, None)
     with mounted(vault) as (pinned, mount, number):
         require(mount == checked(args.require_mount) and os.path.samestat(info, pinned.stat()),
                 "The expected mount does not hold this backup directory.")
         boot = Path("/proc/sys/kernel/random/boot_id").read_text().strip()
         identity = [boot, str(mount), number, info.st_dev, info.st_ino]
-        report = coverage(pinned, args.sha256) if args.coverage else create(args, pinned, identity)
+        report = coverage(args, pinned) if args.coverage else create(args, pinned, identity)
         return dict(report, mount_checked=True)
 
 
@@ -296,6 +378,8 @@ def main():
     group.add_argument("--flight-kit", type=Path)
     group.add_argument("--verify", type=Path)
     group.add_argument("--coverage", action="store_true", help="Check Snapper configuration and optionally the latest archive")
+    parser.add_argument("--freshness", action="store_true", help="Also inspect snapshot dates and the last VM rehearsal")
+    parser.add_argument("--against", type=Path, metavar="KIT", help="Compare verified revisions to Deck and a kit checkout")
     parser.add_argument("--output-dir", type=Path)
     parser.add_argument("--require-mount", type=Path, help="Require this exact mount for the backup directory")
     parser.add_argument("--extract", type=Path)
@@ -306,6 +390,8 @@ def main():
     args = parser.parse_args()
     if args.require_mount and not args.output_dir:
         parser.error("Use --require-mount with --output-dir.")
+    if (args.freshness and not args.coverage) or (args.against and not (args.freshness and args.sha256)):
+        parser.error("Use --freshness with --coverage. Add --against KIT only when verifying with --sha256.")
     if args.coverage:
         if (args.apply or args.extract or args.expect_plan is not None
                 or args.sha256 is not None and (not args.output_dir or not re.fullmatch(HEX, args.sha256))):

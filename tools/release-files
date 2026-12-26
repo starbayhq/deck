@@ -20,6 +20,7 @@ docs/isolated-gui.md
 docs/jobs.md
 docs/personalization.md
 docs/private-check.md
+docs/readiness.md
 docs/recovery-archive.md
 docs/rehearse-vm.md
 docs/release.md
@@ -42,6 +43,7 @@ install.sh
 lib/agents.py
 lib/appearance.sh
 lib/archives.sh
+lib/capacity.py
 lib/deck.sh
 lib/doctor.py
 lib/files.sh
@@ -69,6 +71,7 @@ tests/plugins.sh
 tests/prepare-kit.sh
 tests/private-check.sh
 tests/project.sh
+tests/readiness.sh
 tests/recovery-archive.sh
 tests/recovery.sh
 tests/rehearse-guest.bash
@@ -97,6 +100,7 @@ tools/optional.bash
 tools/private-check.py
 tools/private-check.sh
 tools/project.sh
+tools/readiness.py
 tools/recovery-archive.py
 tools/release-files
 tools/run-gui.py
