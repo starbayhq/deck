@@ -58,9 +58,9 @@ files=("$dawn"/backgrounds/*)
 [[ ${#files[@]} == ${#names[@]} ]]
 for i in "${!names[@]}"; do
     [[ ${files[i]##*/} == "${names[i]}" ]]
-    read -r width height < <(magick identify -format '%w %h\n' "${files[i]}")
+    read -r width height < <(magick identify -ping -format '%w %h\n' "${files[i]}")
     (( width >= 1920 && height >= 1080 ))
-    if (( i < 3 )); then (( width == 3840 && height == 2160 )); fi
+    if (( i < 3 )); then (( width == 7680 && height == 4320 )); fi
 done
 cmp "$stock/starship/backgrounds/2-flight14-dawn.webp" "$dawn/backgrounds/1-flight14-dawn.webp"
 cmp "$stock/everforest/backgrounds/1-tree-tops.webp" "$dawn/backgrounds/5-tree-tops.webp"
