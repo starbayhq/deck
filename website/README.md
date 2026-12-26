@@ -54,10 +54,12 @@ Run `scripts/desktop/run.sh` with a new private folder. Inspect the pictures bef
 | Pictures | Arguments for `run.sh` | Argument for `save.sh` |
 | --- | --- | --- |
 | Desktop with and without the plugins | `launcher launcher-phone` | `desktop` |
-| Ghostty and Zed | `windows windows-phone` | `windows` |
+| Dawn’s sunrise in Ghostty, then Ghostty and Zed | `windows windows-phone` | `windows` |
 | Systems | `systems systems-phone` | `systems` |
 
-The phone pictures come from narrower displays so the top bar, wallpaper and dock fit without trimming the top. The Systems window runs in the sandbox with [sample readings](scripts/desktop/systems-sample.py) in place of the live monitor. Its own health checks interpret those readings. Systems has a [separate installer](https://github.com/starbayhq/systems/blob/main/INSTALL.md).
+Every scene uses Dawn’s [First Light](https://github.com/starbayhq/starship-dawn/blob/main/backgrounds/01-first-light.webp). The wide desktop matches the illustration’s 16∶9 proportions. The phone pictures come from narrower displays. Check that the rocket clears the launcher and that the top bar and dock stay in view. The Dawn scene runs the theme’s `./sample` in Ghostty, then selects the ferry time beside Zed.
+
+The Systems window runs in the sandbox with [sample readings](scripts/desktop/systems-sample.py) in place of the live monitor. Its own health checks interpret those readings. Systems has a [separate installer](https://github.com/starbayhq/systems/blob/main/INSTALL.md).
 
 To refresh just the Comet demo, run `scripts/cursors.py` and `scripts/desktop/run.sh <new folder> comet`. Inspect every picture before running `scripts/desktop/save.sh <folder> comet`. The demo, the cursors and the screenshots share the color samples in [comet.json](scripts/desktop/comet.json).
 
@@ -93,4 +95,6 @@ The site uses the Starship Dawn and Starship Day palettes, Fraunces and Literata
 
 ## License
 
-The code and text are available under the [MIT License](../LICENSE). The Starbay names and logos are not part of it. The typefaces have their own license, the SIL Open Font License 1.1, in each folder of `src/assets/fonts/`. The cursors come from Comet, which adapts [M3E Cursors](https://github.com/XDanfr/M3E-Cursors). Both are under the MIT License, in [public/cursors/LICENSE.txt](public/cursors/LICENSE.txt). The wallpaper in the pictures is Hokusai’s *The Great Wave off Kanagawa*, which is in the public domain.
+The code and text are available under the [MIT License](../LICENSE). The Starbay names and logos are not part of it. The typefaces have their own license, the SIL Open Font License 1.1, in each folder of `src/assets/fonts/`. The cursors come from Comet, which adapts [M3E Cursors](https://github.com/XDanfr/M3E-Cursors). Both are under the MIT License, in [public/cursors/LICENSE.txt](public/cursors/LICENSE.txt).
+
+The *First Light* wallpaper and terminal sunrise are part of [Starship Dawn](https://github.com/starbayhq/starship-dawn) by Arpit Jalan. [Dawn’s MIT license](public/screens/starship-dawn-LICENSE.txt) covers both.

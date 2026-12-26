@@ -5,7 +5,7 @@
 - Say what is on from the start and what isn’t. Install selects Starship Dawn, leaves the three plugins turned off, and adds a Flight Kit only when somebody asks for one.
 - Every choice on the page must work by keyboard and touch with JavaScript disabled.
 - Follow the Starbay brand guides. Copy approved logos, icons, colors and fonts unchanged. Keep font licenses with the fonts and leave the logo license open.
-- Write short sentences with curly quotes, sentence case and no em dashes. Keep old product names, personal details and private paths out. Of the theme’s six wallpapers, only *The Great Wave off Kanagawa* may be in a picture. It is in the public domain, and the photographs are not ours to share.
+- Write short sentences with curly quotes, sentence case and no em dashes. Keep old product names, personal details and private paths out. Use Dawn’s MIT-licensed *First Light* illustration in the screenshots. Keep its license in `public/screens/starship-dawn-LICENSE.txt` and the stock Omarchy photographs out of the pictures.
 - Redraw the cabin with `scripts/draw.mjs`, never by hand. Keep its sky flat behind the headline, keep the cabin on dry land, and keep the text on its screen abstract. Leave out the cat, a telescope and any words or logos.
 - Use local assets only. No tracking code or automatic motion. The live site uses Cloudflare Web Analytics, so don’t claim that it has no analytics. Inspect screenshots before publishing them.
 - Run the checks in [README.md](README.md) from `website/`. Review the mobile and desktop captures in both themes.

@@ -67,22 +67,25 @@ prlimit --core=1:1 --pid $$
 mkdir -p ~/bin ~/.config ~/.config/omarchy/{plugins,themes}
 cp -r /usr/share/omarchy/config/. ~/.config/
 cp /etc/skel/.bashrc ~/
-# desktop.py supplies the one wallpaper we can publish.
-mkdir -p ~/.config/omarchy/themes/starship-dawn
-cp /home/out/parts/starship-dawn/colors.toml ~/.config/omarchy/themes/starship-dawn/
+# Stage only Dawn’s own First Light illustration, even if the checkout has other wallpapers.
+dawn=/home/out/parts/starship-dawn
+theme=~/.config/omarchy/themes/starship-dawn
+mkdir -p "$theme/backgrounds"
+cp "$dawn/colors.toml" "$theme/"
+cp "$dawn/backgrounds/01-first-light.webp" "$theme/backgrounds/"
 for part in hatchway dockside comet; do cp -r "/home/out/parts/$part" ~/.config/omarchy/plugins/starbay.$part; done
 # Omarchy's shell logs to the journal. Here it gets a file.
 printf '#!/bin/bash\nshift 3\nexec "$@" >> %s/shell.log 2>&1\n' "$logs" > ~/bin/systemd-cat
 chmod +x ~/bin/systemd-cat
 dbus-daemon --session --address="$DBUS_SESSION_BUS_ADDRESS" --nofork --nopidfile > "$logs/bus.log" 2>&1 &
 wait_for "$XDG_RUNTIME_DIR/bus"
-# Omarchy scales the wallpaper to fill the screen. Keep the full height of
-# The Great Wave (4335 × 2990) and let the apps lay themselves out on phones.
+# First Light is 16:9. Keep the whole sky and leave the rocket on the right
+# clear of the launcher. Phones get their own desktop layout.
 case $scene in
-  launcher|windows) width=1280 height=884 ;;
-  launcher-phone) width=960 height=884 ;;
+  launcher) width=1600 height=900 ;;
+  launcher-phone) width=1040 height=900 ;;
   windows-phone) width=680 height=1020 ;;
-  systems) width=1120 height=856 ;;
+  systems) width=1440 height=900 ;;
   systems-phone) width=520 height=724 ;;
   *) width=1280 height=800 ;;
 esac

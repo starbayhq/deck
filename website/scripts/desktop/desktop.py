@@ -69,15 +69,12 @@ def picture(name, x=0, y=0, w=W, h=H):
     sh(f"grim -c -g '{x},{y} {w}x{h}' {OUT}/{name}.png")
 
 
-# The Great Wave off Kanagawa, which is in the public domain. It comes with
-# Omarchy and is one of the theme's six wallpapers. The others are photographs.
-wave = "/usr/share/omarchy/themes/kanagawa/backgrounds/1-kanagawa.jpg"
-sh(f"mkdir -p ~/.config/omarchy/themes/starship-dawn/backgrounds && cp {wave} $_/6-kanagawa.jpg")
 # A few files to work on.
 sh("""cp -r /home/kit/harbor ~/ && cd ~/harbor && git init -q -b main && git add .
 git -c user.name=You -c user.email=you@example.com commit -qm 'Add the ferry times'""")
 for name in ("ferry-ticket.pdf", "harbor-map.pdf", "tides.csv", "packing.md"): put("Downloads/" + name, "x" * 3000)
-sh(f"magick {wave} -resize 900x ~/Downloads/island.jpg")
+wallpaper = OUT / "parts/starship-dawn/backgrounds/01-first-light.webp"
+sh(f"cp {wallpaper} ~/Downloads/first-light.webp")
 # Deck's starter Flight Kit, with the lines its installer adds for it.
 sh("cp -r /home/out/parts/flight-kit ~/")
 with (HOME / ".config/ghostty/config").open("a") as config: config.write("\nconfig-file = ~/flight-kit/ghostty/deck.conf\n")
@@ -89,6 +86,7 @@ put(".config/zed/settings.json", json.dumps(zed | {
     "enable_language_server": False, "title_bar": {"show_sign_in": False}}, indent=2))
 # It fails for the browser, which can't change here.
 sh("omarchy theme set starship-dawn || true")
+sh(f"cmp {wallpaper} ~/.local/state/omarchy/current/background")
 sh("omazed setup")
 put(".config/hatchway/config.json", '{"currencyRates": false}')
 put(".config/dockside/config.json", '{"onboardingSeen": true, "autohide": "off"}')
@@ -97,7 +95,7 @@ dispatch('exec_cmd("omarchy-launch-shell")')
 until(answers)
 pointer = Pointer(W, H)
 if scene.startswith("launcher"):
-    pointer.move(W - 70, 250)
+    pointer.move(W // 4, H // 3)
     time.sleep(1)
     picture(scene.replace("launcher", "theme"))
 # A keyboard that stays, as a desktop has.
@@ -109,7 +107,7 @@ omarchy plugin enable starbay.dockside && omarchy plugin disable omarchy.dock
 starbay.comet/bin/comet install && omarchy restart shell""")
 time.sleep(0.5)
 until(answers)
-pointer.move(min(1080, W - 70), 250)
+pointer.move(W - 70, H * 2 // 3)
 
 script = scene.removesuffix("-phone") + ".py"
 exec(compile((Path("/home/kit/scenes") / script).read_text(), script, "exec"))

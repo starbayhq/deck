@@ -5,13 +5,13 @@ const desktops = [
   {
     file: 'desktop',
     title: 'With plugins',
-    alt: 'A desktop with The Great Wave as its wallpaper, a dark search window in the middle, a dock along the bottom and a black arrow on the right.',
+    alt: 'Hatchway is open beside a rocket rising over a lake at sunrise. Dockside runs along the bottom and Comet points at the hillside on the right.',
     caption: 'With all three plugins on, Hatchway opens in the middle, Dockside sits at the bottom and Comet is the arrow on the right.'
   },
   {
     file: 'theme',
     title: 'Theme only',
-    alt: 'The crest of a breaking wave above three boats, with Mount Fuji in the distance. Omarchy’s bar and dock are visible.',
+    alt: 'A rocket lifts off against an apricot sun above snowy mountains. Its light reflects in the lake behind Omarchy’s dock.',
     caption: 'Deck selects Starship Dawn and leaves all three plugins off. Here’s the same workspace with Omarchy’s own dock and cursor.'
   }
 ];
@@ -21,7 +21,7 @@ const desktops = [
   <p><a href={site.omarchy}>Omarchy</a> is a Linux desktop you mostly use from the keyboard. Open apps with <a href="#hatchway">Hatchway</a>, see what’s running with <a href="#systems">Systems</a> and keep your settings in a <a href="#flight-kit">Flight Kit</a>.</p>
   <p>Deck selects the Starship Dawn theme and leaves all three plugins off. You install Systems separately.</p>
   <ScreenPicker name="desktop" legend="Compare the desktop with and without Deck’s plugins" views={desktops} />
-  <p class="note">The wallpaper is Hokusai’s <cite>The Great Wave off Kanagawa</cite>, one of the theme’s six.</p>
+  <p class="note">The wallpaper is <a href="https://github.com/starbayhq/starship-dawn/blob/main/backgrounds/01-first-light.webp"><cite>First Light</cite></a>. It’s the first one you see on a fresh Deck install.</p>
   <ol>
     {parts.map(({ id, name, kind, summary, when }) => (
       <li>

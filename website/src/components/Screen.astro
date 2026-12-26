@@ -3,9 +3,10 @@
 interface Props { name: string; alt: string }
 const { name, alt } = Astro.props;
 const file = `/screens/${name}`;
-const systems = name.startsWith('systems-');
-const [width, height] = systems ? [2240, 1712] : [2560, 1768];
-const phoneHeight = systems ? 1448 : name === 'windows' ? 1560 : 958;
+// Each pair of layouts comes from the same scene in scripts/desktop/run.sh.
+const [width, height, phoneHeight] = name.startsWith('systems-') ? [2880, 1800, 1448]
+  : name === 'windows' || name === 'sunrise' ? [2560, 1600, 1560]
+  : [3200, 1800, 900];
 ---
 <a class="picture" href={`${file}.webp`} aria-label={`Open full-size screenshot. ${alt}`}>
   <picture>

@@ -189,7 +189,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
           await page.getByRole('link', { name: 'See what’s in it' }).tap();
           await expect(page).toHaveURL(/#parts$/);
           // Each choice shows its own picture, and hides the others from everyone.
-          for (const id of ['parts', 'hatchway', 'systems', 'flight-kit', 'comet']) {
+          for (const id of ['parts', 'hatchway', 'systems', 'flight-kit', 'starship-dawn', 'comet']) {
             const section = page.locator(`#${id}`);
             const radios = await section.getByRole('radio').all();
             for (const radio of [...radios.slice(1), radios[0]]) {
@@ -248,6 +248,18 @@ for (const colorScheme of ['light', 'dark'] as const) {
           await expect(section.getByRole('link', { name: 'Install Systems separately' })).toHaveAttribute(
             'href', 'https://github.com/starbayhq/systems/blob/main/INSTALL.md'
           );
+        });
+
+        test('Dawn switches from the sunrise to selected text in Ghostty', async ({ page }) => {
+          await page.goto('/#starship-dawn');
+          const dawn = page.locator('#starship-dawn');
+          const picture = dawn.locator('.picture:visible');
+          await expect(picture).toHaveAttribute('href', '/screens/sunrise.webp');
+          await dawn.getByRole('radio', { name: 'Sunrise' }).focus();
+          await page.keyboard.press('ArrowRight');
+          await expect(dawn.getByRole('radio', { name: 'Ghostty and Zed' })).toBeChecked();
+          await expect(picture).toHaveAttribute('href', '/screens/windows.webp');
+          await expect(dawn.locator('figcaption:visible')).toContainText('bright ivory on green');
         });
 
         test('Comet’s palette and custom example work from the keyboard', async ({ page }) => {
@@ -327,6 +339,8 @@ test('homepage links, metadata and install commands', async ({ page }) => {
       ...starbay.projects.map(({ url }) => url).filter((url) => url !== 'https://deck.starbayhq.com'),
       ...parts.map(({ repo }) => repo),
       'https://github.com/starbayhq/systems/blob/main/INSTALL.md',
+      'https://github.com/starbayhq/starship-dawn/blob/main/backgrounds/01-first-light.webp',
+      `${docs}/appearance.md#show-the-sunrise-in-bash`,
       site.maker.website,
       site.omarchy,
       site.repo,
@@ -379,13 +393,14 @@ test('404 returns a real error, stays out of search and links home', async ({ pa
   await expect(page).toHaveURL('/');
 });
 
-test('desktop pictures keep their full height and phones get their own layout', async ({ page }) => {
+test('First Light keeps its full height and phones get their own layout', async ({ page }) => {
   await page.goto('/');
+  await expect(page.locator('#parts cite')).toHaveText('First Light');
   for (const width of [390, 1440]) {
     await page.setViewportSize({ width, height: 900 });
-    for (const name of ['desktop', 'theme', 'windows', 'systems-overview', 'systems-tasks', 'systems-insights']) {
-      const group = name.startsWith('systems-') ? 'systems' : 'desktop';
-      if (name !== 'windows') await page.locator(`input[name="${group}"][value="${name}"]`).check();
+    for (const choice of await page.locator('input:is([name="desktop"], [name="dawn"], [name="systems"])').all()) {
+      const name = await choice.inputValue();
+      await choice.check();
       const image = page.locator(`a[href="/screens/${name}.webp"] img`);
       await image.scrollIntoViewIfNeeded();
       // Switching the visible view can start a lazy load after the click.
@@ -397,11 +412,10 @@ test('desktop pictures keep their full height and phones get their own layout', 
         return { ratio: img.naturalWidth / img.naturalHeight, rendered: rect.width / rect.height };
       });
       expect(shown.rendered).toBeCloseTo(shown.ratio, 2);
-      // The Great Wave is 4335 × 2990. A wider display loses sky to Omarchy’s wallpaper fit.
-      expect(shown.ratio).toBeLessThanOrEqual(4335 / 2990);
-      // Both phone views must keep the whole 960 × 884 screen, including the bar.
-      if (width === 390 && group === 'desktop' && name !== 'windows') {
-        expect(shown.ratio).toBeCloseTo(960 / 884, 2);
+      // Omarchy fills the display. Anything wider than First Light would trim the sky.
+      expect(shown.ratio).toBeLessThanOrEqual(3840 / 2160 + 0.001);
+      if (name === 'desktop' || name === 'theme') {
+        expect(shown.ratio).toBeCloseTo(width === 390 ? 1040 / 900 : 16 / 9, 2);
       }
     }
   }
@@ -437,6 +451,8 @@ test('manifest, icons, sitemap and social image are present', async ({ request }
   const licenses = await (await request.get('/licenses.txt')).text();
   expect(licenses).toContain('SIL OPEN FONT LICENSE');
   expect(licenses).toContain('M3E Cursor contributors');
+  expect(licenses).toContain('Starship Dawn · First Light');
+  expect(licenses).toContain(readFileSync('public/screens/starship-dawn-LICENSE.txt', 'utf8'));
   expect(await (await request.get('/robots.txt')).text()).toContain('https://deck.starbayhq.com/sitemap.xml');
   expect(await (await request.get('/sitemap.xml')).text()).toContain('<loc>https://deck.starbayhq.com/</loc>');
 });
