@@ -1,7 +1,8 @@
 """Check file identity at Omarchy's instruction destinations. Never read or replace rules."""
+import hashlib
 import os
 from pathlib import Path
-import shutil
+import stat
 
 
 def rules(expected, previous):
@@ -55,13 +56,48 @@ def rules(expected, previous):
                            "unavailable": "Cannot verify against the shared file."}[state])
 
 
+def candidates(name, mise, home):
+    """Keep PATH order. Repeated directories and aliases to one file count once."""
+    found = set()
+    for directory in os.environ.get("PATH", "").split(os.pathsep):
+        path = Path(directory) / name
+        try:
+            info = path.stat()
+            if not stat.S_ISREG(info.st_mode) or not os.access(path, os.X_OK):
+                continue
+            target = path.resolve(strict=True)
+        except (OSError, RuntimeError):
+            continue
+        identity = (info.st_dev, info.st_ino)
+        if identity in found:
+            continue
+        found.add(identity)
+        if path.absolute().parent == mise / "shims":
+            source = "mise-shim"
+        elif target.is_relative_to(mise / "installs"):
+            source = "mise"
+        elif target.is_relative_to("/usr"):
+            source = "system"
+        elif target.is_relative_to(home):
+            source = "user"
+        else:
+            source = "other"
+        # A shim and the manager it points to can behave differently.
+        yield source, hashlib.sha256(os.fsencode(f"{source}/{target}/{identity}/{info.st_mtime_ns}")).hexdigest()
+
+
 def tool(name):
-    if shutil.which(name, path=os.environ.get("PATH", "")):
-        return dict(status="ok", detail="Found on this PATH.", on_path=True)
     # Look for executable files only. Do not invoke mise, a shim or a shell startup file.
     home = Path.home()
     data = Path(os.environ.get("XDG_DATA_HOME") or home / ".local/share")
     mise = Path(os.environ.get("MISE_DATA_DIR") or data / "mise")
+    matches = list(candidates(name, mise, home))
+    if matches:
+        sources = [source for source, _ in matches]
+        detail = f"First on PATH is {sources[0]}."
+        if len(sources) > 1:
+            detail += " Also on PATH, " + ", ".join(sources[1:]) + "."
+        return dict(status="ok", detail=detail, on_path=True, sources=sources, _identity=matches[0][1])
     pnpm = Path(os.environ.get("PNPM_HOME") or data / "pnpm")
     dirs = [home / ".local/bin", pnpm, pnpm / "bin", Path("/usr/bin")]
     runtime = {"bundle": "ruby", "rails": "ruby", "npm": "node", "pnpm": "node"}.get(name, name)

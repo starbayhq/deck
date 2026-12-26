@@ -1,6 +1,9 @@
 # Disposable graphical tests
 
-Run these optional checks as an ordinary user. Neither runs during setup or in the doctor.
+Run these optional checks as an ordinary user with a running systemd user manager. Neither
+runs during setup or in the doctor. Each invocation starts a temporary user service in the
+caller's slice, so the slice's memory limits still apply. If the service cannot start, the
+helper stops before launching a test.
 
 ## Check browser rendering and input
 
@@ -28,10 +31,11 @@ service activation. Xwayland and access to the system bus through the environmen
 Use an explicit executable path for tools outside `/usr/bin`. Use a native Wayland backend.
 
 The test's exit status passes through. Exit 2 indicates invalid wrapper arguments and 3
-indicates a setup or browser failure. On exit or interruption the helper stops its process
-groups and removes its private temporary home under `/tmp`. Save test results outside that
-directory and keep large build artifacts on disk.
+indicates a setup or browser failure. When the command finishes or you interrupt the helper,
+systemd stops the service's remaining processes, including workers that started a new
+session. Concurrent tests have separate services. The helper then removes the private home
+under `/tmp`. Save test results outside that directory and keep large build artifacts on disk.
 
-Use foreground programs only. A process that detaches into another session may survive cleanup.
-The test runs as you and can still access files and the network. Use a disposable VM for
-untrusted code, system changes or a real Omarchy session.
+Keep the test in the foreground until its work is done. A separate service started by the
+test has its own lifetime. The test runs as you and can still access files and the network.
+Use a disposable VM for untrusted code, system changes or a real Omarchy session.

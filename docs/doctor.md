@@ -54,11 +54,11 @@ Run once and inspect warnings first. To keep the current state for comparison, r
 ./doctor.sh --since-boot
 ```
 
-Look at `change` and `previous`. A fresh warning or another incident in an already yellow journal row is `new`. A warning that cleared is `resolved`. Memory and slice checks also flag a new threshold crossing and report `improved` if only some issues clear. Other rows are `unchanged`, `added` or `unverified`. The exit code reflects current health, including existing warnings. Comparisons use status and incident timestamps. They ignore routine fluctuations in free RAM, disk usage and other measurements.
+Look at `change` and `previous`. A fresh warning or another incident in an already yellow journal row is `new`. A warning that cleared is `resolved`. Memory and slice checks also flag a new threshold crossing and report `improved` if only some issues clear. A slice can show `activity` when counters increased or reset without a change in health. Other rows are `unchanged`, `added` or `unverified`. The exit code reflects current health, including existing warnings. Routine fluctuations in free RAM and disk usage are ignored.
 
-The optional `--since-baseline` and `--since-boot` windows apply only to journal checks. The former uses the start of the saved default-window check. Keep the selection identical, including the order of tools, slices and directories, `--usage` and any agent options. A boot-only baseline is separate. Missing or unusable state reports a partial check. Save and compare are local and cannot be combined with `--share`.
+Both `--compare` and `--since-baseline` show [slice counter changes](#memory-and-freezes). Use `--compare` for changes across all checks, including [the selected executables](#missing-tools). Use `--since-baseline` to limit journal checks to incidents since the start of the saved default-window check. Keep the selection identical, including the order of tools, slices and directories, `--usage` and any agent options. A `--since-boot` baseline is separate. Missing or unusable state reports a partial check. Save and compare are local and cannot be combined with `--share`.
 
-Baselines live in the private `$XDG_STATE_HOME/starbay-deck/doctor` directory (normally under `~/.local/state`). Each contains timestamps, hashed check identifiers, statuses, warning categories and the agent types to recheck. Paths, file contents, command output and raw measurements stay out. Keep the folder private on this machine. If you no longer need a baseline, removing its JSON file loses only that comparison point.
+Baselines live in the private `$XDG_STATE_HOME/starbay-deck/doctor` directory (normally under `~/.local/state`). Each contains timestamps, hashed check identifiers, statuses, warning categories, agent types to recheck, available slice counters and fingerprints of slices and selected executables. Paths, file contents and command output stay out. Older baselines still work. Save a new one to start comparing counters and executables. Removing a baseline loses only that comparison point.
 
 A caller can add a result with `--observation NAME=STATUS` for each short, public label. Use `ok`, `warning` or `unavailable`. Deck records the status on trust and never runs kit code.
 
@@ -80,6 +80,12 @@ This is a manual log. It never applies, restarts, resumes or authorizes anything
 ## Memory and freezes
 
 For each slice, `current_bytes` and `peak_bytes` include file cache. The doctor subtracts inactive file cache from current use to estimate `working_set_bytes`. If the cache reading is missing or inconsistent, the estimate is `null` and warnings use raw usage. The kernel still counts cache toward limits. Check for actual stalls and kills separately.
+
+To measure a job, save a baseline with `--slice NAME.slice` before starting it. Repeat with `--compare` afterwards. `counters` holds lifetime totals for the slice and its descendants. `counter_delta` shows the increase since the baseline. Avoid adding a parent and child together.
+
+- `high` counts throttling events. `some_us` and `full_us` measure time in microseconds when some or all runnable work stalled for memory. These increases are informational.
+- New `max` events (hitting the hard limit), `oom` events or `oom_kill` events trigger a warning. Hitting a limit can cause reclaim without a kill.
+- `counter_state` is `partial` when readings are missing. A reboot, recreated slice or decreasing counter gives `reset` and no delta. Save a new baseline for that slice.
 
 Check `./doctor.sh --since-boot` first. For a seven-day view use the default. `oom` separates system-wide kernel kills, limits on a group of processes (cgroup) and systemd-oomd kills. Check the affected group’s budget before changing a machine-wide limit. A kernel victim under a requested slice can appear under its parents too. This identifies affected work without assigning blame.
 
@@ -103,7 +109,9 @@ Look for missing files, broken links or separately owned instructions. Check eac
 
 ## Missing tools
 
-From a fresh terminal run `./doctor.sh --tool node --save-baseline`. Run `./doctor.sh --tool node --compare` from the agent to spot a lost command on its PATH. If missing, the doctor looks for executable files in common system, user, pnpm and mise install directories. A true `found_elsewhere` indicates an executable exists. Confirm which runtime is active separately. Check the existing selection before installing anything. No profile is sourced.
+From a fresh terminal run `./doctor.sh --tool node --save-baseline`. Run `./doctor.sh --tool node --compare` from the agent. `sources` lists distinct executable files in PATH order by location (`mise-shim`, `mise`, `system`, `user` or `other`). Another copy later on PATH is informational. `executable-changed` warns if the first file's source, resolved location, identity or modification time changed. An upgrade can also trigger this warning. A shared shim can select different versions behind the same file.
+
+If missing, the doctor looks for executable files in common system, user, pnpm and mise install directories. A true `found_elsewhere` indicates an executable exists. Confirm which runtime is active separately. Check the existing selection before installing anything. No profile is sourced.
 
 ## Limit a foreground job
 

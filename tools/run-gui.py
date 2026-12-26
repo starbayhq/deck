@@ -16,17 +16,16 @@ USAGE = "Usage: ./tools/run-gui.py --browser | -- COMMAND [ARG...]"
 
 @contextmanager
 def child(argv, env, **options):
-    # A dedicated process group lets us stop foreground helpers and their workers.
+    # Reap direct children here. systemd stops any remaining descendants.
     with subprocess.Popen(argv, env=env, start_new_session=True, **options) as proc:
         try:
             yield proc
         finally:
-            with suppress(ProcessLookupError):
-                os.killpg(proc.pid, signal.SIGTERM)
-            with suppress(subprocess.TimeoutExpired):
+            proc.terminate()
+            try:
                 proc.wait(timeout=1)
-            with suppress(ProcessLookupError):
-                os.killpg(proc.pid, signal.SIGKILL)
+            except subprocess.TimeoutExpired:
+                proc.kill()
 
 
 def wait_for(proc, filename):
@@ -135,7 +134,69 @@ def interrupt(number, frame):
     raise SystemExit(128 + number)
 
 
+def worker(root):
+    # Only the isolated service runs this side. Keep arguments out of the unit
+    # description and ExecStart, and acknowledge startup before launching helpers.
+    request = root / "request.json"
+    argv = json.loads(request.read_text())
+    request.unlink()
+    for number in (signal.SIGTERM, signal.SIGHUP, signal.SIGINT, signal.SIGALRM):
+        signal.signal(number, interrupt)
+    home = root / "home"
+    home.mkdir(mode=0o700)
+    folder = str(home)
+    env = dict(PATH="/usr/bin", HOME=folder, XDG_RUNTIME_DIR=folder, TMPDIR=folder,
+               LANG="C.UTF-8", DBUS_SYSTEM_BUS_ADDRESS="disabled:", DBUS_SESSION_BUS_ADDRESS="disabled:")
+    if argv == ["--browser"]:
+        signal.alarm(25)
+        try:
+            return browser(home, env)
+        finally:
+            signal.alarm(0)
+    return desktop(home, env, argv[1:])
+
+
+def isolated(root, argv):
+    # A transient service, unlike a process group, also collects workers that
+    # start a new session. Keep the temporary home until the whole unit stops.
+    unit = root.name + ".service"
+    request = root / "request.json"
+    request.write_text(json.dumps(argv))
+    command = ["/usr/bin/systemd-run", "--user", "--quiet", "--collect", "--pipe", "--wait",
+               "--same-dir", "--slice-inherit", "--expand-environment=no", "--service-type=exec",
+               "--property=KillMode=control-group", "--property=TimeoutStopSec=1s", "--unit=" + unit,
+               "--description=Deck GUI test", "--", "/usr/bin/env", "-i", "/usr/bin/python3", "-IBS",
+               Path(__file__).resolve(), "--worker", root]
+    interrupted = 0
+
+    def stop(number, _):
+        nonlocal interrupted
+        interrupted = number
+
+    for number in (signal.SIGTERM, signal.SIGHUP, signal.SIGINT):
+        signal.signal(number, stop)
+    with subprocess.Popen(command, start_new_session=True) as manager:
+        while manager.poll() is None:
+            # An interrupt can arrive before systemd knows this unit. Only stop
+            # a service that has actually picked up this invocation's request.
+            if interrupted and not request.exists():
+                subprocess.run(["/usr/bin/systemctl", "--user", "stop", unit], stderr=subprocess.DEVNULL)
+                break
+            with suppress(subprocess.TimeoutExpired):
+                manager.wait(timeout=0.1)
+    if interrupted:
+        return 128 + interrupted
+    if request.exists():
+        raise RuntimeError("A running systemd user manager with slice inheritance is required")
+    return manager.returncode if manager.returncode >= 0 else 128 - manager.returncode
+
+
 def main(argv):
+    if len(argv) == 2 and argv[0] == "--worker" and os.geteuid() != 0:
+        root = Path(argv[1])
+        if root.parent == Path("/tmp") and root.name.startswith("deck-gui-") and (
+                Path("/proc/self/cgroup").read_text().strip().endswith("/" + root.name + ".service")):
+            return worker(root)
     if argv == ["--help"]:
         print(USAGE)
         return 0
@@ -144,18 +205,8 @@ def main(argv):
         return 2
     if os.geteuid() == 0:
         raise RuntimeError("Run as an ordinary user")
-    for number in (signal.SIGTERM, signal.SIGHUP, signal.SIGINT, signal.SIGALRM):
-        signal.signal(number, interrupt)
     with tempfile.TemporaryDirectory(prefix="deck-gui-", dir="/tmp") as folder:
-        env = dict(PATH="/usr/bin", HOME=folder, XDG_RUNTIME_DIR=folder, TMPDIR=folder,
-                   LANG="C.UTF-8", DBUS_SYSTEM_BUS_ADDRESS="disabled:", DBUS_SESSION_BUS_ADDRESS="disabled:")
-        if argv == ["--browser"]:
-            signal.alarm(25)
-            try:
-                return browser(Path(folder), env)
-            finally:
-                signal.alarm(0)
-        return desktop(Path(folder), env, argv[1:])
+        return isolated(Path(folder), argv)
 
 
 if __name__ == "__main__":

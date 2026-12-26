@@ -1,5 +1,6 @@
 """Local observations only. A failed probe leaves the other results usable."""
 import argparse
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -91,6 +92,26 @@ def working_set(group, current):
     return None
 
 
+def slice_history(group):
+    # Both counters and PSI totals belong to this cgroup's lifetime, not to its name.
+    try:
+        boot = (PROC / "sys/kernel/random/boot_id").read_text().strip()
+        generation = hashlib.sha256(f"{boot}/{group.stat().st_ino}".encode()).hexdigest() if boot else None
+    except OSError:
+        generation = None
+    counters = {}
+    for filename, pattern, suffix in (
+        ("memory.events", r"^(high|max|oom|oom_kill) ([0-9]+)$", ""),
+        ("memory.pressure", r"^(some|full) .*total=([0-9]+)$", "_us"),
+    ):
+        try:
+            text = (group / filename).read_text()
+            counters.update({name + suffix: int(value) for name, value in re.findall(pattern, text, re.M)})
+        except (OSError, ValueError):
+            continue
+    return generation, counters
+
+
 def slice_limits(unit):
     props = ("ActiveState,NeedDaemonReload,ControlGroup,MemoryCurrent,MemoryPeak,"
              "EffectiveMemoryHigh,EffectiveMemoryMax,MemorySwapCurrent")
@@ -107,6 +128,7 @@ def slice_limits(unit):
     if not group.is_absolute() or ".." in group.parts or group.name != unit:
         raise ValueError
     group = CGROUP / group.relative_to("/")
+    generation, counters = slice_history(group)
     working = working_set(group, current)
     usage = current if working is None else working
     limits = []
@@ -127,9 +149,12 @@ def slice_limits(unit):
         detail += " Throttling threshold exceeds the hard limit."
     if reload:
         detail += " Unit files changed since the last reload."
+    if "high" in counters:
+        detail += f" {counters['high']} high events since slice creation."
     issues = [name for name, active in (("high-above-max", high > maximum), ("needs-reload", reload),
               ("near-cap", usage * 10 >= maximum * 9), ("throttling", usage >= high)) if active]
     return row(detail, bool(issues), issues=issues, current_bytes=current, peak_bytes=peak,
+               _identity=generation, counters=counters,
                working_set_bytes=working, high_bytes=high, max_bytes=maximum,
                swap_bytes=swap, swap_max_bytes=swap_max, needs_reload=reload)
 
@@ -256,6 +281,8 @@ def inspect(args, before):
     for name, status in sorted(args.observation.items()):
         checks.append(dict(name="observation", subject=name, status=status, detail="Reported by caller."))
     for item in checks:
+        if before:
+            health_state.activity(item, before, args.compare)
         if item["status"] != "ok" and item["name"] in GUIDES:
             item["guide"] = "docs/doctor.md#" + GUIDES[item["name"]]
 
@@ -290,7 +317,7 @@ def main():
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--save-baseline", action="store_true", help="Replace this selection's local baseline")
     mode.add_argument("--compare", action="store_true", help="Compare with the saved baseline")
-    mode.add_argument("--since-baseline", action="store_true", help="Limit journal checks to after baseline")
+    mode.add_argument("--since-baseline", action="store_true", help="Show journal incidents and slice activity since baseline")
     parser.add_argument("--since-boot", action="store_true", help="Limit journal checks to this boot")
     args = parser.parse_args()
     if args.guide:
@@ -345,6 +372,8 @@ def main():
                          else "No usable baseline for this selection. Review the options and local state.",
                          guide="docs/doctor.md#compare-checks")
         result["checks"].append(issue)
+    for item in result["checks"]:
+        item.pop("_identity", None)
     if args.json or args.share:
         print(json.dumps(result, indent=2))
     else:

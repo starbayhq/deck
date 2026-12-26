@@ -152,6 +152,12 @@ with tempfile.TemporaryDirectory() as tmp:
     assert run(3, *selection, "--compare")["checks"][-1]["name"] == "baseline"
     assert get(run(3, *selection, "--since-baseline"), "oom")["status"] == "unavailable"
     assert not (root / "state").exists()
+    boot = root / "sys/kernel/random/boot_id"
+    boot.parent.mkdir(parents=True)
+    boot.write_text("private-boot")
+    events, pressure = group / "memory.events", group / "memory.pressure"
+    events.write_text("high 956\nmax 8\noom 2\noom_kill 1\n")
+    pressure.write_text("some avg10=0.00 total=50\nfull avg10=0.00 total=25\n")
     baseline = run(0, *selection, "--save-baseline")
     assert get(baseline, "agents", "codex")["state"] == "linked"
     assert get(baseline, "volume")["status"] == "ok"
@@ -160,6 +166,49 @@ with tempfile.TemporaryDirectory() as tmp:
     stored, = (root / "state/starbay-deck/doctor").glob("*.json")
     assert stored.stat().st_mode & 0o777 == 0o600 and stored.parent.stat().st_mode & 0o777 == 0o700
     assert all(value not in stored.read_text() for value in ("private", "secret", tmp, "custom", "detail"))
+    assert "_identity" not in json.dumps(baseline)
+    # High events and PSI are informational. A new hard-cap hit or OOM warrants inspection.
+    events.write_text("high 959\nmax 8\noom 2\noom_kill 1\n")
+    pressure.write_text("some avg10=0.00 total=1500\nfull avg10=0.00 total=60\n")
+    sample = get(run(0, *selection, "--compare"), "slice", "secret.slice")
+    assert sample["change"] == "activity" and sample["counter_state"] == "complete"
+    assert sample["counter_delta"] == dict(high=3, max=0, oom=0, oom_kill=0, some_us=1450, full_us=35)
+    events.write_text("high 959\nmax 10\noom 3\noom_kill 2\n")
+    sample = get(run(1, *selection, "--compare"), "slice", "secret.slice")
+    assert sample["change"] == "new" and sample["issues"] == ["events-max", "events-oom", "events-oom_kill"]
+    shared = run(1, *selection, "--since-baseline", "--share")
+    assert all(set(c)=={"name","status"} for c in shared["checks"])
+    boot.write_text("next-boot")
+    assert get(run(0, *selection, "--compare"), "slice", "secret.slice")["counter_delta"] is None
+    boot.write_text("private-boot")
+    events.write_text("high 8\n")
+    assert get(run(0, *selection, "--compare"), "slice", "secret.slice")["counter_state"] == "reset"
+    events.write_text("high 956\n")
+    pressure.unlink()
+    assert get(run(0, *selection, "--compare"), "slice", "secret.slice")["counter_state"] == "partial"
+    run(0, *selection, "--save-baseline")
+    assert get(run(0, *selection, "--compare"), "slice", "secret.slice")["counter_state"] == "partial"
+    # A second source on PATH is harmless until it takes precedence. Never execute the file.
+    alt = root / "mise/installs/node/42/bin"
+    alt.mkdir(parents=True)
+    (alt / "secret").write_text(f'#!/bin/sh\n/usr/bin/touch "{root}/private"\n')
+    (alt / "secret").chmod(0o700)
+    alias = root / "alias"
+    alias.mkdir()
+    (alias / "secret").symlink_to(root / "secret")
+    os.environ["PATH"] = os.pathsep.join([tmp, str(alias), str(alt)])
+    tool = get(run(0, *selection, "--compare"), "tool", "secret")
+    assert tool["sources"] == ["user","mise"] and tool["change"] == "unchanged"
+    os.environ["PATH"] = os.pathsep.join([str(alt), tmp])
+    tool = get(run(1, *selection, "--compare"), "tool", "secret")
+    assert tool["sources"] == ["mise","user"] and tool["issues"] == ["executable-changed"]
+    assert tool["change"] == "new" and not (root / "private").exists()
+    os.environ["PATH"] = tmp
+    # A pre-upgrade baseline still compares all existing checks without inventing activity.
+    old = json.loads(stored.read_bytes())
+    del old["samples"]
+    stored.write_text(json.dumps(old))
+    assert all(c["change"] == "unchanged" for c in run(0, *selection, "--compare")["checks"])
     # A baseline taken in an agent still compares unrelated checks from a normal terminal.
     account = root / "private-account"
     account.mkdir()

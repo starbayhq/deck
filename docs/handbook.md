@@ -21,13 +21,14 @@ From a trusted Deck checkout on the [tested Omarchy version](v0.1.md), start wit
 | Check what changed after maintenance | [Compare checks](doctor.md#compare-checks) and [track unfinished work](doctor.md#maintenance-history) |
 | Check an agent’s instructions and tools | [Inspect links](doctor.md#agent-instructions) and [compare PATHs](doctor.md#missing-tools) |
 | Keep test windows and build files separate | [Use a private display or browser](isolated-gui.md) and [temporary disk space](doctor.md#disk-backed-scratch-space) |
-| Rehearse setup and undo without changing this PC | [Test a setting in a disconnected guest](rehearse-vm.md) |
+| Rehearse setup and undo without changing this PC | [Test one setting or a full Flight Kit in a guest](rehearse-vm.md) |
 | Review a copied configuration update | [Compare both templates with the installed copy](copied-config.md) |
 | Check for private data before sharing | [Scan tracked or staged files](private-check.md) |
 | Inspect a project before running it | Run [`./tools/project.sh --json DIRECTORY`](../tools/project.sh) to check Ruby, Node, Go and mise filenames. It reads no project code and runs no installers. Exit 3 means review the reported issues. |
 | Change the font size, editor or player | [Find the file to edit](../config/README.md) |
 | Keep my Bash files, links and overrides | [Bring existing settings](personalization.md) |
-| Save work I haven't pushed | [Keep a private Git backup](personalization.md#keep-local-git-work) of a Flight Kit or project, including tracked edits. |
+| Save work I haven't pushed | [Check for local Git work](git-work.md) and [back up commits and tracked edits](personalization.md#keep-local-git-work) |
+| Keep a verified copy of both sources | [Create and test a recovery archive](recovery-archive.md) |
 | Move to a new computer | [Save what the kit doesn't hold, then set it up again](personalization.md#move-to-a-new-computer) |
 | Ask an agent to set up my copy | [Review the same plan in JSON](installation.md#agents-and-scripts) |
 | See what Deck owns | Run `./check.sh` for the theme and plugins or `./check.sh --flight-kit "$HOME/flight-kit"` for your copy. |

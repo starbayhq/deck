@@ -3,13 +3,13 @@ set -Eeuo pipefail
 [[ $PWD == /run/deck-trial && $EUID == 0 && -b /dev/vdb && $(systemd-detect-virt) == kvm &&
    $(readlink /proc/self/ns/mnt) != "$(readlink /proc/1/ns/mnt)" ]] || exit 2
 phase=$1
-[[ $phase == update || $phase == setup || $phase == offline ]]
+[[ $phase =~ ^(update|setup|offline|cache|kit|verify|undo)$ ]]
 trap 'echo "Deck trial failed on guest line $LINENO"' ERR
 trap 'systemctl --no-block poweroff' EXIT
 echo
 echo "Deck trial $phase on Omarchy $(pacman -Q omarchy | cut -d" " -f2), kernel $(uname -r)"
 [[ $(id -u omarchy) == 1000 ]]
-if [[ $phase != offline ]]; then
+if [[ $phase == update || $phase == setup || $phase == cache ]]; then
     # Only DHCP, the QEMU resolver and public HTTPS from the test guest.
     nft -f - <<'RULES'
 table inet decktrial {
@@ -23,19 +23,21 @@ table inet decktrial {
     }
 }
 RULES
+else
+    [[ $(ls /sys/class/net) == lo ]]
 fi
 
 # Borrow only the test user's desktop variables, never source a profile.
 user=(runuser -u omarchy -- env HOME=/home/omarchy XDG_RUNTIME_DIR=/run/user/1000
     DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/1000/bus TERM=xterm-256color)
-for attempt in {1..90}; do
+for _ in {1..90}; do
     if "${user[@]}" systemctl --user is-active --quiet graphical-session.target 2>/dev/null; then break; fi
     sleep 1
 done
 mapfile -t session < <("${user[@]}" systemctl --user show-environment |
     grep -E '^(HYPRLAND_INSTANCE_SIGNATURE|WAYLAND_DISPLAY|DISPLAY|XDG_CURRENT_DESKTOP|OMARCHY_PATH|XDG_DATA_DIRS|XDG_SESSION_TYPE)=')
 user+=("${session[@]}")
-for attempt in {1..60}; do
+for _ in {1..60}; do
     if "${user[@]}" timeout 3 omarchy-shell idle status >/dev/null 2>&1; then break; fi
     sleep .5
 done
@@ -70,7 +72,7 @@ install_step() {
         | .plan_id' <<<"$preview")
     owner ./install.sh "$@" --yes --expect-plan "$id" --json |
         jq -e --arg mode "$phase" '.ready and
-            (if $mode=="offline" then .applied==false and .changes==[] else .applied end)' >/dev/null
+            (if $mode=="offline" or $mode=="verify" then .applied==false and .changes==[] else .applied end)' >/dev/null
     owner ./check.sh "$@" --json | jq -e '.ready and all(.actions[]; .status=="present")' >/dev/null
 }
 
@@ -80,15 +82,79 @@ plugins_off() {
         ! owner omarchy-shell hatchway ping >/dev/null 2>&1
 }
 restart_shell() {
-    local attempt
     owner omarchy restart shell
-    for attempt in {1..60}; do
+    for _ in {1..60}; do
         if owner omarchy-shell shell ping >/dev/null 2>&1; then return 0; fi
         sleep .5
     done
     return 1
 }
 commit() { owner git -C "$home/.config/omarchy/plugins/starbay.$1" rev-parse "${2:-HEAD}"; }
+
+undo_step() {
+    local id
+    id=$(owner ./uninstall.sh "$@" --dry-run --json |
+        jq -er 'select(.ready and any(.actions[]; .status=="pending") and
+            all(.actions[]; .status!="preserved")) | .plan_id')
+    owner ./uninstall.sh "$@" --yes --expect-plan "$id" --json |
+        jq -e '.ready and .applied and all(.actions[]; .status=="present")' >/dev/null
+}
+
+# A full kit has one online preparation boot, then runs with no adapter.
+if [[ $phase == cache ]]; then
+    owner tar -xzf - -C "$home" <public.tar.gz
+    mapfile -t names <requests
+    cd "$deck"
+    owner omarchy hyprland monitor resolution 1440x900
+    install_step
+    plugins_off
+    if [[ " ${names[*]} " == *" zed "* ]] && ! pacman -T vulkan-driver >/dev/null; then
+        pacman -S --needed --noconfirm vulkan-swrast
+    fi
+    pacman -Sw --needed --noconfirm -- "${names[@]}"
+    echo
+    echo 'Deck trial passed cache'
+    exit
+fi
+
+if [[ $phase == kit || $phase == verify || $phase == undo ]]; then
+    data=$PWD
+    cd "$deck"
+    args=(--flight-kit "$kit")
+    # A kit may supply explicit test assertions. Run them only as the guest
+    # desktop user, offline and outside the temporary package grant.
+    check_kit() {
+        if [[ -f $kit/tests/verify-kit.bash ]]; then
+            (cd "$kit" && owner bash tests/verify-kit.bash "$phase" "$deck")
+        fi
+    }
+    case $phase in
+        kit)
+            owner mkdir "$kit"
+            owner tar -xf - -C "$kit" <"$data/kit.tar"
+            wanted=$(jq -Rsc 'split("\n")|map(select(length>0))' "$data/requests")
+            plan=$(owner ./install.sh "${args[@]}" --dry-run --json)
+            packages=$(jq -er --argjson wanted "$wanted" 'select(.ready and .packages.requested==$wanted
+                and (.packages.missing - $wanted)==[])| .packages.missing | join(" ")' <<<"$plan")
+            if [[ -n $packages ]]; then grant "/usr/bin/pacman -S --noconfirm --needed -- $packages"; fi
+            install_step "${args[@]}"
+            if [[ -n $packages ]]; then umount /etc/sudoers; fi
+            check_kit
+            ;;
+        verify)
+            install_step
+            install_step "${args[@]}"
+            check_kit
+            ;;
+        undo)
+            check_kit
+            undo_step --flight-kit "$kit"
+            undo_step
+            ;;
+    esac
+    echo "Deck trial passed $phase"
+    exit
+fi
 
 if [[ $phase == setup ]]; then
     owner tar -xzf - -C "$home" <public.tar.gz
@@ -128,7 +194,7 @@ if [[ $phase == setup ]]; then
     if [[ -n $packages ]]; then umount /etc/sudoers; fi
     owner ./tests/workstation.sh
     owner omarchy-shell shell summon arpitjalan.jotdown '{"text":"A sample note"}'
-    for attempt in {1..40}; do
+    for _ in {1..40}; do
         if grep -qrFx 'A sample note' "$home/Documents/JotDown" 2>/dev/null; then break; fi
         sleep .5
     done
@@ -173,7 +239,7 @@ echo 'Deck trial restored palettes and repeated both plans offline without chang
 
 # Verify mapped windows on the actual compositor, not just running processes.
 window() {
-    for attempt in {1..120}; do
+    for _ in {1..120}; do
         if owner hyprctl -j clients | jq -e --arg class "$1" \
             'any(.[]; .mapped and (.class|test($class;"i")))' >/dev/null; then return; fi
         sleep .3
@@ -191,7 +257,7 @@ window 'zed'
 # Opening Zed again makes it save a setting beside Deck's. Undo has to cope.
 owner systemd-run --user --collect --quiet --property=ExitType=cgroup \
     --setenv=ZED_ALLOW_EMULATED_GPU=1 zeditor
-for attempt in {1..40}; do
+for _ in {1..40}; do
     if grep -q cli_default_open_behavior "$home/.config/zed/settings.json"; then
         echo 'Deck trial Zed added its own setting'
         break
@@ -201,6 +267,7 @@ done
 echo 'Deck trial Ghostty and Zed windows opened'
 owner ffmpeg -nostdin -loglevel error -f lavfi -i testsrc2=s=480x270:r=24 \
     -f lavfi -i sine=frequency=440 -t 5 -c:v mpeg4 -c:a aac "$home/clip.mp4"
+# shellcheck disable=SC2016 # mpv expands the frame property itself.
 owner mpv --keep-open=no --vo=gpu --gpu-api=opengl --gpu-sw=yes --ao=pipewire \
     --term-status-msg='Frame ${estimated-frame-number}' "$home/clip.mp4" >/run/deck-trial/player 2>&1 &
 player=$!
@@ -211,14 +278,6 @@ grep -Fq 'VO: [gpu]' /run/deck-trial/player
 grep -Eq 'Frame [1-9][0-9]+' /run/deck-trial/player
 echo 'Deck trial video frames and PipeWire playback verified'
 
-undo_step() {
-    local id
-    id=$(owner ./uninstall.sh "$@" --dry-run --json |
-        jq -er 'select(.ready and any(.actions[]; .status=="pending") and
-            all(.actions[]; .status!="preserved")) | .plan_id')
-    owner ./uninstall.sh "$@" --yes --expect-plan "$id" --json |
-        jq -e '.ready and .applied and all(.actions[]; .status=="present")' >/dev/null
-}
 # Turn them on as an owner would, and take the command, the key and the plugins out again.
 # Use the reviewed Comet, because the update can have brought a later one.
 source lib/plugins.sh

@@ -12,8 +12,18 @@ check_usage
 check_usage --
 check_usage --browser extra
 check_usage --browser -- true
+check_usage --worker /tmp/deck-gui-fixture
 if (( EUID == 0 )); then
     echo 'SKIP disposable GUI and browser tests (require an ordinary user)'
+    exit 0
+fi
+
+rc=0
+DBUS_SESSION_BUS_ADDRESS=unix:path=/dev/null/no-bus XDG_RUNTIME_DIR=/dev/null \
+    "$gui" -- true 2>/dev/null || rc=$?
+[[ $rc == 3 ]]
+if ! systemctl --user show -p Version --value >/dev/null 2>&1; then
+    echo 'SKIP disposable GUI and browser tests (require a systemd user manager)'
     exit 0
 fi
 
@@ -45,18 +55,53 @@ if [[ -x /usr/bin/sway && -x /usr/bin/dbus-daemon ]]; then
     ' test 'two words' "\$HOME" '') || rc=$?
     [[ $rc == 17 && -n $folder && ! -e $folder ]]
     python3 -IBS - "$gui" <<'PY'
+import os
+import select
 import subprocess
 import sys
 from pathlib import Path
 
-with subprocess.Popen([sys.argv[1], "--", "sh", "-c", 'echo "$HOME $$"; exec sleep 10'],
-                      stdout=subprocess.PIPE, text=True) as job:
-    folder, pid = job.stdout.readline().split()
-    job.terminate()
-    assert job.wait(timeout=4) == 143
-    assert not Path(folder).exists() and not Path("/proc", pid).exists()
+# Leave a grandchild in another session that ignores SIGTERM. Keep both
+# fixtures short-lived even when the wrapper under test has a regression.
+program = """
+import os, select, subprocess, sys
+detached = subprocess.Popen(["sh", "-c", 'trap "" TERM; echo $$; exec sleep 20'],
+                            start_new_session=True, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE)
+assert os.getcwd() == sys.argv[1]
+print(os.environ["HOME"], os.getpid(), int(detached.stdout.readline()), flush=True)
+select.select([sys.stdin], [], [], 15)
+sys.exit(17)
+"""
+
+def start():
+    return subprocess.Popen([sys.argv[1], "--", "python3", "-IBS", "-c", program, os.getcwd()],
+                            stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True)
+
+def inspect(job):
+    assert select.select([job.stdout], [], [], 8)[0]
+    folder, pid, detached = job.stdout.readline().split()
+    root = Path(folder).parent
+    assert os.getsid(int(detached)) == int(detached)
+    group = Path("/proc", pid, "cgroup").read_text().strip()
+    assert group.endswith("/" + root.name + ".service")
+    assert group == Path("/proc", detached, "cgroup").read_text().strip()
+    caller = Path("/proc/self/cgroup").read_text().strip()
+    if f"/user@{os.getuid()}.service/" in caller:
+        assert group.rsplit("/", 1)[0] == caller.rsplit("/", 1)[0]
+    return root, Path("/proc", pid), Path("/proc", detached)
+
+with start() as first, start() as second:
+    first_paths, second_paths = inspect(first), inspect(second)
+    assert first_paths[0] != second_paths[0]
+    first.stdin.close()
+    assert first.wait(timeout=5) == 17
+    assert not any(path.exists() for path in first_paths)
+    assert all(path.exists() for path in second_paths) and second.poll() is None
+    second.terminate()
+    assert second.wait(timeout=5) == 143
+    assert not any(path.exists() for path in second_paths)
 PY
-    echo "Private compositor, bus, argument forwarding, exit status and interruption cleanup passed."
+    echo "Private displays, bus, arguments, exit status and detached worker cleanup across concurrent jobs passed."
 else
     echo 'SKIP disposable GUI (requires Sway and dbus-daemon)'
 fi

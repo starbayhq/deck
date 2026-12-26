@@ -2,27 +2,35 @@
 # Never boot the source disk writable or mount a host directory.
 set -euo pipefail
 if ! [[ $# == 2 && ( $1 == --run || $1 == --rehearse ) ||
-        $# == 4 && $1 == --rehearse && $3 == --mpv ]]; then
+        $# == 4 && $1 == --rehearse && $3 == --mpv ||
+        $# == 6 && $1 == --full && $3 == --flight-kit && $5 == --files ]]; then
     echo "Usage: ./tests/vm.sh --run READ_ONLY_IMAGE | --rehearse READ_ONLY_IMAGE [--mpv FILE]" >&2
+    echo "       ./tests/vm.sh --full READ_ONLY_IMAGE --flight-kit DIRECTORY --files LIST" >&2
     exit 2
 fi
 guest_script=vm-guest.bash
 resources=(-smp 6 -m 8192)
 extra=()
+image=$(realpath -e -- "$2")
+if [[ $1 == --full ]]; then
+    resources=(-smp 4 -m 8192)
+    kit=$(realpath -ms -- "$4")
+    list=$(realpath -ms -- "$6")
+fi
 if [[ $1 == --rehearse ]]; then
-    image=$(realpath -e -- "$2")
     guest_script=rehearse-guest.bash
     resources=(-smp 2 -m 2048)
     sample=$(realpath -ms -- "${4-$(dirname -- "$0")/../flight-kit/mpv/deck.conf}")
     [[ -f $sample && $(realpath -e -- "$sample") == "$sample" && $(stat -c %h "$sample") == 1 ]] ||
         { echo 'Use one regular mpv file without links.' >&2; exit 2; }
+fi
+if [[ $1 != --run ]]; then
     export TMPDIR=${XDG_CACHE_HOME:-$HOME/.cache}
     filesystem=$(stat -f -c %T -- "$TMPDIR")
     [[ $TMPDIR == /* && -d $TMPDIR && -O $TMPDIR && ! $filesystem =~ ^(tmpfs|ramfs)$ ]] ||
         { echo 'Use an existing disk-backed user cache.' >&2; exit 2; }
 fi
 cd -P "$(dirname -- "$0")/.."
-if [[ $1 == --run ]]; then image=$(realpath -e -- "$2"); fi
 digest=9ba6c2b3ce5b565a430d22047caf9e85e3e54c1f74f996cbd6d8056e8a3f68b8
 firmware=${OVMF_DIR:-/usr/share/edk2/x64}
 qemu_data=${QEMU_DATA_DIR:-/usr/share/qemu}
@@ -36,6 +44,10 @@ trap 'rm -rf -- "$work"' EXIT
 if [[ $1 == --rehearse ]]; then
     cat <"$sample" >"$work/sample"
     extra=(sample)
+elif [[ $1 == --full ]]; then
+    ./tests/prepare-kit.sh "$kit" "$list" "$work"
+    # Online boots get just the public export and repository package names.
+    extra=(requests)
 fi
 ./tools/export-release.sh >"$work/public.tar.gz"
 cd "$work"
@@ -51,7 +63,7 @@ credential() { printf 'type=11,value=io.systemd.credential.binary:%s=%s' "$1" "$
 wants=$(printf '[Unit]\nWants=deck-trial.service\n' | credential systemd.unit-dropin.multi-user.target)
 boot() {
     local phase=$1 unit network=(-nic none)
-    if [[ $phase == update || $phase == setup ]]; then network=(-nic "user,model=virtio-net-pci,ipv6=off"); fi
+    if [[ $phase == update || $phase == setup || $phase == cache ]]; then network=(-nic "user,model=virtio-net-pci,ipv6=off"); fi
     unit=$(credential systemd.extra-unit.deck-trial.service <<EOF
 [Unit]
 ConditionPathExists=!/etc/initrd-release
@@ -77,12 +89,17 @@ EOF
         -drive file=overlay.qcow2,if=virtio,format=qcow2 \
         -drive file=transfer.tar,if=virtio,format=raw,readonly=on \
         -smbios "$wants" -smbios "$unit" "${network[@]}" -serial null -serial file:"$phase.log"
-    tr -cd '\11\12\40-\176' <"$phase.log" | grep -E '^Deck trial ' || :
+    if [[ $mode == --full ]]; then
+        tr -d '\r' <"$phase.log" | grep -Ex 'Deck trial (passed [a-z-]+|failed on guest line [0-9]+)' || :
+    else
+        tr -cd '\11\12\40-\176' <"$phase.log" | grep -E '^Deck trial ' || :
+    fi
     if ! tr -d '\r' <"$phase.log" | grep -Fx "Deck trial passed $phase" >/dev/null; then
-        if [[ $guest_script == vm-guest.bash ]]; then tail -c 2200 "$phase.log" | tr -cd '\11\12\15\40-\176' >&2; fi
+        if [[ $mode == --run ]]; then tail -c 2200 "$phase.log" | tr -cd '\11\12\15\40-\176' >&2; fi
         exit 1
     fi
 }
+mode=$1
 if [[ $1 == --rehearse ]]; then
     boot apply
     boot recover
@@ -91,6 +108,17 @@ if [[ $1 == --rehearse ]]; then
     exit
 fi
 boot update
+if [[ $mode == --full ]]; then
+    boot cache
+    # Never reattach a network adapter to this overlay after this point.
+    tar -cf transfer.tar guest requests kit.tar
+    boot kit
+    boot verify
+    boot undo
+    qemu-img check -q overlay.qcow2
+    echo 'Full Flight Kit rehearsal passed. Reboot, unchanged repeat plans and recovery verified.'
+    exit
+fi
 boot setup
 boot offline
 qemu-img check -q overlay.qcow2

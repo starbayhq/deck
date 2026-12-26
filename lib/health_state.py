@@ -66,6 +66,7 @@ def snapshot(args, checks, started_us):
     # Remember which optional harnesses to recheck even if their directories disappear.
     data = dict(time=timestamp(), started_us=started_us,
                 agents=[c["subject"] for c in checks if c["name"] == "agents"],
+                samples={key(c): [c["_identity"], c.get("counters", {})] for c in checks if c.get("_identity")},
                 rows={key(c): [c["status"], c.get("issues", [])] for c in checks})
     with state_file(baseline_name(args), write=True) as path:
         save(path, data)
@@ -86,7 +87,47 @@ def load(args):
     for status, issues in data["rows"].values():
         if status not in ("ok", "warning") or not isinstance(issues, list) or not all(isinstance(i, str) for i in issues):
             raise ValueError
+    samples = data.get("samples", {})
+    if not isinstance(samples, dict):
+        raise ValueError
+    for identity, values in samples.values():
+        if (not re.fullmatch("[0-9a-f]{64}", identity) or not isinstance(values, dict)
+                or not all(type(v) is int and v >= 0 for v in values.values())):
+            raise ValueError
     return data
+
+
+def activity(item, before, comparing):
+    sample = before.get("samples", {}).get(key(item))
+    if not sample or item["status"] == "unavailable":
+        return
+    identity, old = sample
+    if item["name"] == "tool":
+        if comparing and item.get("on_path") and identity != item["_identity"]:
+            item.update(status="warning", issues=["executable-changed"])
+            item["detail"] += " PATH selects a different executable than the baseline."
+        return
+    if item["name"] != "slice":
+        return
+    current = item["counters"]
+    common = old.keys() & current.keys()
+    if identity != item["_identity"] or any(current[k] < old[k] for k in common):
+        item.update(counter_delta=None, counter_state="reset")
+        item["detail"] += " Slice changed or counters reset. Take a new baseline."
+        return
+    delta = {k: current[k] - old[k] for k in sorted(common)}
+    complete = common == {"high", "max", "oom", "oom_kill", "some_us", "full_us"}
+    item.update(counter_delta=delta, counter_state="complete" if complete else "partial")
+    parts = [f"{delta[k]} {k}" for k in ("high", "max", "oom", "oom_kill") if k in delta]
+    parts += [f"{delta[k] / 1000:.1f} ms {k[:-3]}" for k in ("some_us", "full_us") if k in delta]
+    if parts:
+        item["detail"] += " Since baseline, " + ", ".join(parts) + "."
+    if not complete:
+        item["detail"] += " Some counters could not be compared."
+    for k in ("max", "oom", "oom_kill"):
+        if delta.get(k):
+            item["status"] = "warning"
+            item["issues"].append("events-" + k)
 
 
 def compare(checks, before):
@@ -107,6 +148,8 @@ def compare(checks, before):
             change = "resolved"
         elif set(issues) - set(item.get("issues", [])):
             change = "improved"
+        elif item.get("counter_state") == "reset" or any((item.get("counter_delta") or {}).values()):
+            change = "activity"
         else:
             change = "unchanged"
         item.update(change=change, previous=then)
