@@ -6,9 +6,9 @@
 
 Deck is an opinionated, personal Linux workstation built on [Omarchy](https://omarchy.org/), a Linux desktop that you mostly use from the keyboard. Deck adds five parts to it. Use all of them, or only the ones you like.
 
-[![A desktop with The Great Wave as its wallpaper, a dark search window in the middle, a dock along the bottom and a black arrow for a cursor.](docs/screenshots/desktop.webp)](https://deck.starbayhq.com)
+[![A dark app launcher sits beside a rocket rising over a mountain lake at sunrise. A dock runs along the bottom of the desktop.](docs/screenshots/desktop.webp)](https://deck.starbayhq.com)
 
-*Omarchy with all of Deck's plugins turned on, in Starship Dawn's colors. Hatchway is open in the middle, Dockside is at the bottom, and Comet is the arrow on the right. The wallpaper is Hokusai's The Great Wave off Kanagawa, one of the theme's six.*
+*Omarchy with First Light, Starship Dawn’s default wallpaper. Hatchway is open in the middle, Dockside is at the bottom, and Comet is the arrow on the right.*
 
 | Part | What it is | When you get it |
 | --- | --- | --- |
