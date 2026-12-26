@@ -214,7 +214,7 @@ for name in "${names[@]}"; do
 done
 [[ -z $(leftovers) && -s $HOME/rescans && -z $(ls -A "$folder/starbay.comet/.git/hooks" 2>/dev/null) ]]
 run 0 ./check.sh
-assert_report 'all(.actions[]; .status == "present")'
+assert_report 'all(.actions[]; .status == "present" and .drift == null)'
 preview "${install[@]}"
 assert_report '[.actions[].status] | unique == ["present"]'
 apply ./uninstall.sh
@@ -616,7 +616,7 @@ for name in "${names[@]}"; do
     [[ $(own "$name" rev-parse HEAD) == "$(git -C "$tmp/$name" rev-parse HEAD)" ]]
 done
 run 0 ./check.sh
-assert_report 'all(.actions[]; .status == "present")'
+assert_report 'all(.actions[]; .status == "present" and .drift.installed != .drift.pinned)'
 apply ./uninstall.sh
 [[ -z $(ls -A "$folder") && -z $(leftovers) && ! -d $state/comet ]]
 

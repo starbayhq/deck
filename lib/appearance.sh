@@ -77,6 +77,9 @@ palette_window() {
 
 build_asset() {
     local key=$1 stage=$2 window=${3:-} theme="$current_dir/theme" mode=dark
+    # Save the public commit alongside the fingerprint, as clone_plugin does.
+    local archive=${archive_source[${key%-desktop}]:-}
+    if [[ -n $archive ]]; then echo "${archive##*/}" >"$work/$key.public"; fi
     case $key in
         dawn) prepare_archive "$key" "$stage" "${archives:+$archives/$key.tar.gz}" ;;
         afterglow)

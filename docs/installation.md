@@ -47,6 +47,8 @@ The command looks for links of yours first. If `~/.local/bin/hatchway`, `~/.loca
 
 A new default setup follows Deck’s selection on each reviewed run. Older saved lists still apply until you select `--only all`. Nothing updates in the background.
 
+`./check.sh --only all --json` reports a known revision difference in `actions[].drift` with the `installed` and `pinned` commits. It compares local Git checkouts and unchanged archives with a saved revision. Older archives may have no revision to compare. A personal fork or newer release can differ intentionally. The check stays offline and leaves your choices in place.
+
 If you already have one of them, whatever its folder is called, Deck keeps your copy and leaves it on or off as it is. A plugin you removed stays removed. If your `shell.json` still turns on a plugin that isn't installed, Deck leaves that plugin out, because it would start at once.
 
 ## Systems desktop

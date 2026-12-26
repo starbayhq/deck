@@ -62,13 +62,29 @@ stock_selection() { [[ -z $flight_kit$package_list && $choices =~ ^($stock)(,($s
 # Every action contributes its observed inputs to the approval digest.
 row() {
     local key=$1 status=$2 path=$3 effect=$4 input=${5:-} diff=${6:-} link=''
+    # Report differences without changing ownership or proposing a downgrade.
+    local pinned=${plugin_commit[$key]:-${archive_source[${key%-desktop}]:-}} installed=''
+    if [[ $operation == check && -n $pinned && ( $status == present || $status == preserved ) ]]; then
+        pinned=${pinned##*/}
+        if [[ -e $path/.git ]]; then
+            installed=$(plugin_git "$path" rev-parse --verify HEAD) || installed=''
+        elif [[ $status == present && -f $state/$key/public ]]; then
+            installed=$(<"$state/$key/public")
+        fi
+        if [[ $installed =~ ^[0-9a-f]{40}$ && $installed != "$pinned" ]]; then
+            effect+=" Installed ${installed:0:7} differs from Deck’s ${pinned:0:7}."
+        else
+            installed=''
+        fi
+    fi
     if [[ -n $flight_kit && -L ${source_file[$key]:-} && ( $status == pending || $status == present ) ]]; then
         link=$(readlink -- "${source_file[$key]}")
     fi
     printf '%s\0%s\0' "$key" "$input" >>"$work/inputs"
-    jq -cn --arg key "$key" --arg status "$status" --arg target "$path" \
+    jq -cn --arg key "$key" --arg status "$status" --arg target "$path" --arg installed "$installed" --arg pinned "$pinned" \
         --arg effect "$effect" --arg diff "$diff" --arg link "$link" --arg requires "${7:-}" --arg missing "${missing[*]}" \
         '{key:$key,status:$status,target:$target,effect:$effect} +
+         (if $installed!="" then {drift:{$installed,$pinned}} else {} end) +
          (if $requires!="" then {reason:"missing-provider",requires:$requires}
           elif $key=="packages" and $status=="pending" then
             {elevation:{required:true,interactive:(["omarchy","pkg","add"]+($missing|split(" "))),preview_again:true}}
