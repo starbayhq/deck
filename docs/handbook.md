@@ -17,6 +17,13 @@ From a trusted Deck checkout on the [tested Omarchy version](v0.1.md), start wit
 | Add another theme and keep my current one active | [Add a theme without switching](appearance.md#add-a-theme-without-switching) |
 | Try the apps and shortcuts in the screenshots | [Copy the starter Flight Kit](../flight-kit/README.md) |
 | Install a list of tools without changing my setup | [Use a separate package list](installation.md#install-a-separate-package-list) |
+| Find out why a workstation feels slow | [Check memory, storage and the desktop](doctor.md) or [limit a foreground job](doctor.md#limit-a-foreground-job) |
+| Check what changed after maintenance | [Compare checks](doctor.md#compare-checks) and [track unfinished work](doctor.md#maintenance-history) |
+| Check an agent’s instructions and tools | [Inspect links](doctor.md#agent-instructions) and [compare PATHs](doctor.md#missing-tools) |
+| Keep test windows and build files separate | [Use a private display or browser](isolated-gui.md) and [temporary disk space](doctor.md#disk-backed-scratch-space) |
+| Rehearse setup and undo without changing this PC | [Test a setting in a disconnected guest](rehearse-vm.md) |
+| Review a copied configuration update | [Compare both templates with the installed copy](copied-config.md) |
+| Check for private data before sharing | [Scan tracked or staged files](private-check.md) |
 | Inspect a project before running it | Run [`./tools/project.sh --json DIRECTORY`](../tools/project.sh) to check Ruby, Node, Go and mise filenames. It reads no project code and runs no installers. Exit 3 means review the reported issues. |
 | Change the font size, editor or player | [Find the file to edit](../config/README.md) |
 | Keep my Bash files, links and overrides | [Bring existing settings](personalization.md) |

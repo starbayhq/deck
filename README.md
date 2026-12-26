@@ -101,6 +101,12 @@ Open the Deck checkout in your coding agent and try this.
 
 The [agent guide](flight-kit/AGENTS.md) travels with your copy. Next time, open that folder and ask for a change in plain language. You can also edit the same files by hand.
 
+## Check a running desktop
+
+Run [`./doctor.sh`](docs/doctor.md) for a read-only check of memory, recent out-of-memory events, storage, old jobs, the shell and user services. No Flight Kit or installation is required. `./doctor.sh --share` prints a reduced report for you to review.
+
+Before an update, [save a local baseline](docs/doctor.md#compare-checks) and compare afterwards. For development, try a [disposable browser or display](docs/isolated-gui.md) or [disk-backed scratch space](docs/doctor.md#disk-backed-scratch-space).
+
 ## Project notes
 
 - [v0.1 release checklist and walkthrough](docs/release.md)

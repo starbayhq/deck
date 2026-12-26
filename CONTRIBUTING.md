@@ -16,6 +16,14 @@ Run these from Deck as an ordinary user. The [release checklist](docs/release.md
 ./tests/personalization.sh
 ./tests/recovery.sh
 ./tests/project.sh
+./tests/doctor.sh
+./tests/incidents.sh
+./tests/maintenance.sh
+./tests/run-gui.sh
+./tests/run-scratch.sh
+./tests/run-limited.sh
+./tests/copied-config.sh
+./tests/private-check.sh
 ./tests/shortcuts.sh
 ./tests/theme-add.sh
 ./tests/webapp.sh
@@ -24,5 +32,7 @@ Run these from Deck as an ordinary user. The [release checklist](docs/release.md
 ```
 
 Run `git diff --check` in a Git checkout. Report failures and skips with your Omarchy version. The appearance test downloads the pinned Dawn archive. The plugin test clones Hatchway, Dockside and Comet at their pinned commits into a temporary home. Leave out `--online` to use stand-ins. The optional [video test](docs/workstation.md#floating-video) uses a headless compositor. Add a file to [the release list](tools/release-files) only after reviewing it for public distribution.
+
+For a short offline install and recovery test, use the [two-boot rehearsal](docs/rehearse-vm.md). The [GUI tests](docs/isolated-gui.md) use a temporary home. The [scratch test](docs/doctor.md#disk-backed-scratch-space) creates a private directory in the user cache. Missing optional dependencies produce skips.
 
 Use a disposable Omarchy guest for real installs, upgrades and removal. Run `./tests/workstation.sh` only in a guest with the starter launchers and volume shortcuts. Press the keys, try an edit, rerun setup and verify recovery. Keep private paths, raw previews and full-wallpaper captures out of contributions. The one exception is *The Great Wave off Kanagawa*, a print in the public domain. The other wallpapers are photographs by other people.
