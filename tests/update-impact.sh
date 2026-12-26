@@ -11,6 +11,7 @@ cp lib/{local_git,health_state}.py "$deck/lib/"
 cat >"$deck/check.sh" <<'CHECK'
 #!/usr/bin/env bash
 if [[ ${FAIL:-} && $1 == --flight-kit ]]; then exit 1; fi
+if [[ $1 == --only && $2 == all ]]; then exit 1; fi
 echo '{"ready":true,"actions":[{"status":"preserved"}]}'
 CHECK
 chmod +x "$deck/check.sh"
@@ -45,6 +46,7 @@ rm "$kit/stow/test/.config/hypr/test.lua"
 commit "$kit"
 commit "$deck"
 FAIL=1 capture 3 "${preview[@]}" --record
+capture 3 "${preview[@]}" --record --deck-defaults
 capture 0 "${preview[@]}"
 jq -e '.baseline=="verified" and .deck.review==["lib/plugins.sh"] and .kit.packages_added==["ghostty"]
     and .kit.extra_packages.added==["ruby"]

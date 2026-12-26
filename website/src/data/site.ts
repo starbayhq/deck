@@ -34,9 +34,9 @@ export const parts = [
     kind: 'System monitor',
     tagline: 'Your computer. At a glance.',
     summary: 'See which apps are busy and whether they’re waiting for the processor, memory or a drive.',
-    when: 'Install separately',
+    when: 'Off until you turn it on',
     repo: 'https://github.com/starbayhq/systems',
-    install: 'https://github.com/starbayhq/systems/blob/main/INSTALL.md'
+    install: docs + '/installation.md#systems-desktop'
   },
   {
     id: 'flight-kit',

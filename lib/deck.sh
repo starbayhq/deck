@@ -10,9 +10,9 @@
 # own local state and calls choose_state.
 usage() {
     cat <<'HELP'
-./install.sh [--archives DIRECTORY]              Starship Dawn and three plugins, turned off
+./install.sh [--archives DIRECTORY]              Dawn, four inactive plugins, Systems desktop, Sunrise and Afterglow
 ./install.sh --only dawn                         Starship Dawn without the plugins
-./enable.sh all                                  Turn on Hatchway, Dockside and Comet
+./enable.sh all                                  Turn on the installed plugins
 ./install.sh --flight-kit DIRECTORY [--keep-terminal] [--keep-editor]
              [--skip-volume] [--archives DIRECTORY]
 ./install.sh --packages FILE                    Repository packages only
@@ -22,8 +22,9 @@ usage() {
 Preview install or undo with --dry-run [--json]. To apply noninteractively,
 repeat the same choices with --yes --expect-plan ID [--json].
 Deck and Flight Kit have separate recovery records. Packages stay installed.
-Earlier selections still support --only dawn,ghostty,zed,mpv,volume. Plugins can
-be named there too: hatchway, dockside, comet.
+Use --only all for the current defaults, or name the parts you want, separated
+by commas: dawn,hatchway,dockside,comet,systems,systems-desktop,sunrise,afterglow.
+Earlier selections still support ghostty,zed,mpv,volume.
 HELP
 }
 
@@ -56,7 +57,7 @@ cleanup() {
 selected() { [[ ,$choices, == *,"$1",* ]]; }
 
 # Is this Deck's own setup, without a kit or an app?
-stock_selection() { [[ -z $flight_kit$package_list && $choices =~ ^(dawn|hatchway|dockside|comet)(,(dawn|hatchway|dockside|comet))*$ ]]; }
+stock_selection() { [[ -z $flight_kit$package_list && $choices =~ ^($stock)(,($stock))*$ ]]; }
 
 # Every action contributes its observed inputs to the approval digest.
 row() {
@@ -86,7 +87,7 @@ inspect() {
     terminal=$cli_terminal editor=$cli_editor volume=$cli_volume
     : >"$work/actions"
     {
-        printf '%s\0' "$operation" "$HOME" "$state" "$flight_kit" "$terminal" "$editor" "$volume" "$archives"
+        printf '%s\0' "$operation" "$HOME" "$state" "$flight_kit" "$terminal" "$editor" "$volume" "$archives" "$defaults"
         sha256sum ./{check,install,uninstall}.sh lib/*.sh
         if [[ -d $state ]]; then fingerprint "$state"; fi
     } >"$work/inputs"
@@ -100,8 +101,13 @@ inspect() {
             read_flight_kit
         fi
         printf '%s\0' "$choices" >>"$work/inputs"
-        if selected volume || selected jotdown; then sha256sum config/hypr/* >>"$work/inputs"; fi
+        if selected volume; then sha256sum config/hypr/* >>"$work/inputs"; fi
         plan_selection
+        # Switching between a fixed list and Deck's defaults can be the only change.
+        if (( ! blocked && ! ${#changes[@]} )) && stock_selection &&
+            [[ -f $state/selection && $(<"$state/selection") != "${defaults:-$choices} "* ]]; then
+            row selection pending "$state/selection" "Remember --only ${defaults:-$choices} for future reviewed runs."
+        fi
     fi
     id=$(cat "$work/inputs" "$work/actions" | sha256sum | cut -d' ' -f1)
 }
@@ -136,7 +142,7 @@ deck() {
     # Even a mistake in an earlier argument should get a JSON answer.
     for answer; do if [[ $answer == --json ]]; then json=1; fi; done
     exec 3>&1
-    local choices='' archives='' terminal=1 editor=1 notes=0 volume=1 flight_kit='' typed_kit='' package_list=''
+    local choices='' archives='' terminal=1 editor=1 volume=1 flight_kit='' typed_kit='' package_list=''
     local -a changes=() missing=() requested=()
     local -A source_file=() observed=() wanted=() kit_inputs=()
     while (( $# )); do
@@ -160,7 +166,6 @@ deck() {
             --skip-volume) volume=0 ;;
             --keep-terminal) terminal=0 ;;
             --keep-editor) editor=0 ;;
-            --with-jotdown) notes=1 ;; # Kept for setups that already use it.
             --archives)
                 [[ -d ${2:-} ]] || stop 2 "Expected a readable archive directory."
                 archives=$(realpath -e -- "$2")
@@ -181,7 +186,7 @@ deck() {
        ${XDG_DATA_HOME:-$HOME/.local/share} == "$HOME/.local/share" ]] ||
         stop 2 "This trial supports Omarchy's standard user directories."
     if [[ -n $package_list ]]; then
-        [[ $operation != uninstall && -z $choices$archives$flight_kit && $terminal$editor$notes$volume == 1101 ]] ||
+        [[ $operation != uninstall && -z $choices$archives$flight_kit && $terminal$editor$volume == 111 ]] ||
             stop 2 "Use --packages by itself with check or install. Package removal is separate."
         scope=packages
     fi
@@ -202,7 +207,7 @@ deck() {
     if [[ -n $package_list ]]; then
         choices=packages
     elif [[ $operation == uninstall ]]; then
-        [[ -z $choices$archives && $terminal$editor$notes$volume == 1101 ]] || stop 2 "Undo applies to all recorded changes. Preview it with --dry-run."
+        [[ -z $choices$archives && $terminal$editor$volume == 111 ]] || stop 2 "Undo applies to all recorded changes. Preview it with --dry-run."
         choices=recorded
     elif [[ -z $choices && -f $state/selection ]]; then
         read -r choices old_terminal old_editor old_volume < "$state/selection"
@@ -210,16 +215,20 @@ deck() {
         [[ $old_editor == 0 ]] && editor=0
         if [[ -n $flight_kit ]]; then
             [[ $old_volume == 0 ]] && volume=0
-            if selected jotdown; then notes=1; fi
         fi
     fi
-    choices=${choices:-dawn,hatchway,dockside,comet}
-    if stock_selection && [[ $terminal$editor$notes != 110 ]]; then
+    local stock defaults=''
+    printf -v stock '%s|' dawn "${plugins[@]}" systems-desktop sunrise afterglow
+    stock=${stock%|}
+    if [[ -z $flight_kit && ( -z $choices || $choices == all ) ]]; then
+        choices=${stock//|/,}
+        defaults=all
+    fi
+    if stock_selection && [[ $terminal$editor != 11 ]]; then
         stop 2 "App and shortcut options need --flight-kit DIRECTORY. See --help."
     fi
-    if (( notes )) && ! selected jotdown; then choices+=,jotdown; fi
-    [[ $operation == uninstall || -n $flight_kit$package_list || $choices =~ ^(dawn|hatchway|dockside|comet|ghostty|zed|mpv|volume|jotdown)(,(dawn|hatchway|dockside|comet|ghostty|zed|mpv|volume|jotdown))*$ ]] ||
-        stop 2 "Unknown selection. See --help."
+    [[ $operation == uninstall || -n $flight_kit$package_list || $choices =~ ^($stock|ghostty|zed|mpv|volume)(,($stock|ghostty|zed|mpv|volume))*$ ]] ||
+        stop 2 "Unknown selection. Preview a supported selection with --only. See --help."
     if (( dry )) || [[ $operation == check ]]; then
         [[ $yes == 0 && -z $expected ]] || stop 2 "Inspection cannot accept apply flags."
     elif (( yes )); then

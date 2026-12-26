@@ -106,7 +106,7 @@ show() {
         fi
     elif stock_selection && [[ $operation == install && $applied == false ]]; then
         if selected dawn; then echo "  Starship Dawn  /  Your apps, launchers and shortcuts stay yours."; fi
-        if [[ $choices != dawn ]]; then echo "  Optional plugins  /  Installed, but off until you turn them on."; fi
+        if [[ $choices != dawn ]]; then echo "  New extras stay off until you turn them on."; fi
     fi
     if [[ $operation == install && $applied == true && $blocked == 0 && ${#changes[@]} == 0 ]]; then
         printf '  Changes applied and verified  %s\n' "$(wc -l <"$work/previous")"
@@ -131,7 +131,6 @@ show() {
             if (( ${#missing[@]} )); then printf '  Install with sudo    %s and dependencies\n' "${missing[*]}"; fi
             if [[ -v observed[terminal] ]]; then echo '  Default terminal     Ghostty'; fi
             if [[ -v observed[editor] ]]; then echo '  Default editor       Zed'; fi
-            if [[ -v observed[plugin] ]]; then echo '  Enable JotDown       Unsandboxed overlay and service'; fi
         fi
         if (( dry )); then printf '\nReview ID  %s\n' "$id"; fi
     elif [[ $operation == uninstall ]]; then
@@ -159,13 +158,11 @@ show() {
         if selected zed && (( editor )) && opens_zed; then echo "  Super+Shift+N    Open Zed"; fi
         if jq -se 'any(.[]; .key=="keys" and .status=="present")' "$work/actions" >/dev/null; then
             if selected volume; then echo "  Super+Ctrl+↑/↓   Adjust volume"; fi
-            if selected jotdown && jq -se 'map({key,value:.status}) | from_entries | (.plugin // .jotdown) == "present"' \
-                "$work/actions" >/dev/null; then echo "  Super+Ctrl+J     Capture a note"; fi
             echo "  Super+K          Find shortcuts"
         fi
         if selected dawn; then echo "  Super+Ctrl+Space Pick a wallpaper"; fi
         if selected dawn && [[ $applied == true ]]; then
-            echo '  ./tools/sunrise.sh  Preview the optional Bash greeting'
+            echo '  ./tools/sunrise.sh  Preview the optional Fastfetch logo'
         fi
         plugins_off
         if [[ -n $size ]]; then printf '  Ghostty          %s pt in your settings\n' "$size"; fi

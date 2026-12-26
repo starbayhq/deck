@@ -7,7 +7,6 @@ check.sh
 config/README.md
 config/bash/sunrise.bash
 config/hypr/check.sh
-config/hypr/jotdown.lua
 config/hypr/volume.lua
 docs/appearance.md
 docs/copied-config.md
@@ -58,6 +57,7 @@ lib/plugins.sh
 lib/report.sh
 lib/selection.sh
 lib/shortcuts.sh
+lib/systems.sh
 tests/appearance.sh
 tests/cli.bash
 tests/copied-config.sh

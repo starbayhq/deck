@@ -38,18 +38,26 @@ Open the printed preview path. Delete just that trial directory when finished. T
 
 Deck includes the [pixel art](../config/bash/sunrise.bash) from [Starship Dawn](https://github.com/starbayhq/starship-dawn), by Arpit Jalan, under the [MIT license](../LICENSE). The sunrise keeps its six colors. The sky and the gaps between the reflections use your terminal’s background, so they follow your theme.
 
-Setup leaves the greeting off. Run the first command in a true-color terminal to preview it. Run the second to turn it on or update an earlier copy.
+Setup installs the small drawing at `~/.local/share/deck/sunrise.bash`. Fastfetch and new Bash terminals stay unchanged. Preview either choice in a true-color terminal. Add `--apply` to enable or update just that choice, or `--json` to inspect it without the drawing.
 
 ```sh
-./tools/sunrise.sh
-./tools/sunrise.sh --apply
+./tools/sunrise.sh          # Fastfetch and About
+./tools/sunrise.sh --bash   # Optional greeting at terminal startup
 ```
 
-Open a new local Bash terminal to see it. Scripts, SSH sessions, nested shells and terminals with `NO_COLOR` set stay quiet.
+**Fastfetch.** Run `./tools/sunrise.sh --apply`, then `fastfetch`. Allow about 120 columns and 31 rows for the logo and panels. Deck copies the system modules into `~/.config/fastfetch/config.jsonc` with the new logo. Repeat the preview after Omarchy updates to check for module changes. Deck keeps personal configs and custom About logos.
 
-The second command writes a self-contained block to `~/.bashrc`. If you already have the original greeting with a blue-green rectangle, `--apply` replaces that block in place. The tool leaves linked files and edited greetings alone. New shells run no files from Deck. Use `--json` for a report without the drawing.
+**If About clips the panels**, set an About-only fallback after Omarchy’s defaults in your Hyprland Lua config. Omarchy 4.6.3 skips automatic sizing with a custom Fastfetch config. This example fits a 12 pt terminal font.
 
-The greeting is independent of theme removal. Preview its removal with `./tools/sunrise.sh --undo`, then run `./tools/sunrise.sh --undo --apply`. This removes only the unchanged block and keeps other edits. If you customized the block, edit it by hand.
+```lua
+o.window({ class = "org[.]omarchy[.]about" }, { size = { "min(1162,monitor_w-40)", "min(712,monitor_h-80)" } })
+```
+
+Reopen About and check that the Hardware heading and the entire Update line fit. For a different font, try the last two numbers in `~/.local/state/omarchy/windows/about.fit` if Omarchy previously measured that font.
+
+**Bash.** Only `./tools/sunrise.sh --bash --apply` writes a self-contained greeting to `~/.bashrc`. It can also update the original greeting with a fixed background. Scripts, SSH connections, nested shells and terminals with `NO_COLOR` set stay quiet. New shells run no files from Deck.
+
+**To keep only the Fastfetch logo**, preview `./tools/sunrise.sh --bash --undo` and add `--apply`. To restore the system logo, preview `./tools/sunrise.sh --undo` and add `--apply`. Each removes only its own unchanged copy. Linked files and edits stay yours.
 
 ## Add a theme without switching
 
@@ -73,7 +81,7 @@ To try it, use the Omarchy picker. To undo, switch away first, check for persona
 
 The [stable image](https://nightly.omarchy.org/stable/4.6.1/544/omarchy-4.6.1.qcow2) was booted in a disposable x86 VM. We transferred the reviewed archive, used the guest's theme directory as the destination and selected Dawn with `OMARCHY_THEME_WAIT=1 omarchy theme set starship-dawn`. Waiting lets an agent inspect the files after Omarchy runs its hooks.
 
-This trial used Dawn at 25f8a85, before the new illustrations and the change to btop’s selected row. The guest trial hasn’t been repeated with the current pin.
+This visual trial used Dawn at 25f8a85, before the new illustrations and the change to btop’s selected row. A [later guest trial](release.md#full-defaults) verified installation and removal with the current pin. The visual checks below still refer to the original trial.
 
 - Flight 14 Dawn appeared first. Six calls to `omarchy theme bg next` visited Starbase Liftoff, Engine Cluster, Morning Pad, Tree Tops, Kanagawa and Flight 14 Dawn again. A missing Kanagawa image stopped preparation before publishing a partial theme.
 - Ghostty's 12 pt JetBrainsMono Nerd Font stayed legible beside Zed at scale 1. In Ghostty, ivory on ink measured **10.79∶1** by relative luminance. Selected text used brighter ivory on green (**5.89∶1**). Omazed used its own translucent apricot selection.

@@ -76,9 +76,9 @@ install_step() {
     owner ./check.sh "$@" --json | jq -e '.ready and all(.actions[]; .status=="present")' >/dev/null
 }
 
-# Omarchy's shell has found all three plugins and runs none of them.
+# Omarchy's shell has found all four plugins and runs none of them.
 plugins_off() {
-    [[ $(owner ./enable.sh | grep -Ec '^  (Hatchway|Dockside|Comet) +off$') == 3 ]] &&
+    [[ $(owner ./enable.sh | grep -Ec '^  (Hatchway|Dockside|Comet|Systems) +off$') == 4 ]] &&
         ! owner omarchy-shell hatchway ping >/dev/null 2>&1
 }
 restart_shell() {
@@ -168,7 +168,7 @@ if [[ $phase == setup ]]; then
     [[ $(owner omarchy theme current) == 'Starship Dawn' ]]
     plugins_off
     source lib/plugins.sh
-    for name in "${plugins[@]}"; do [[ $(commit "$name") == "${plugin_commit[$name]}" ]]; done
+    for name in "${!plugin_commit[@]}"; do [[ $(commit "$name") == "${plugin_commit[$name]}" ]]; done
     # Go back one commit and let Omarchy update it. The new version loads after a restart.
     owner git -C "$home/.config/omarchy/plugins/starbay.comet" reset --quiet --hard HEAD~1
     owner omarchy plugin update starbay.comet --yes
@@ -178,7 +178,7 @@ if [[ $phase == setup ]]; then
     owner ./check.sh --json | jq -e '.ready and all(.actions[]; .status=="present")' >/dev/null
     echo 'Deck trial updated Comet through Omarchy'
     echo 'Deck trial Dawn installed without package changes'
-    args=(--flight-kit "$kit" --with-jotdown)
+    args=(--flight-kit "$kit")
     if ! pacman -T vulkan-driver >/dev/null; then
         rc=0
         plan=$(owner ./install.sh "${args[@]}" --dry-run --json) || rc=$?
@@ -193,13 +193,6 @@ if [[ $phase == setup ]]; then
     install_step "${args[@]}"
     if [[ -n $packages ]]; then umount /etc/sudoers; fi
     owner ./tests/workstation.sh
-    owner omarchy-shell shell summon arpitjalan.jotdown '{"text":"A sample note"}'
-    for _ in {1..40}; do
-        if grep -qrFx 'A sample note' "$home/Documents/JotDown" 2>/dev/null; then break; fi
-        sleep .5
-    done
-    grep -qrFx 'A sample note' "$home/Documents/JotDown"
-    echo 'Deck trial JotDown saved a sample note'
     owner sed -i 's/^font-size = 12$/font-size = 14/' "$kit/ghostty/deck.conf"
     # What someone does next. Follow the guide, tweak a file, obey Omazed's package message.
     owner tee -a "$home/.config/hypr/bindings.lua" <<<"$shortcut" >/dev/null
@@ -214,13 +207,12 @@ fi
 
 [[ -z $(ip route show default) ]]
 cd "$deck"
-args=(--flight-kit "$kit" --with-jotdown)
+args=(--flight-kit "$kit")
 [[ $(owner omarchy hyprland monitor resolution) == 1440x900 ]]
-owner ./tests/workstation.sh | jq -e '.jotdown_enabled and all(.checks[]; .)' >/dev/null
+owner ./tests/workstation.sh | jq -e 'all(.checks[]; .)' >/dev/null
 owner ./check.sh "${args[@]}" --json | jq -e '(.ghostty_font_size|tonumber)==14' >/dev/null
-grep -qrFx 'A sample note' "$home/Documents/JotDown"
 plugins_off
-echo 'Deck trial desktop, saved note and personal font edit survived reboot'
+echo 'Deck trial desktop and personal font edit survived reboot'
 
 # Check generated palettes after the real hooks finish in both directions.
 colors=("$home/.local/state/omarchy/current/theme/ghostty.conf" "$home/.config/zed/themes/omazed.json")
@@ -290,22 +282,23 @@ icons=$home/.local/share/icons
 owner mkdir -p "$icons/.comet"
 echo mine | owner tee "$icons/.comet/mine" >/dev/null
 owner ./enable.sh all --yes
-[[ $(owner ./enable.sh | grep -Ec '^  (Hatchway|Dockside|Comet) +on$') == 3 && $(owner omarchy-shell comet ping) == ok ]]
+[[ $(owner ./enable.sh | grep -Ec '^  (Hatchway|Dockside|Comet|Systems) +on$') == 4 && $(owner omarchy-shell comet ping) == ok ]]
 owner hyprctl -j binds | jq -e 'any(.[]; .description=="Hatchway launcher")' >/dev/null
 owner ./uninstall.sh --dry-run --json |
-    jq -e '[.actions[] | select(.status=="preserved" and (.effect|contains("turned on"))) | .key]==["hatchway","dockside","comet"]' >/dev/null
+    jq -e '[.actions[] | select(.status=="preserved" and (.effect|contains("turned on"))) | .key]==["hatchway","dockside","comet","systems"]' >/dev/null
 # Hatchway takes its line out of a linked file, and keeps the link.
 owner mv "$home/.config/hypr/hyprland.lua" "$home/hyprland.lua"
 owner ln -s "$home/hyprland.lua" "$home/.config/hypr/hyprland.lua"
 owner "$home/.local/bin/hatchway" uninstall --yes
 owner "$home/.local/bin/comet" uninstall
 owner omarchy plugin remove starbay.dockside --yes
+owner omarchy plugin disable starbay.systems
 [[ ! -e $home/.config/hypr/hatchway.lua && ! -L $home/.local/bin/hatchway && ! -L $home/.local/bin/comet ]]
 [[ -L $home/.config/hypr/hyprland.lua && $(grep -v '^$' "$home/hyprland.lua") == "$hypr" ]]
 owner mv "$home/hyprland.lua" "$home/.config/hypr/hyprland.lua"
 [[ $(<"$icons/.comet/mine") == mine && -z $(find "$icons" -maxdepth 1 \( -name 'Comet-*' -o -name '.comet-*' \) -print) ]]
 owner rm -r "$icons/.comet"
-echo 'Deck trial turned on and removed the three plugins'
+echo 'Deck trial turned on all four plugins and prepared them for undo'
 
 undo_step
 owner ./check.sh "${args[@]}" --json | jq -e '.ready and (.ghostty_font_size|tonumber)==14' >/dev/null
@@ -317,8 +310,7 @@ fi
 grep -qx 'font-size = 14' "$kit/ghostty/deck.conf"
 { cat /usr/share/omarchy/config/hypr/bindings.lua; echo "$shortcut"; } | cmp - "$home/.config/hypr/bindings.lua"
 [[ $(<"$home/.config/mpv/mpv.conf") == volume=60 && ! -L $home/.config/mpv/deck.conf ]]
-grep -qrFx 'A sample note' "$home/Documents/JotDown"
-echo 'Deck trial removed both scopes and kept the edited copy, later edits and note'
+echo 'Deck trial removed both scopes and kept the edited copy and later edits'
 
 # Someone who set up Omazed before Deck. Moving settings.json aside, as the
 # preview says, connects the kit. Their palette and hook outlive it.

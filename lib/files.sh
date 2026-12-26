@@ -1,5 +1,9 @@
 # A closed list keeps restoration independent of paths in saved state.
 declare -Ar targets=(
+    [systems]=.config/omarchy/plugins/starbay.systems
+    [systems-desktop]=.local/share/deck/systems-desktop
+    [afterglow]=.config/omarchy/themes/starship-afterglow
+    [sunrise]=.local/share/deck/sunrise.bash
     [dawn]=.config/omarchy/themes/starship-dawn
     [theme]=.local/state/omarchy/current/theme.name
     [ghostty]=.config/ghostty/deck.conf [ghostty_config]=.config/ghostty/config
@@ -9,7 +13,7 @@ declare -Ar targets=(
     [editor]=.local/state/omarchy/defaults/editor
     [palette]=.config/zed/themes/omazed.json [marker]=.local/share/omazed/initialized
     [hook]=.config/omarchy/hooks/theme-set.d/omazed
-    [jotdown]=.config/omarchy/plugins/arpitjalan.jotdown [plugin]=.config/omarchy/shell.json
+    [shell]=.config/omarchy/shell.json
     [keys]=.config/hypr/bindings.lua
     [hatchway]=.config/omarchy/plugins/starbay.hatchway [dockside]=.config/omarchy/plugins/starbay.dockside
     [comet]=.config/omarchy/plugins/starbay.comet
@@ -287,7 +291,7 @@ offer() {
 # interruption never leaves half of one there.
 stage_beside() {
     local parent=${2%/*}
-    case $1 in dawn|jotdown|hatchway|dockside|comet) parent=${parent%/*} ;; esac
+    case $1 in dawn|afterglow|hatchway|dockside|comet|systems) parent=${parent%/*} ;; esac
     mktemp -d -- "$parent/.deck.XXXXXXXX"
 }
 
@@ -305,7 +309,7 @@ publish() {
     stage=$(stage_beside "$key" "$path")
     scratch=$stage
     case $key in
-        dawn|jotdown|palette|hatchway|dockside|comet) build_asset "$key" "$stage" ;;
+        dawn|afterglow|palette|hatchway|dockside|comet|systems|systems-desktop) build_asset "$key" "$stage" ;;
         *) cp -pP -- "${source_file[$key]}" "$stage/new" ;;
     esac
     new=$(fingerprint "$stage/new")
@@ -329,7 +333,7 @@ publish() {
         if [[ -f $work/$key.public ]]; then cp -- "$work/$key.public" "$record/public"; fi
     fi
     [[ $(snapshot "$path") == "$before" ]] || stop 4 "Changed during setup. Preview $path again."
-    case $key in hatchway|dockside|comet) plugin_may_arrive "$key" ;; esac
+    case $key in hatchway|dockside|comet|systems) plugin_may_arrive "$key" ;; esac
     if [[ $before == absent ]]; then
         mv -T --update=none-fail "$stage/new" "$path"
     else
@@ -365,18 +369,14 @@ stage_later_default() {
         [[ $(fingerprint "$work/without-$1") == "$2" ]] && ! grep -Fq "$ours" "$work/without-$1"
 }
 
-# Look at the bindings as they will be after undo.
-opens_jotdown() {
-    local file="${source_file[keys]:-$HOME/${targets[keys]}}"
-    if [[ -d $state/keys && ${observed[keys]} == "$(<"$state/keys/after")" ]]; then file="$state/keys/backup"; fi
-    [[ -f $file ]] && grep -Fq arpitjalan.jotdown <(grep -Ev '^[[:space:]]*--' -- "$file")
+theme_in_use() {
+    [[ ! -r $current_dir/theme.name || $(<"$current_dir/theme.name") == "starship-$1" ]]
 }
 
 plan_undo() {
     local key record path current before detail patch group why switch
-    local -a order=(hatchway dockside comet keys plugin jotdown editor hook marker palette zed zed_defaults mpv_config mpv terminal ghostty_config ghostty theme dawn)
-    local -A groups=([keys]=notes [plugin]=notes [jotdown]=notes
-        [hook]=zed [marker]=zed [palette]=zed [zed]=zed
+    local -a order=("${plugins[@]}" systems-desktop sunrise afterglow keys editor hook marker palette zed zed_defaults mpv_config mpv terminal ghostty_config ghostty theme dawn)
+    local -A groups=([hook]=zed [marker]=zed [palette]=zed [zed]=zed
         [mpv_config]=mpv [ghostty_config]=ghostty [theme]=dawn)
     local -A keep=()
     # An edited include still needs its companion file. Preserve that set
@@ -391,7 +391,6 @@ plan_undo() {
             wanted[$key]=$current
         elif [[ $current != absent && $current != "$(<"$record/before")" ]] && { include_needed "$key" || ! matches_record "$key" "$current"; }; then
             if case $key in
-                plugin) stage_without_jotdown "$current" ;;
                 zed) stage_without_omazed "$current" ;;
                 terminal|editor) stage_later_default "$key" "$current" ;;
                 *) stage_without_addition "$key" "$current" ;;
@@ -402,8 +401,6 @@ plan_undo() {
                 why="move it aside"
                 if [[ -L $HOME/${targets[$key]} ]]; then
                     : # Your file may have nothing to take out.
-                elif [[ $key == plugin ]]; then
-                    why="take out its JotDown entry"
                 elif [[ -f $record/added ]]; then
                     why="take out each line that loads deck.conf"
                     case $key in
@@ -430,7 +427,7 @@ plan_undo() {
         elif [[ $switch == off ]] && plugin_set_up "$key"; then why="the command or key of ${key^} is still set up"
         elif [[ $switch == off ]]; then continue
         else
-            keep[$key]="Deck can't tell whether ${key^} is turned on. To finish, check that ~/${targets[plugin]} is valid and that omarchy-shell shell ping says ok, and preview undo again"
+            keep[$key]="Deck can't tell whether ${key^} is turned on. To finish, check that ~/${targets[shell]} is valid and that omarchy-shell shell ping says ok, and preview undo again"
             continue
         fi
         if [[ -z ${keep[$key]:-} ]]; then
@@ -445,13 +442,12 @@ plan_undo() {
         keep[$key]="your own config still loads deck.conf"
         if [[ $key == mpv ]]; then keep[mpv]+=" or uses a relative include path. Start such a path with ~~/ so Deck can check it"; fi
     done
-    if [[ -d $state/jotdown && -z ${keep[notes]:-} ]] && opens_jotdown; then
-        keep[notes]="another shortcut of yours opens JotDown. To finish, take it out and preview undo again"
-    fi
     # Switching themes would rewrite the palette we are keeping.
     if [[ -n ${keep[zed]:-} ]] && hooks_rewrite_palette; then keep[dawn]="the editor theme integration was customized"; fi
-    if [[ -d $state/dawn && ! -d $state/theme ]] &&
-        [[ ! -f $current_dir/theme.name || $(<"$current_dir/theme.name") == starship-dawn ]]; then
+    if [[ -d $state/afterglow ]] && theme_in_use afterglow; then
+        keep[afterglow]="Starship Afterglow may still be active. Select another theme before undo"
+    fi
+    if [[ -d $state/dawn && ! -d $state/theme ]] && theme_in_use dawn; then
         keep[dawn]="the current theme may still use these files"
     fi
     for key in "${order[@]}"; do
@@ -470,8 +466,6 @@ plan_undo() {
         if [[ $current == "$before" ]]; then
             detail="Already restored. Clear the record."
             if [[ -n ${source_file[$key]:-} ]]; then detail="Nothing of Deck's is left here. Keep your version."; fi
-        elif [[ $key == plugin && -n ${source_file[plugin]:-} ]]; then
-            detail="Remove only the JotDown entry. Keep your other shell settings."
         elif [[ $key == zed && -n ${source_file[zed]:-} ]]; then
             detail="Remove only Deck's theme and font. Keep your other Zed settings."
         elif [[ -n ${source_file[$key]:-} ]]; then
@@ -511,8 +505,8 @@ restore() {
     [[ $(snapshot "$path") == "${observed[$key]}" ]] || stop 4 "Changed during undo. Preview $path again."
     if [[ ${observed[$key]} != "$before" ]]; then
         if [[ $before == absent ]]; then
-            if [[ $key == dawn && $(<"$current_dir/theme.name") == starship-dawn ]]; then
-                stop 4 "Dawn is still active. Switch themes and preview undo again."
+            if [[ $key == dawn || $key == afterglow ]] && theme_in_use "$key"; then
+                stop 4 "Switch themes and preview undo again."
             fi
             # An include can arrive after the review.
             if [[ $key == mpv || $key == ghostty ]] && loads_fragment "$key"; then
@@ -528,7 +522,9 @@ restore() {
             mv -T -- "$path" "$scratch/old"
             safe_path "${path%/*}" && [[ $(fingerprint "$scratch/old") == "${observed[$key]}" ]] ||
                 stop 4 "Changed during undo. Preview $path again."
-            case $key in hatchway|dockside|comet)
+            case $key in
+                systems) plugin_may_leave "$key" ;;
+                hatchway|dockside|comet)
                 plugin_may_leave "$key"
                 public_plugin "$key" "$scratch/old" || stop 4 "Changed during undo. Preview $path again." ;;
             esac

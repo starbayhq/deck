@@ -15,6 +15,9 @@ Deck is an opinionated, personal Linux workstation built on [Omarchy](https://om
 | [**Starship Dawn**](https://github.com/starbayhq/starship-dawn) | The theme. It sets the colors of your desktop, from the terminal to the line around a window, and comes with six wallpapers. | On when you install Deck |
 | [**Hatchway**](https://github.com/starbayhq/hatchway) | The launcher. Press a key and type a few letters to open an app, find a file or paste something you copied earlier. | Off until you [turn it on](#turn-on-the-plugins) |
 | [**Dockside**](https://github.com/starbayhq/dockside) | The dock. A row of icons that shows which apps are open, and on which workspace. | Off until you [turn it on](#turn-on-the-plugins) |
+| [**Systems**](https://github.com/starbayhq/systems) | A bar widget and desktop app for checking system activity. | Off, [turn on either or both](docs/installation.md#systems-desktop) |
+| [**Starship Afterglow**](https://github.com/starbayhq/starship-afterglow) | A second theme in the picker. | Available, unselected |
+| [**Bash sunrise**](docs/appearance.md#show-the-sunrise-in-bash) | A greeting and matching Fastfetch logo. | Off |
 | [**Comet**](https://github.com/starbayhq/comet) | The cursor. A mouse pointer that you can find at a glance. | Off until you [turn it on](#turn-on-the-plugins) |
 | [**Flight Kit**](flight-kit/) | Your settings. A folder of text files that says which apps you want and how they are set up. | [Yours to add](#take-the-starter-flight-kit-for-a-spin) |
 
@@ -36,15 +39,16 @@ Keep the `deck` folder. To go back, run `./uninstall.sh` from it. It shows the c
 
 On a fresh login, try **Super+2** to see Dawn on an empty workspace and **Super+1** to return. Use **Super+Ctrl+Space** to pick a wallpaper. If the look is all you wanted, you're done. [Preview Dawn](docs/appearance.md#try-the-colors-without-changing-your-session) or [review setup and recovery](docs/installation.md).
 
-Run `./tools/sunrise.sh` to preview [Dawn’s sunrise in Bash](docs/appearance.md#show-the-sunrise-in-bash) on your terminal’s background. Add `--apply` to enable or update the greeting for new local Bash terminals. Setup leaves it off.
+Run `./tools/sunrise.sh` to preview [Dawn’s sunrise in Bash](docs/appearance.md#show-the-sunrise-in-bash) on your terminal’s background. Add `--apply` to use it in Fastfetch. New terminals stay quiet. The small startup greeting is a separate choice with `./tools/sunrise.sh --bash`.
 
 ## Turn on the plugins
 
-Setup also installs three plugins for the Omarchy desktop. Each stays off until you turn it on.
+Setup also installs four plugins for the Omarchy desktop. Each stays off until you turn it on.
 
 - [**Hatchway**](https://github.com/starbayhq/hatchway) is a launcher for your apps, files and clipboard. Open it with **Ctrl+Alt+Space**.
 - [**Dockside**](https://github.com/starbayhq/dockside) is a dock that groups your open apps by workspace.
 - [**Comet**](https://github.com/starbayhq/comet) is a cursor that is easy to find.
+- [**Systems**](docs/installation.md#systems-desktop) shows computer activity in the bar. You can enable its desktop app independently.
 
 Turn them all on, or name the ones you want.
 
@@ -53,7 +57,7 @@ Turn them all on, or name the ones you want.
 ./enable.sh comet
 ```
 
-It says what changes and asks first. Run `./enable.sh` on its own to see which ones are on. Plugins run inside Omarchy's shell, without a sandbox. [Turn one off, update it or leave them all out](docs/installation.md#the-three-plugins).
+It says what changes and asks first. Run `./enable.sh` on its own to see which ones are on. Plugins run inside Omarchy's shell, without a sandbox. [Turn one off, update it or leave them all out](docs/installation.md#the-four-plugins).
 
 ## Take the starter Flight Kit for a spin
 

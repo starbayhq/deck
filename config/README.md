@@ -60,7 +60,7 @@ Use `./uninstall.sh --flight-kit "$HOME/flight-kit" --dry-run` to preview removi
 
 ## Check the Deck shortcuts
 
-The volume shortcuts live in Deck. Flight Kit setup offers them by default. In an Omarchy session, run `./config/hypr/check.sh` from this checkout. It reads Hyprland's active bindings, the keyboard map and Omarchy's plugin list. It does not edit files, reload Hyprland or enable plugins.
+The volume shortcuts live in Deck. Flight Kit setup offers them by default. In an Omarchy session, run `./config/hypr/check.sh` from this checkout. It reads Hyprland's active bindings and the keyboard map without modifying files or reloading Hyprland.
 
 | File | What it adds | When to leave it out |
 | --- | --- | --- |

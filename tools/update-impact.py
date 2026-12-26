@@ -112,9 +112,9 @@ def settings(args, changed, old, new):
     return results
 
 
-def verify(kit):
+def verify(kit, deck_defaults):
     # Run only this explicitly trusted Deck's read-only checks, never the candidate or kit scripts.
-    for args in ([], ["--flight-kit", str(kit)]):
+    for args in (["--only", "all"] if deck_defaults else [], ["--flight-kit", str(kit)]):
         data = subprocess.check_output([DECK / "check.sh", *args, "--json"], cwd=DECK, timeout=90,
                                        stdin=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         scope = json.loads(data)
@@ -136,7 +136,7 @@ def inspect(args):
     if args.record:
         if any(dirty(root) for root in roots.values()):
             raise ValueError
-        verify(kit)
+        verify(kit, args.deck_defaults)
         with state_file(filename, write=True) as path:
             if any(dirty(root) or heads[k] != revision(root, "HEAD") for k, root in roots.items()):
                 raise ValueError
@@ -166,8 +166,10 @@ def inspect(args):
         if key == "deck":
             result["deck"]["review"] = sorted(changed & {
                 "lib/plugins.sh", "lib/archives.sh", "lib/selection.sh", "lib/shortcuts.sh",
-                "config/hypr/volume.lua", "config/hypr/jotdown.lua", "install.sh", "uninstall.sh"})
-            if changed & {"config/hypr/volume.lua", "config/hypr/jotdown.lua"}:
+                "lib/deck.sh", "lib/systems.sh", "lib/appearance.sh", "lib/files.sh",
+                "config/bash/sunrise.bash", "tools/sunrise.sh", "enable.sh",
+                "config/hypr/volume.lua", "install.sh", "uninstall.sh"})
+            if "config/hypr/volume.lua" in changed:
                 result["reloads"].append("hyprland-after-setup")
             continue
         a, b = packages(kit, old), packages(kit, new)
@@ -190,6 +192,7 @@ def main():
     parser.add_argument("--deck-ref", default="HEAD")
     parser.add_argument("--kit-ref", default="HEAD")
     parser.add_argument("--record", action="store_true", help="Verify and remember both clean HEADs")
+    parser.add_argument("--deck-defaults", action="store_true", help="Require Deck's full default selection when recording")
     parser.add_argument("--stow", action="store_true", help="Include stow/PACKAGE/RELATIVE_HOME_FILE")
     parser.add_argument("--extra-packages", metavar="FILE", help="Compare an optional kit package list separately")
     parser.add_argument("--setting", nargs=3, action="append", default=[], metavar=("SOURCE", "TARGET", "RELOAD"))

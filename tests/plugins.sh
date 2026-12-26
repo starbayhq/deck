@@ -98,8 +98,15 @@ cli_env=(env -u GIT_CONFIG_GLOBAL "GIT_DIR=$tmp/elsewhere/.git" "GIT_WORK_TREE=$
 
 if (( online )); then
     source lib/plugins.sh
-    apply ./install.sh --only hatchway,dockside,comet
-    assert_report '.applied and ([.changes[].key] == ["hatchway","dockside","comet"])'
+    current="$HOME/.local/state/omarchy/current"
+    mkdir -p "$current"
+    echo starship-dawn >"$current/theme.name"
+    apply ./install.sh --only hatchway,dockside,comet,systems,systems-desktop,sunrise,afterglow
+    assert_report '.applied and [.changes[].key] == (.selection | split(","))'
+    [[ -s $folder/starbay.systems/manifest.json && -s $HOME/.local/share/deck/systems-desktop/tools/desktop.py &&
+       ! -e $HOME/.local/share/applications/starbay.systems.desktop && ! -e $HOME/.bashrc &&
+       -s $HOME/.local/share/deck/sunrise.bash && -s $HOME/.config/omarchy/themes/starship-afterglow/colors.toml &&
+       $(<"$current/theme.name") == starship-dawn ]]
     for name in "${names[@]}"; do
         path="$folder/starbay.$name"
         [[ $(git -C "$path" remote get-url origin) == "https://github.com/starbayhq/$name.git" &&
@@ -116,9 +123,15 @@ if (( online )); then
     done
     run 0 ./check.sh
     assert_report 'all(.actions[]; .status == "present")'
+    ./enable.sh systems --yes
+    echo starship-afterglow >"$current/theme.name"
+    preview ./uninstall.sh
+    assert_report '[.actions[] | select(.status=="preserved") | .key] == ["systems","afterglow"]'
+    omarchy plugin disable starbay.systems
+    echo starship-dawn >"$current/theme.name"
     apply ./uninstall.sh
-    [[ -z $(ls -A "$folder") ]]
-    echo "The three published plugins installed turned off at their reviewed commits, passed the check, updated and were removed."
+    [[ -z $(ls -A "$folder") && -z $(ls -A "$HOME/.local/share/deck") && ! -e $HOME/.config/omarchy/themes/starship-afterglow ]]
+    echo "Published plugins, desktop package, greeting and theme passed install, activation guards and undo."
     exit 0
 fi
 
@@ -275,7 +288,7 @@ echo "Passed settings that already name a plugin."
 # Nobody turns on a plugin by accident, and one problem doesn't stop the rest.
 enable() { local want=$1 rc=0; shift; ./enable.sh "$@" >"$tmp/out" 2>&1 </dev/null || rc=$?; [[ $rc == "$want" && ! -e $HOME/unexpected ]] || { cat "$tmp/out" >&2; echo "Expected $want, got $rc" >&2; exit 1; }; }
 enable 3 all --yes
-grep -Fq 'Not installed: hatchway, dockside, comet.' "$tmp/out"
+grep -Fq 'No Deck plugins installed.' "$tmp/out"
 apply "${install[@]}"
 enable 2 all
 enable 2 unknown
@@ -691,7 +704,7 @@ assert_report '[.changes[].key] == ["hatchway","dockside"]'
 run 0 ./check.sh
 assert_report '.selection == "hatchway,dockside,comet"'
 ./check.sh >"$tmp/out"
-grep -Fq './enable.sh all  Turn them on' "$tmp/out"
+grep -Fq './enable.sh hatchway dockside comet  Turn on what you want' "$tmp/out"
 # Without its manifest there is nothing to turn on.
 mv "$folder/starbay.comet/manifest.json" "$tmp/aside"
 ./check.sh >"$tmp/out"
@@ -740,9 +753,9 @@ rm "$tmp/bundles/comet.bundle"
 run 2 "${install[@]}" --dry-run
 echo "Passed interruptions and the reviewed commit."
 
-# The default is all four. Leaving the plugins out takes one option.
+# The default follows Deck. Leaving the extras out takes one option.
 run 3 ./install.sh --dry-run
-assert_report '.selection == "dawn,hatchway,dockside,comet"'
+assert_report '[.actions[] | select(.key=="systems")][0].status=="pending"'
 run 3 ./install.sh --only dawn --dry-run
 assert_report '.selection == "dawn" and all(.actions[]; .key != "comet")'
 echo "Passed the default selection."

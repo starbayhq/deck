@@ -152,7 +152,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
         await expect(section.getByRole('heading', { level: 2 })).toContainText(part.name);
         await expect(section).toContainText(part.kind);
         await expect(section.getByRole('link', { name: `${part.name} on GitHub` })).toHaveAttribute('href', part.repo);
-        // The three plugins and the separate monitor have a mark and a tagline.
+        // All four plugins have a mark and a tagline.
         const mark = section.locator('.mark:visible');
         if (!('tagline' in part)) await expect(mark).toHaveCount(0);
         else {
@@ -245,8 +245,8 @@ for (const colorScheme of ['light', 'dark'] as const) {
             await expect(section.locator('figcaption:visible')).toContainText(caption);
             await expect(section.locator('.picture:visible')).toHaveAttribute('href', `/screens/systems-${title.toLowerCase()}.webp`);
           }
-          await expect(section.getByRole('link', { name: 'Install Systems separately' })).toHaveAttribute(
-            'href', 'https://github.com/starbayhq/systems/blob/main/INSTALL.md'
+          await expect(section.getByRole('link', { name: 'Turn on Systems' })).toHaveAttribute(
+            'href', 'https://github.com/starbayhq/deck/blob/main/docs/installation.md#systems-desktop'
           );
         });
 
@@ -338,7 +338,7 @@ test('homepage links, metadata and install commands', async ({ page }) => {
       starbay.url,
       ...starbay.projects.map(({ url }) => url).filter((url) => url !== 'https://deck.starbayhq.com'),
       ...parts.map(({ repo }) => repo),
-      'https://github.com/starbayhq/systems/blob/main/INSTALL.md',
+      'https://github.com/starbayhq/deck/blob/main/docs/installation.md#systems-desktop',
       ...['01-first-light', '02-cloudbreak', '03-first-orbit'].map(
         file => `https://github.com/starbayhq/starship-dawn/blob/main/backgrounds/${file}.webp`),
       ...['01-flight-14-at-dawn', '02-raptor', '03-green-hour', '04-afterimage'].map(
@@ -369,7 +369,7 @@ test('homepage links, metadata and install commands', async ({ page }) => {
   expect(await page.getByLabel('Commands to add a Flight Kit').textContent()).toBe(commands);
   expect(readFileSync('dist/index.html', 'utf8')).not.toMatch(/—|href="\/handbook/);
   await expect(page.locator('#install')).toContainText('v0.1 is in testing');
-  await expect(page.locator('#install')).not.toContainText('Systems');
+  await expect(page.locator('#install')).toContainText('Systems widget');
   await expect(page.locator('#tools dt')).toHaveText(['./doctor.sh', './doctor.sh --crashes', './doctor.sh --share']);
   await expect(page.locator('#tools')).toContainText('without installing Deck');
 });

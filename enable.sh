@@ -4,19 +4,19 @@
 set -euo pipefail
 usage() {
     cat <<'HELP'
-./enable.sh all                        Turn on Hatchway, Dockside and Comet
-./enable.sh hatchway dockside comet    Turn on just the ones you name
+./enable.sh all                        Turn on all installed Deck plugins
+./enable.sh hatchway systems           Turn on just the ones you name
 ./enable.sh                            See which ones are on
 
 It says what changes and asks first. --yes answers for you.
 HELP
 }
 
-names=() yes=0
+names=() yes=0 all=0
 while (( $# )); do
     case $1 in
-        all) names=(hatchway dockside comet) ;;
-        hatchway|dockside|comet) if [[ " ${names[*]} " != *" $1 "* ]]; then names+=("$1"); fi ;;
+        all) all=1 ;;
+        hatchway|dockside|comet|systems) if [[ " ${names[*]} " != *" $1 "* ]]; then names+=("$1"); fi ;;
         --yes) yes=1 ;;
         --help|-h) usage; exit 0 ;;
         *) echo "Unknown plugin or option $1." >&2; usage >&2; exit 2 ;;
@@ -39,6 +39,13 @@ list() {
         { echo "Cannot read Omarchy's plugins. Run this from your Omarchy session." >&2; return 2; }
 }
 list || exit
+if (( all )); then
+    names=()
+    for name in "${plugins[@]}"; do
+        if [[ $(state "$name") != missing ]]; then names+=("$name"); fi
+    done
+    (( ${#names[@]} )) || { echo "No Deck plugins installed." >&2; exit 3; }
+fi
 
 if (( ! ${#names[@]} )); then
     for name in "${plugins[@]}"; do printf '  %-9s %s\n' "${name^}" "$(state "$name")"; done
@@ -57,8 +64,8 @@ list || exit
 obstacle() {
     local name=$1 link="$HOME/.local/bin/$1" command="${folder[$1]}/bin/$1" icons="$HOME/.local/share/icons" found linked=0
     found=$(plugin_folders "$name")
-    # Dockside has no command, and Hatchway only needs its key by then.
-    if [[ $name == dockside || $name-${todo[$name]} == hatchway-unfinished || $(readlink -m -- "$link") == "$(readlink -m -- "$command")" ]]; then linked=1; fi
+    # Dockside and Systems have no command, and Hatchway only needs its key by then.
+    if [[ $name == dockside || $name == systems || $name-${todo[$name]} == hatchway-unfinished || $(readlink -m -- "$link") == "$(readlink -m -- "$command")" ]]; then linked=1; fi
     if [[ $found != "${folder[$name]}" ]]; then
         printf '%s is in more than one folder. Keep one of them:\n%s\n' "${name^}" "$found"
     elif [[ ${found##*/} != "starbay.$name" && ! ( -L $found && ${found##*/} == "starbay.$name.dev-"* ) ]]; then
@@ -153,8 +160,8 @@ for name in "${names[@]}"; do
 done
 if (( ${#absent[@]} )); then
     printf -v absent '%s, ' "${absent[@]}"
-    echo "Not installed: ${absent%, }. Run ./install.sh --only dawn,hatchway,dockside,comet with just the names you want." >&2
-    echo "If you removed one in Omarchy, bring it back with omarchy plugin add https://github.com/starbayhq/ and its name." >&2
+    echo "Not installed: ${absent%, }. Use ./install.sh --only with the names you want, separated by commas." >&2
+    echo "For a plugin you removed, follow its own installation guide." >&2
     exit 3
 fi
 
@@ -164,6 +171,7 @@ if (( ${#pending[@]} )); then
         case $name-${todo[$name]} in
             hatchway-off) echo "  Hatchway  Adds the hatchway command to ~/.local/bin. From then on it keeps what you copy for a week." ;;
             hatchway-*) echo "  Hatchway  Is on, but has no key yet." ;;
+            systems-*) echo "  Systems   Shows system activity in the bar. The desktop app stays separate." ;;
             dockside-*) echo "  Dockside  Shows a dock, then asks what to do with Omarchy's own." ;;
             comet-off) echo "  Comet     Changes your cursor and adds the comet command to ~/.local/bin." ;;
             comet-*) echo "  Comet     Is on, but hasn't drawn your cursor yet. Tries again, and adds the comet command to ~/.local/bin if it isn't there." ;;
@@ -189,8 +197,8 @@ turn_on() {
     local name=$1 command="${folder[$1]}/bin/$1"
     # A link can arrive while you read the question or another plugin starts.
     if obstacle "$name" >&2; then return 1; fi
-    if [[ $name == dockside ]]; then
-        omarchy plugin enable starbay.dockside 9<&- || return
+    if [[ $name == dockside || $name == systems ]]; then
+        omarchy plugin enable "starbay.$name" 9<&- || return
     elif [[ $name != hatchway || ${todo[$name]} == off ]]; then
         "$command" install 9<&- || return
     fi
@@ -215,6 +223,6 @@ if (( ${#failed[@]} )); then
     exit 3
 fi
 if (( ! ${#pending[@]} )); then exit 0; fi
-printf '\nTo turn one off again, run omarchy plugin disable with starbay.hatchway, starbay.dockside or starbay.comet.\n'
+printf '\nTo turn one off again, run omarchy plugin disable with starbay.hatchway, starbay.dockside, starbay.comet or starbay.systems.\n'
 if [[ " ${pending[*]} " == *' dockside '* ]]; then echo "For Dockside, first set Omarchy dock back to Visible in its settings."; fi
 echo 'That keeps a command and key. To see how to remove what Deck added, run ./uninstall.sh --dry-run.'

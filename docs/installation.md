@@ -10,17 +10,19 @@ Start with Omarchy in a virtual machine you can throw away. Run the commands fro
 ./check.sh
 ```
 
-On a fresh workstation these commands select Starship Dawn and install [three plugins](#the-three-plugins), turned off. Setup keeps other themes, apps, launchers and services. Put any intentional removals in a separate step in your own Flight Kit. See the [handbook](handbook.md) for the distinction between skipping, undoing and removing. Review the pending changes before confirming in a terminal. Answer `y` or `yes` to apply. Anything else changes nothing. Conflicts stop setup before any writes.
+On a fresh workstation these commands select Starship Dawn, add Afterglow to the picker and install [four plugins](#the-four-plugins), [Systems desktop](#systems-desktop) and [Bash Sunrise](appearance.md#show-the-sunrise-in-bash) turned off. Setup keeps other themes, apps, launchers and services. Put any intentional removals in a separate step in your own Flight Kit. See the [handbook](handbook.md) for the distinction between skipping, undoing and removing. Review the pending changes before confirming in a terminal. Answer `y` or `yes` to apply. Anything else changes nothing. Conflicts stop setup before any writes.
 
 Deck verifies the [pinned theme](https://github.com/starbayhq/starship-dawn/tree/f640aa744b57667e842487a472ab64191bc01fba) before running its wallpaper helper. Dawn includes three illustrations. The helper copies three more wallpapers from `omarchy-themes-backgrounds`. Deck then asks Omarchy to switch themes. This changes the wallpaper, retints running apps, reloads terminals and runs existing theme hooks. Check your hooks first. If you edit or rename one after the preview, even through a link, Deck asks for a new review. If it can't read one, it won't switch themes. Omarchy can use elevated privileges for browser and splash colors. Deck suppresses Herdr theme propagation for this switch.
 
-## The three plugins
+If you already own a working copy of Dawn, the full default setup keeps your active theme. You can choose Afterglow or another theme and still check for new Deck apps. For an explicit `--only dawn` setup, select your own Dawn in Omarchy first.
 
-Setup clones [Hatchway](https://github.com/starbayhq/hatchway), [Dockside](https://github.com/starbayhq/dockside) and [Comet](https://github.com/starbayhq/comet) over HTTPS into `~/.config/omarchy/plugins`, each at a commit we reviewed. They stay off until you turn them on. A plugin that is on runs inside Omarchy's shell, without a sandbox.
+## The four plugins
+
+Setup clones [Hatchway](https://github.com/starbayhq/hatchway), [Dockside](https://github.com/starbayhq/dockside) and [Comet](https://github.com/starbayhq/comet) over HTTPS into `~/.config/omarchy/plugins`, each at a commit we reviewed. Deck builds the Systems widget from a verified source archive without running the installer that would enable it. All four stay off until you turn them on. A plugin that is on runs inside Omarchy's shell, without a sandbox.
 
 ```sh
 ./enable.sh                  # See which ones are on
-./enable.sh all              # Turn on all three
+./enable.sh all              # Turn on all installed Deck plugins
 ./enable.sh hatchway comet   # Or just the ones you name
 ```
 
@@ -30,6 +32,7 @@ The command says what changes and asks before it turns anything on. In a script,
 | --- | --- |
 | Hatchway | Adds the `hatchway` command to `~/.local/bin` and opens with **Ctrl+Alt+Space**. The key is in a new `~/.config/hypr/hatchway.lua`, which your `hyprland.lua` then loads. From then on Hatchway keeps what you copy for a week. |
 | Dockside | Shows a dock. Its own dialog asks what to do with Omarchy's dock. |
+| Systems | Adds the system monitor to the bar. The desktop launcher stays separate. |
 | Comet | Changes your cursor and adds the `comet` command to `~/.local/bin`. |
 
 The command looks for links of yours first. If `~/.local/bin/hatchway`, `~/.local/bin/comet` or `~/.local/bin` itself leads somewhere else, it leaves that plugin off and says what to do. A command that is already set up there is fine. It does the same for Comet if `~/.local/share/icons` is a link. If your Hyprland settings are linked, for example with Stow, it turns Hatchway on and prints what to add for the key.
@@ -37,12 +40,27 @@ The command looks for links of yours first. If `~/.local/bin/hatchway`, `~/.loca
 | I want to… | Do this |
 | --- | --- |
 | Leave the plugins out | Run `./install.sh --only dawn`. Deck remembers the choice. |
-| Add them to an earlier Deck setup | Run `./install.sh --only dawn,hatchway,dockside,comet`. Name just the ones you want. |
-| Turn one off | Run `omarchy plugin disable starbay.comet`, or the same with `starbay.hatchway` or `starbay.dockside`. Its command and key stay. If Dockside hid Omarchy's dock, first set **Omarchy dock** back to **Visible** in its settings. |
+| Add them to an earlier Deck setup | Preview `./install.sh --only all --dry-run`. Drop `--dry-run` to follow the defaults on future installs. An explicit list such as `--only dawn,afterglow,systems` stays fixed. |
+| Turn one off | Run `omarchy plugin disable starbay.comet`, or the same with `starbay.hatchway`, `starbay.systems` or `starbay.dockside`. Its command and key stay. If Dockside hid Omarchy's dock, first set **Omarchy dock** back to **Visible** in its settings. |
 | Remove one completely | Run `./uninstall.sh --dry-run`. For each plugin you turned on, it names the steps for your setup and warns you if you have edits to save first. Those steps turn the plugin off and remove its command, its key and its folder. |
-| Update one | Run `omarchy plugin update starbay.comet`, then `omarchy restart shell` to load it. Deck accepts the newer version and never updates a plugin itself. |
+| Update a Git plugin | Run `omarchy plugin update starbay.comet`, then `omarchy restart shell` to load it. Deck accepts the newer version and never updates a plugin itself. |
+
+A new default setup follows Deck’s selection on each reviewed run. Older saved lists still apply until you select `--only all`. Nothing updates in the background.
 
 If you already have one of them, whatever its folder is called, Deck keeps your copy and leaves it on or off as it is. A plugin you removed stays removed. If your `shell.json` still turns on a plugin that isn't installed, Deck leaves that plugin out, because it would start at once.
+
+## Systems desktop
+
+The `systems` widget and `systems-desktop` package work independently. Run `./enable.sh systems` for the bar. To add the app to your launcher, first check that `./check.sh --json` reports the desktop package as `present`, then run the included Systems installer.
+
+```sh
+app="$HOME/.local/share/deck/systems-desktop"
+/usr/bin/python3 -IBS "$app/tools/desktop.py" "$app/starbay.systems"
+```
+
+Open **Systems** from the launcher. If you already have a launcher, Deck leaves it alone. For updates and removal, follow [Systems’ own guide](https://github.com/starbayhq/systems/blob/main/INSTALL.md). Deck undo removes the unchanged package and keeps a separately activated app.
+
+To choose the second theme, run `omarchy theme set starship-afterglow`. Switch away before undo. The [Sunrise logo and startup greeting](appearance.md#show-the-sunrise-in-bash) have separate switches. Neither changes the active theme.
 
 ## Optional Flight Kit
 
@@ -81,7 +99,7 @@ When guided setup links the starter's Ghostty file, it shows [a first edit](../R
 - **Ghostty and Zed.** The kit links terminal settings and Zed's global settings. Local editor settings supply the Omarchy font and Omazed theme. A packaged generator and theme hook refresh the palette. The starter sets **Super+Enter** and **Super+Shift+N** launchers and leaves file associations alone. Setup opens neither app.
 - **mpv and volume.** The player holds the last frame and caps floating video size. Setup checks the active keymap before adding **Super+Ctrl+↑ / ↓** to stock bindings and reloading Hyprland. New volume bindings work across Hyprland submaps, including launchers. A conflicting chord in another submap blocks setup. A [personal link](personalization.md) stays in charge.
 
-Setup downloads Dawn's public archive over HTTPS and checks SHA-256. For a guest without network access, pass `--archives DIR` to preview and apply with `dawn.tar.gz` from the [pinned GitHub source archive](https://codeload.github.com/starbayhq/starship-dawn/tar.gz/f640aa744b57667e842487a472ab64191bc01fba). Dawn’s smaller offline install archive omits the wallpaper helper. Put `hatchway.bundle`, `dockside.bundle` and `comet.bundle` beside it, or add `--only dawn`. To make one, run `git bundle create comet.bundle main` in an up-to-date clone. Packages must already be installed or available in pacman's cache.
+Setup verifies each public source archive against the [reviewed SHA-256 digests](../lib/archives.sh). For a guest without network access, pass `--archives DIR` to preview and apply with `dawn.tar.gz` from the [pinned GitHub source archive](https://codeload.github.com/starbayhq/starship-dawn/tar.gz/f640aa744b57667e842487a472ab64191bc01fba). Dawn’s smaller offline install archive omits the wallpaper helper. Add `afterglow.tar.gz` and `systems.tar.gz` from the codeload paths in that file. Both Systems parts use the same archive. Put `hatchway.bundle`, `dockside.bundle` and `comet.bundle` beside it, or add `--only dawn`. To make one, run `git bundle create comet.bundle main` in an up-to-date clone. Packages must already be installed or available in pacman's cache.
 
 ## Install a separate package list
 
@@ -160,8 +178,6 @@ Removing Dawn restores the original theme if Dawn is still active. A later choic
 Undo takes out Deck's own lines from your Ghostty config, `mpv.conf` and shortcuts, and keeps everything you added around them. If those lines were changed or something else still needs them, the file, its related settings and their backups are marked `preserved`. The preview says how to finish. Another edited file is kept the same way. A different default app or theme you picked later simply stays.
 
 A personal config that loads `deck.conf` keeps that file. Start relative `include` paths in `mpv.conf` with `~~/` so Deck can check them. mpv looks for a bare name in whatever folder you start it from. A `config.user` added after Ghostty setup keeps its include. One you had before setup goes back to how it was. [See the personalization trials](personalization.md) for details.
-
-Omarchy stores the dock and plugins in one file. If an earlier setup enabled a plugin through Deck, undo removes just that entry and keeps your other changes. If you removed the plugin through Omarchy, undo clears what is left of it. If another shortcut of yours still opens it, the plugin stays. So do the related files and backups after a changed or duplicated entry, a linked file or formatting that cannot be preserved.
 
 Zed adds settings of its own as you use it. While Deck's theme and font are unchanged, undo removes only those two and keeps the rest. If you changed either one or added comments, the related Zed files stay for your review. If you set up the kit again later, what is left in `~/.config/zed/settings.json` stays in control. To use the kit's settings, move that file aside and preview again.
 

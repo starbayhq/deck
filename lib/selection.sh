@@ -55,7 +55,6 @@ read_flight_kit() {
         stop 2 "Include omazed alongside zed in packages.list for theme integration."
     fi
     if (( volume )); then choices+=,volume; fi
-    if (( notes )); then choices+=,jotdown; fi
 }
 
 read_package_list() {
@@ -403,6 +402,9 @@ plan_selection() {
     for key in "${plugins[@]}"; do
         if selected "$key"; then plan_plugin "$key"; fi
     done
+    if selected systems-desktop; then plan_desktop; fi
+    if selected sunrise; then plan_sunrise; fi
+    if selected afterglow; then plan_afterglow; fi
     if selected ghostty; then
         plan_ghostty
         if (( terminal )); then plan_terminal; fi
@@ -419,7 +421,7 @@ plan_selection() {
             fi
         fi
     fi
-    if selected volume || selected jotdown; then plan_keys; fi
+    if selected volume; then plan_keys; fi
 }
 
 apply_changes() {
@@ -429,19 +431,19 @@ apply_changes() {
             printf '%s\0' "$flight_kit" >"$state/.flight-kit"
             mv -T "$state/.flight-kit" "$state/flight-kit"
         fi
-        printf '%s %s %s %s\n' "$choices" "$cli_terminal" "$cli_editor" "$cli_volume" >"$state/.selection"
+        printf '%s %s %s %s\n' "${defaults:-$choices}" "$cli_terminal" "$cli_editor" "$cli_volume" >"$state/.selection"
         mv -T "$state/.selection" "$state/selection"
     fi
     for key in "${changes[@]}"; do
         case $key in
-            selection) continue ;; # Cleared after the last file is restored.
+            selection) continue ;; # Saved above or cleared after undo.
             packages) label="Applications and dependencies" ;;
             dawn|theme) label="Wallpaper and theme" ;;
             ghostty|ghostty_config|terminal) label="Ghostty" ;;
             mpv|mpv_config) label="Video playback" ;;
             zed_defaults|zed|palette|marker|hook|editor) label="Zed and editor colors" ;;
-            jotdown|plugin) label="JotDown" ;;
-            hatchway|dockside|comet) label="Optional plugins, turned off" ;;
+            hatchway|dockside|comet|systems) label="Optional plugins, turned off" ;;
+            systems-desktop|sunrise|afterglow) label="Available to turn on later" ;;
             keys) label="Keyboard shortcuts" ;;
         esac
         if [[ $label != "$last" ]]; then
@@ -480,8 +482,7 @@ apply_changes() {
                     publish "$key"
                 fi
                 case $key in
-                    jotdown|plugin) reload_notes "$key" ;;
-                    hatchway|dockside|comet) rescan_plugins "$key" ;;
+                    hatchway|dockside|comet|systems) rescan_plugins "$key" ;;
                 esac
                 if [[ $operation == uninstall ]]; then rm -rf -- "$state/$key"; fi ;;
         esac

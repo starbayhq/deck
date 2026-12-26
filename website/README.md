@@ -68,7 +68,7 @@ Run `scripts/desktop/run.sh` with a new private folder. Inspect the pictures bef
 
 Every scene uses Dawn’s [First Light](https://github.com/starbayhq/starship-dawn/blob/main/backgrounds/01-first-light.webp). The wide desktop matches the illustration’s 16∶9 proportions. The phone pictures come from narrower displays. Check that the rocket clears the launcher and that the top bar and dock stay in view. The Dawn scene runs the theme’s `./sample` in Ghostty, then selects the ferry time beside Zed.
 
-The Systems window runs in the sandbox with [sample readings](scripts/desktop/systems-sample.py) in place of the live monitor. Its own health checks interpret those readings. Systems has a [separate installer](https://github.com/starbayhq/systems/blob/main/INSTALL.md).
+The Systems window runs in the sandbox with [sample readings](scripts/desktop/systems-sample.py) in place of the live monitor. Its own health checks interpret those readings. Deck installs [both parts of Systems](../docs/installation.md#systems-desktop) turned off.
 
 To refresh just the Comet demo, run `scripts/cursors.py` and `scripts/desktop/run.sh <new folder> comet`. Inspect every picture before running `scripts/desktop/save.sh <folder> comet`. The demo, the cursors and the screenshots share the color samples in [comet.json](scripts/desktop/comet.json).
 

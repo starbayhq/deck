@@ -55,12 +55,9 @@ assert(keys["SUPER + CTRL + UP"].action.audio == "raise")
 assert(keys["SUPER + CTRL + DOWN"].action.audio == "lower")
 assert(keys["SUPER + CTRL + UP"].options.repeating and keys["SUPER + CTRL + DOWN"].options.repeating)
 assert(keys["SUPER + CTRL + UP"].options.submap_universal and keys["SUPER + CTRL + DOWN"].options.submap_universal)
-assert(not keys["SUPER + CTRL + J"])
-dofile("config/hypr/jotdown.lua")
-assert(keys["SUPER + CTRL + J"].action.panel == "arpitjalan.jotdown")
 local n = 0
 for _ in pairs(keys) do n = n + 1 end
-assert(n == 3, "unexpected binding")
+assert(n == 2, "unexpected binding")
 LUA
 echo "Zed preferences and shortcut declarations passed."
 

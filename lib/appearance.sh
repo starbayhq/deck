@@ -1,6 +1,7 @@
 # Use a pinned public snapshot only on first installation. Keep personal
 # checkouts and wallpapers out of the ownership record.
 source lib/archives.sh
+source lib/systems.sh
 current_dir="$HOME/.local/state/omarchy/current"
 
 plan_dawn() {
@@ -18,19 +19,38 @@ plan_dawn() {
         fi
         return
     fi
-    plan_archive dawn
+    plan_archive dawn "Install Starship Dawn with three illustrations and copy three local Omarchy wallpapers."
     plan_theme
 }
 
-plan_archive() {
-    local key=$1 detail source
-    if [[ $key == dawn ]]; then
-        detail="Install Starship Dawn with three illustrations and copy three local Omarchy wallpapers."
+plan_afterglow() {
+    local path="$HOME/${targets[afterglow]}"
+    if [[ ! -d $state/afterglow && -s $path/colors.toml && -d $path/backgrounds ]] && safe_path "${path%/*}"; then
+        row afterglow preserved "$path" "Keep your own copy of Starship Afterglow."
     else
-        detail="Install JotDown 0.2.0. Its overlay and service run unsandboxed. Currency lookup may contact jsDelivr when opened."
+        plan_archive afterglow "Add Starship Afterglow to the theme picker without selecting it."
     fi
-    source="Download the pinned $key archive over HTTPS from codeload.github.com."
-    if [[ -n $archives ]]; then source="Use $archives/$key.tar.gz offline."; fi
+}
+
+plan_sunrise() {
+    local path
+    if [[ ! -d $state/sunrise ]]; then
+        for path in "$HOME/.bashrc" "$HOME/.config/fastfetch/config.jsonc"; do
+            if [[ -f $path ]] && grep -Eq '^(#|//) Deck sunrise|DECK_SUNRISE_SHOWN' "$path"; then
+                row sunrise preserved "$path" "Keep your existing Sunrise setup. Bash and Fastfetch stay as you chose."
+                return
+            fi
+        done
+    fi
+    source config/bash/sunrise.bash
+    greeting_block "$(sunrise)" >"$work/sunrise"
+    offer sunrise "$work/sunrise" "Install Sunrise without changing Bash or Fastfetch. Preview the logo with ./tools/sunrise.sh or the greeting with ./tools/sunrise.sh --bash."
+}
+
+plan_archive() {
+    local key=$1 detail=$2 source archive=${1%-desktop}
+    source="Download the pinned $archive archive over HTTPS from codeload.github.com."
+    if [[ -n $archives ]]; then source="Use $archives/$archive.tar.gz offline."; fi
     offer "$key" "" "$source Verify SHA-256. $detail"
     [[ ${observed[$key]:-} == absent ]] || return 0
     if [[ $key == dawn ]]; then
@@ -40,9 +60,9 @@ plan_archive() {
             >>"$work/inputs" || stop 2 "Check the omarchy-themes-backgrounds package."
     fi
     if [[ -n $archives ]]; then
-        [[ -f $archives/$key.tar.gz ]] || stop 2 "Missing $archives/$key.tar.gz"
-        verify_archive "$key" "$archives/$key.tar.gz" || stop 2 "The $key archive does not match the reviewed revision."
-        echo "${archive_digest[$key]}" >>"$work/inputs"
+        [[ -f $archives/$archive.tar.gz ]] || stop 2 "Missing $archives/$archive.tar.gz"
+        verify_archive "$archive" "$archives/$archive.tar.gz" || stop 2 "The $key archive does not match the reviewed revision."
+        echo "${archive_digest[$archive]}" >>"$work/inputs"
     fi
 }
 
@@ -58,12 +78,12 @@ palette_window() {
 build_asset() {
     local key=$1 stage=$2 window=${3:-} theme="$current_dir/theme" mode=dark
     case $key in
-        dawn|jotdown)
-            prepare_archive "$key" "$stage" "${archives:+$archives/$key.tar.gz}"
-            if [[ $key == jotdown ]]; then
-                jq -e '.id=="arpitjalan.jotdown"' "$stage/new/manifest.json" >/dev/null
-                omarchy-plugin-validate "$stage/new"
-            fi ;;
+        dawn) prepare_archive "$key" "$stage" "${archives:+$archives/$key.tar.gz}" ;;
+        afterglow)
+            mkdir "$work/afterglow" "$stage/new"
+            prepare_archive afterglow "$work/afterglow" "${archives:+$archives/afterglow.tar.gz}"
+            "$work/afterglow/new/install" --archive | tar -xzf - --strip-components=1 -C "$stage/new" ;;
+        systems|systems-desktop) prepare_systems "$key" "$stage" ;;
         palette)
             if [[ -f $theme/light.mode ]] || grep -Eq '^mode[[:space:]]*=[[:space:]]*"light"' "$theme/colors.toml"; then
                 mode=light
@@ -173,7 +193,11 @@ plan_theme() {
         fi
         return
     elif [[ -e $HOME/${targets[dawn]} && ! -d $state/dawn ]]; then
-        row theme conflict "Appearance" "Select your own copy of Dawn in Omarchy before retrying."
+        if [[ $defaults == all ]]; then
+            row theme preserved "Appearance" "Keep $current. Your own copy of Dawn stays in the picker." "$current"
+        else
+            row theme conflict "Appearance" "Select your own copy of Dawn in Omarchy before retrying."
+        fi
         return
     elif [[ ! -d /usr/share/omarchy/themes/$current || -e $HOME/.config/omarchy/themes/$current ]]; then
         row theme conflict "Appearance" "Keep your custom theme $current. Deck can only undo to a stock theme. To use Dawn, pick a stock theme first, then preview again."

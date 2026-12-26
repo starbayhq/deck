@@ -21,4 +21,6 @@ Look at `deck.review` for changed installation inputs and at `kit` for added or 
 
 ## Record verified revisions
 
+Deck checks the saved selection by default. If your kit follows the full selection, add `--deck-defaults` when recording. This checks `--only all` so an older saved list cannot hide a new default.
+
 After reviewing both installations, use `./tools/update-impact.py --flight-kit "$kit" --record --json`. This requires clean roots and runs this Deck's two base checks. Every action must be present or preserved. Personal choices need their own checks. No candidate scripts are executed. A failed check leaves the previous reference in place. A successful check replaces the local reference for that pair of checkout paths in the [doctor state directory](doctor.md#compare-checks). Keep both commits available locally. Exit 3 indicates an incomplete comparison or blocked verification.

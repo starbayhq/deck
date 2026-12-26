@@ -39,7 +39,7 @@ Run these from Deck as an ordinary user. The [release checklist](docs/release.md
 ./tests/appearance.sh --online
 ```
 
-Run `git diff --check` in a Git checkout. Report failures and skips with your Omarchy version. The appearance test downloads the pinned Dawn archive. The plugin test clones Hatchway, Dockside and Comet at their pinned commits into a temporary home. Leave out `--online` to use stand-ins. The optional [video test](docs/workstation.md#floating-video) uses a headless compositor. Add a file to [the release list](tools/release-files) only after reviewing it for public distribution.
+Run `git diff --check` in a Git checkout. Report failures and skips with your Omarchy version. The appearance test downloads the pinned Dawn archive. The plugin test uses a temporary home to check the published plugins, Systems desktop, Sunrise and Afterglow. Leave out `--online` to use stand-ins. The optional [video test](docs/workstation.md#floating-video) uses a headless compositor. Add a file to [the release list](tools/release-files) only after reviewing it for public distribution.
 
 For a short offline install and recovery test, use the [two-boot rehearsal](docs/rehearse-vm.md). The [GUI tests](docs/isolated-gui.md) use a temporary home. The [scratch test](docs/doctor.md#disk-backed-scratch-space) creates a private directory in the user cache. Missing optional dependencies produce skips.
 

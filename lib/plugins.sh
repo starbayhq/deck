@@ -1,7 +1,6 @@
-# The three optional parts of Deck. Setup installs them turned off. Only enable.sh
-# or Omarchy turns one on. Each is a normal Git checkout at a reviewed commit, so
-# `omarchy plugin update` can move it forward later.
-declare -ar plugins=(hatchway dockside comet)
+# Omarchy keeps all four switches. Systems ships as a built widget, the
+# other three as Git checkouts for use with omarchy plugin update.
+declare -ar plugins=(hatchway dockside comet systems)
 declare -Ar plugin_commit=(
     [hatchway]=9b3060b91564b89da2d57aff57edcd46953c9ec9
     [dockside]=cc3f0764fe83168146dec9b919027cf013c772cd
@@ -15,6 +14,7 @@ declare -Ar plugin_about=(
 # Say how to take one out with all it set up. Each knows that best.
 plugin_removal() {
     case $1 in
+        systems) echo "run omarchy plugin disable starbay.systems" ;;
         dockside) echo "set Omarchy dock to Visible in Dockside's settings, run omarchy plugin remove starbay.dockside" ;;
         *) echo "run ~/.config/omarchy/plugins/starbay.$1/bin/$1 uninstall" ;;
     esac
@@ -49,7 +49,7 @@ in_session() { [[ -n ${WAYLAND_DISPLAY:-} ]] || compgen -G "${XDG_RUNTIME_DIR:-/
 # Print on, off or unknown. The running shell can still use other settings than
 # the file holds, so both have to say off. Without a session, the file decides.
 plugin_switch() {
-    local file="$HOME/${targets[plugin]}" saved=off live=off answer
+    local file="$HOME/${targets[shell]}" saved=off live=off answer
     if [[ -e $file || -L $file ]]; then saved=$(plugin_named "$1" <"$file") || saved=unknown; fi
     if answer=$(omarchy-shell shell listShellConfig 2>/dev/null); then live=$(plugin_named "$1" <<<"$answer") || live=unknown
     elif in_session; then live=unknown; fi
@@ -145,7 +145,7 @@ plugin_may_leave() {
 }
 
 plan_plugin() {
-    local key=$1 path="$HOME/${targets[$1]}" shell="$HOME/${targets[plugin]}" name=${1^} source=''
+    local key=$1 path="$HOME/${targets[$1]}" shell="$HOME/${targets[shell]}" name=${1^} source=''
     if [[ -e $path || -L $path ]]; then
         if [[ ! -d $state/$key ]]; then source=$path; fi
     elif [[ -f $state/$key/done ]]; then
@@ -167,6 +167,10 @@ plan_plugin() {
                 row "$key" conflict "$shell" "Deck can't tell whether $name would start at once. Check that this file is valid and that omarchy-shell shell ping says ok. Then preview again."
                 return ;;
         esac
+    fi
+    if [[ $key == systems ]]; then
+        plan_archive systems "Install the Systems bar widget, turned off. Enabling it runs code inside Omarchy’s shell."
+        return
     fi
     source="Clone github.com/starbayhq/$key at ${plugin_commit[$key]:0:7}."
     if [[ -n $archives ]]; then source="Clone $archives/$key.bundle at ${plugin_commit[$key]:0:7}."; fi

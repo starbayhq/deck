@@ -18,7 +18,7 @@ const tagline = 'tagline' in part && part.tagline;
     </div>
     <div class="words">
       <slot />
-      <p class="note">{'install' in part ? <a href={part.install}>Install {name} separately</a> : when} · <a href={repo}>{name} on GitHub</a></p>
+      <p class="note">{'install' in part ? <a href={part.install}>Turn on {name}</a> : when} · <a href={repo}>{name} on GitHub</a></p>
     </div>
   </div>
   <slot name="show" />

@@ -11,9 +11,9 @@ done
 
 # An empty home needs an Omarchy session, but no package or binding probes.
 run 3 ./install.sh --dry-run
-assert_report '.selection=="dawn,hatchway,dockside,comet" and [.actions[].key]==["dawn","theme","hatchway","dockside","comet"]'
+assert_report '.selection=="dawn,hatchway,dockside,comet,systems,systems-desktop,sunrise,afterglow"
+   and [.actions[] | select(.key!="theme") | .key] == (.selection | split(","))'
 assert_report 'has("packages")|not'
-run 2 ./install.sh --with-jotdown --dry-run
 run 2 ./install.sh --flight-kit flight-kit --dry-run
 assert_report '.message | contains("Copy it to a new directory")'
 [[ -z $(ls -A "$HOME") ]]
@@ -42,6 +42,27 @@ assert_report '(.applied|not) and [.actions[].status]==["preserved","present"]'
 [[ $(<"${dawn%/*}/another-theme/colors.toml") == personal ]]
 [[ $(<"$HOME/.local/share/applications/personal.desktop") == launcher ]]
 echo "Dawn-only inspection and personal theme ownership passed."
+
+# All parts already exist. Checking and applying a switch between a fixed list
+# and Deck's defaults must agree, even when no app needs to change.
+mkdir -p "$HOME/.config/omarchy/plugins"/starbay.{hatchway,dockside,comet,systems}
+ln -s "$tmp/theme" "${dawn%/*}/starship-afterglow"
+touch "$HOME/.local/share/applications/starbay.systems.desktop"
+echo '# Deck sunrise' >"$HOME/.bashrc"
+mkdir -m 700 "$HOME/.local/state/starbay-deck"
+echo 'dawn 1 1 1' >"$HOME/.local/state/starbay-deck/selection"
+for choice in all dawn; do
+    if [[ $choice == all ]]; then echo starship-afterglow >"$current/theme.name"; fi
+    run 1 ./check.sh --only "$choice"
+    assert_report '[.actions[] | select(.status=="pending") | .key]==["selection"]'
+    apply ./install.sh --only "$choice"
+    [[ $(<"$HOME/.local/state/starbay-deck/selection") == "$choice 1 1 1" ]]
+    if [[ $choice == all ]]; then
+        [[ $(<"$current/theme.name") == starship-afterglow ]]
+        echo starship-dawn >"$current/theme.name"
+    fi
+done
+rm -r "$HOME/.local/state/starbay-deck"
 
 # Preview a real copy from a different working directory. Flight Kit scripts are
 # never run, and neither malformed input nor a stale ID can start installation.
@@ -157,7 +178,6 @@ run 0 "$repo/check.sh" --packages "$list"
 assert_report '.selection=="packages" and [.actions[].key]==["packages"] and
     .package_list==($ENV.HOME+"/optional tools.list") and .packages.missing==[] and (has("flight_kit")|not)'
 run 2 "${install[@]}" --packages "$list" --dry-run
-run 2 "${standalone[@]}" --with-jotdown --dry-run
 run 2 "${standalone[@]}" --only dawn --dry-run
 run 2 "$repo/uninstall.sh" --packages "$list" --dry-run
 ln -s "$list" "$HOME/list-link"
@@ -191,7 +211,7 @@ assert_report 'any(.actions[]; .key=="mpv" and (.effect|contains("Hold the last 
 assert_report '.flight_kit==($ENV.HOME + "/my flight kit")'
 echo --keep-terminal >>"$flight_kit/options.list"
 run 4 "${install[@]}" --yes --expect-plan "$id"
-for flag in --yes --with-jotdown --archives; do
+for flag in --yes --archives; do
     echo "$flag" >"$flight_kit/options.list"
     run 2 "${install[@]}" --dry-run
 done

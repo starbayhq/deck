@@ -35,14 +35,14 @@ Use [the installation guide](installation.md) for previews, approval and removal
 
 Start from a fresh Omarchy login with public sources only. Use a sample project and no personal accounts. Record what worked, what needed manual intervention and what was missing.
 
-1. Preview and run setup. Verify that Dawn is active, that `./enable.sh` lists the three plugins as off, and that the package set, launchers and shortcuts did not change. Copy the public starter, review the separate Flight Kit preview, apply it and sign back in.
+1. Preview and run setup. Verify that Dawn is active, that `./enable.sh` lists all four plugins as off, that Afterglow is in the picker, that Bash and Fastfetch are unchanged, and that the package set, launchers and shortcuts did not change. Copy the public starter, review the separate Flight Kit preview, apply it and sign back in.
 2. Recognize the wallpaper, borders and typography. Check readability on a notebook-sized display.
 3. Launch a terminal and editor with familiar shortcuts. Make a change and read a diff.
 4. Move between workspaces, discover shortcuts and adjust volume without dedicated media keys.
 5. [Add Logbook's Quick Log](../config/README.md#keep-notes-on-one-key). Write a line, hide the window and show it from another workspace.
 6. Open a local video in mpv and verify that unrelated file associations are intact.
 7. Change the theme in Omarchy, verify that the apps follow it, then switch back.
-8. Run `./enable.sh all`. Open Hatchway with Ctrl+Alt+Space, answer Dockside's question and look at the new cursor. Turn one off again.
+8. Run `./enable.sh all`. Open Hatchway with Ctrl+Alt+Space, answer Dockside's question and look at the new cursor. Open the Systems bar widget. Verify that [adding its desktop launcher](installation.md#systems-desktop) is a separate choice. Turn the widget off again.
 9. Recheck, rerun and edit a setting in the copy. Undo Deck. Verify that Flight Kit still works. Disconnect Flight Kit and confirm the edited files and notes survive.
 
 ### Repeat the public VM trial
@@ -55,13 +55,13 @@ On an x86-64 KVM host, use QEMU with user networking, OVMF and a read-only copy 
 
 The [runner](../tests/vm.sh) checks the pinned image digest and creates a disposable disk. It transfers the public export on a read-only drive, with no host directory or forwarded port. Set `OVMF_DIR` or `QEMU_DATA_DIR` if firmware or QEMU data lives outside the Arch defaults. Run as an ordinary user. The runner discards the temporary disks and logs on exit.
 
-The [guest script](../tests/vm-guest.bash) updates Omarchy, boots again, installs Dawn, the plugins and a copy of the starter with a notes plugin, then boots without a network adapter. There it turns the plugins on and removes them. The first two boots need package mirrors and HTTPS downloads. In the guest, the update process has temporary sudo access in a private mount namespace. The installer gets a separate grant restricted to the package command. Software graphics and monitor settings apply only to this VM.
+The [guest script](../tests/vm-guest.bash) updates Omarchy, boots again, installs Dawn, the plugins and a copy of the starter, then boots without a network adapter. There it turns the plugins on and removes them. The first two boots need package mirrors and HTTPS downloads. In the guest, the update process has temporary sudo access in a private mount namespace. The installer gets a separate grant restricted to the package command. Software graphics and monitor settings apply only to this VM.
 
-Check the log for the saved note, font edit, restored colors, mapped windows, video playback, offline reruns and independent undo. The virtual sound device is silent. Use the [walkthrough](#the-release-walkthrough) to check actual keystrokes, note editing, visual quality and hardware separately.
+Check the log for the font edit, restored colors, mapped windows, video playback, offline reruns and independent undo. The virtual sound device is silent. Use the [walkthrough](#the-release-walkthrough) to check actual keystrokes, note editing, visual quality and hardware separately.
 
 | Trial | Passing result |
 | --- | --- |
-| Fresh Omarchy, no kit | The first wallpaper and six-image rotation work. The three plugins are installed and turned off. Apps, launchers and shortcuts stay unchanged. `./check.sh` passes without a personal checkout. |
+| Fresh Omarchy, no kit | The first wallpaper and six-image rotation work. Four plugins are installed and turned off. Afterglow is unselected. No Systems launcher or Bash greeting is active. Apps, launchers and shortcuts stay unchanged. `./check.sh` passes without a personal checkout. |
 | Public starter | Copy the kit and install missing packages from the configured mirrors. Sign back in. Complete all nine walkthrough steps. In the reference session, run `./tests/workstation.sh` and press the keys. |
 | Agent and customized home | Ask an agent to [prepare a copy](../README.md#ask-your-agent) while retaining the launchers and keys. Check its diff and JSON preview. An edit after review invalidates approval. An occupied shortcut or broken link stops setup before writes. After resolving it, apply a newly authorized plan. Personal overrides remain visible. |
 | Omarchy update | On the customized guest, save a note and change a linked setting. Record the starting versions, use Omarchy’s own update workflow, reboot and record the resulting versions. Verify Dawn and the kit separately. A repeat setup makes no changes and requests no credentials. |
@@ -129,6 +129,12 @@ We repeated the trial from a clone of the corrected version before publishing it
 - Without it, the test uses stand-ins for the plugins and for Omarchy's plugin command. It covers turning them on, repeat runs, an interrupted setup and undo. Removal keeps a plugin that you turned on, edited, forked or committed to, including one you change while Deck is removing it.
 - Pressing the key, using the dock and seeing the cursor need a real session.
 
+### Full defaults
+
+26 December 2026 · Fresh, offline Omarchy 4.6.3-1 guests used a local export and the pinned archives and Git bundles. `--only all` selected Dawn and installed Afterglow, Sunrise, both Systems packages, Hatchway, Dockside and Comet. All four plugins stayed off. Bash, Fastfetch and the package list were unchanged. No Systems launcher appeared.
+
+A repeat install made no changes. Undo passed before activation. In separate trials, `./enable.sh all` turned on all four plugins and the removal preview protected them. We removed Hatchway, Dockside and Comet and disabled Systems before undoing Deck. These runs covered the base selection only, in one boot per guest.
+
 Reproduce the installer fingerprint from the exported folder with Bash. It excludes documentation, screenshots and tests.
 
 ```sh
@@ -142,8 +148,11 @@ sha256sum check.sh install.sh uninstall.sh lib/*.sh config/hypr/* themes/*.sh fl
 # Existing Omazed        1ab1d15f76b1fa1e1a9cf9e3a06cdfdb7fc65ab7c6aec0cd5efd4f440d980f60
 # Omarchy 4.6.2          494f0647a7aa8f9f34ed2391963f0aa274562785cc8fc5847aed63ad56ef909d
 # Plugins, 4.6.3         e57ccc18324f9adf9b1421fd57e93eb7f915bf1b73aa13a4f33436cf1ec9c84f
+# Full defaults, 4.6.3   bbaece3e8387932559f5e2c2c35ff6d34badc33ff4999fb205ab8bb2e1bf9be1
+# Personal themes, 4.6.3 58638f91d7df74e1522618d9638d020149e4a6fe85db45c7fc4f9075513a8d13
 sha256sum enable.sh
 # Plugins, 4.6.3         7dde2c1e1958dbbdf3b3bcfdee492d0980db4b52ebfe2f84148a50ed4d358211
+# Full defaults, 4.6.3   fa59e51e6d01c03767cbc4f7c95aefa89a12a9c1dba6a4726a626200745f62ea
 ```
 
 ## 3. Publish the preview

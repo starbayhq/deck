@@ -19,7 +19,7 @@ case "$*" in
         echo reload >>"$HOME/reloads"
         if [[ -f $HOME/stuck ]]; then echo 'no reply'; exit 73; fi
         echo ok
-        if grep -Eq '"SUPER [+] CTRL [+] (UP|J)"' "$HOME/.config/hypr/bindings.lua"; then
+        if grep -Eq '"SUPER [+] CTRL [+] UP"' "$HOME/.config/hypr/bindings.lua"; then
             echo "$ACTIVE" >"$HOME/loaded"
         else
             rm -f "$HOME/loaded"
@@ -27,29 +27,17 @@ case "$*" in
     *) exit 1 ;;
 esac
 SH
-cat >"$tmp/omarchy" <<'SH'
-#!/usr/bin/env bash
-[[ $* == 'plugin list --json' ]] || exit 1
-if [[ -f $HOME/.config/omarchy/shell.json ]]; then
-    jq '[.plugins[] | {enabled:true} + .]' "$HOME/.config/omarchy/shell.json"
-else
-    echo "$PLUGINS"
-fi
-SH
-printf '#!/bin/sh\n[ ! -f "$HOME/stuck" ]\n' >"$tmp/omarchy-shell"
-chmod +x "$tmp/omarchy-shell"
 cat >"$tmp/xkbcli" <<'SH'
 #!/usr/bin/env bash
 if [[ $1 == dump-keymap-wayland ]]; then
-    exec "$XKB" compile-keymap --layout us --variant "${VARIANT:-}"
+    exec "$XKB" compile-keymap --layout us --variant ""
 fi
 if [[ ${NO_ARROWS:-} == 1 && ${!#} == Up ]]; then cat >/dev/null; exit 0; fi
 exec "$XKB" "$@"
 SH
-chmod +x "$tmp"/{hyprctl,omarchy,xkbcli}
+chmod +x "$tmp"/{hyprctl,xkbcli}
 export PATH="$tmp:$PATH"
 export BINDS='[{"key":"UP","keycode":0,"modmask":64},{"key":"","keycode":20,"modmask":68}]'
-export PLUGINS='[{"id":"omarchy.audio","enabled":true}]'
 
 check() {
     local rc=0
@@ -66,27 +54,18 @@ check() {
     fi
 }
 
-check 0 '.volume.status == "available" and .jotdown.status == "skip"'
-./config/hypr/check.sh --include-jotdown --json | jq -e '.jotdown.status == "available"' >/dev/null
-PLUGINS='[{"id":"arpitjalan.jotdown","enabled":false}]' check 0 '.jotdown.status == "skip"'
-PLUGINS='[{"id":"arpitjalan.jotdown","enabled":true}]'
 check 0 'all(.[]; .status == "available")'
 BINDS='[{"key":"Super + Ctrl + down","keycode":0,"modmask":68}]' \
-    check 1 '.volume.occupied == ["DOWN"] and .jotdown.status == "available"'
+    check 1 '.volume.occupied == ["DOWN"]'
 BINDS='[{"key":"code:111","keycode":0,"modmask":68},{"key":"","keycode":116,"modmask":68}]' \
     check 1 '.volume.occupied == ["UP","DOWN"]'
-BINDS='[{"key":"","keycode":44,"modmask":68}]' check 1 '.jotdown.occupied == ["J"]'
 BINDS='[{"key":"DOWN","keycode":0,"modmask":68,"submap":"custom"}]' check 1 '.volume.occupied == ["DOWN"]'
-VARIANT=dvorak BINDS='[{"key":"","keycode":54,"modmask":68}]' check 1 '.jotdown.status == "conflict"'
-BINDS='[{"key":"J","keycode":0,"modmask":68,"description":"JotDown"}]' check 1 '.jotdown.status == "conflict"'
 BINDS='[{"key":"UP","keycode":0,"modmask":0,"ignore_mods":true}]' check 1 '.volume.occupied == ["UP"]'
 BINDS='[{"key":"","keycode":0,"modmask":68,"catch_all":true}]' check 1 'all(.[]; .status == "conflict")'
 BINDS='[]' check 2
 BINDS='[{}]' check 2
-PLUGINS='[{}]' check 2
-PLUGINS=invalid check 2
 ERRORS='Lua error' check 2
-echo "Shortcut conflicts, physical keycodes, plugin choices and inspection failures passed."
+echo "Shortcut conflicts, physical keycodes and inspection failures passed."
 
 # Exercise the real installer without talking to a user session.
 
@@ -95,21 +74,14 @@ keys=$dir/bindings.lua
 mkdir -p "$dir" "$tmp/flight-kit"
 echo '-- private sentinel' >"$tmp/flight-kit/bindings.lua"
 ln -s "$tmp/flight-kit/bindings.lua" "$keys"
-install=(./install.sh --only volume,jotdown)
+install=(./install.sh --only volume)
 preview "${install[@]}"
-assert_report 'any(.actions[]; .key=="keys" and .status=="preserved") and
-    any(.actions[]; .key=="jotdown" and .status=="present")'
+assert_report 'any(.actions[]; .key=="keys" and .status=="preserved")'
 if grep -Eq 'private sentinel|/flight-kit/' "$tmp/result"; then exit 1; fi
 echo '-- personal edit' >>"$tmp/flight-kit/bindings.lua"
 run 4 "${install[@]}" --yes --expect-plan "$id"
 apply "${install[@]}"
 assert_report '(.applied|not) and .changes==[]'
-PLUGINS='[]' run 3 "${install[@]}" --dry-run
-assert_report 'any(.actions[]; .key=="jotdown" and .status=="waiting")'
-PLUGINS='[{"id":"arpitjalan.jotdown","enabled":false}]' run 3 "${install[@]}" --dry-run
-assert_report 'any(.actions[]; .key=="jotdown" and .status=="conflict")'
-PLUGINS='[{"id":"arpitjalan.jotdown","enabled":"yes"}]' run 2 "${install[@]}" --dry-run
-PLUGINS=invalid run 0 ./check.sh --only volume
 [[ ! -e $HOME/reloads && ! -e $HOME/.local/state/starbay-deck && -L $keys ]]
 mv "$tmp/flight-kit/bindings.lua" "$tmp/flight-kit/moved"
 run 3 ./install.sh --only volume --dry-run
@@ -119,7 +91,7 @@ rmdir "$dir"
 ln -s "$tmp/flight-kit" "$dir"
 run 3 ./install.sh --only volume --dry-run
 unlink "$dir"
-echo "Personal bindings, plugin ownership and stale approval checks passed."
+echo "Personal bindings and stale approval checks passed."
 
 export STOCK=/usr/share/omarchy/config/hypr/bindings.lua
 if [[ ! -f $STOCK ]]; then
@@ -139,132 +111,25 @@ assert_report 'any(.actions[]; .key=="keys" and .status=="conflict" and (.effect
 preview ./install.sh --flight-kit "$tmp/kit" --skip-volume
 [[ ! -e $HOME/reloads ]]
 volume='[{"key":"UP","description":"Volume up","repeat":true},{"key":"DOWN","description":"Volume down","repeat":true}]'
-notes='[{"key":"J","description":"JotDown","repeat":false}]'
 export ACTIVE
-ACTIVE=$(jq -cn --argjson v "$volume" --argjson j "$notes" \
-    '($v+$j) | map(. + {modmask:68,keycode:0,submap:""})')
-for part in volume jotdown; do
-    # The other binding belongs to the user and must still work on undo.
-    BINDS=$(jq -c --arg part "$part" 'map(select((.key=="J") == ($part=="volume")))' <<<"$ACTIVE")
-    run 3 "${install[@]}" --dry-run
-    apply ./install.sh --only "$part"
-    assert_report '.applied and [.changes[].key]==["keys"]'
-    if grep -Fxq ok "$tmp/log"; then exit 1; fi
-    # Without a reload the old shortcuts still run. Undo again to finish.
-    preview ./uninstall.sh
-    touch "$HOME/stuck"
-    run 3 ./uninstall.sh --yes --expect-plan "$id"
-    assert_report '.message | contains("no reply")'
-    rm "$HOME/stuck"
-    cmp "$STOCK" "$keys"
-    [[ -f $HOME/loaded ]]
-    apply ./uninstall.sh
-    assert_report '.applied and [.changes[].key]==["keys"]'
-    cmp "$STOCK" "$keys"
-    [[ ! -f $HOME/loaded ]]
-    preview ./uninstall.sh
-    assert_report '.actions==[]'
-done
-
-BINDS='[{"key":"K","keycode":0,"modmask":64}]'
-# Start just after the archive was published. Exercise the real settings,
-# verification and recovery paths without downloading a plugin.
-(
-    source lib/files.sh
-    shell=$HOME/.config/omarchy/shell.json
-    plugin=$HOME/${targets[jotdown]}
-    record=$HOME/.local/state/starbay-deck/jotdown
-    mkdir -p "$record" "$plugin"
-    echo absent > "$record/before"
-    fingerprint "$plugin" > "$record/after"
-    touch "$record/done"
-    # Omarchy ships this file with escapes that jq would rewrite.
-    if [[ -f /usr/share/omarchy/config/omarchy/shell.json ]]; then
-        cp /usr/share/omarchy/config/omarchy/shell.json "$shell"
-        run 3 ./install.sh --only jotdown --dry-run # This plugin list has no other entries.
-        assert_report 'any(.actions[]; .key=="plugin" and .status=="pending")'
-    fi
-    jq -n '{plugins:[{id:"omarchy.audio"}],dock:{background:"auto"}}' > "$shell"
-    apply ./install.sh --only jotdown
-    jq -S '.dock.background="none" | .plugins += [{id:"example.other"}]' "$shell" > "$tmp/dock"
-    cp "$tmp/dock" "$shell"
-    chmod 640 "$shell"
-    run 0 ./check.sh
-    preview ./uninstall.sh
-    assert_report 'any(.actions[]; .key=="plugin" and .status=="pending" and (.diff|contains("jotdown")))'
-    jq -S '.dock.position="left"' "$tmp/dock" > "$shell"
-    run 4 ./uninstall.sh --yes --expect-plan "$id"
-    for edit in '.plugins[1].enabled=false' '.plugins += [.plugins[1]]'; do
-        jq "$edit" "$tmp/dock" > "$shell"
-        if [[ $edit == *enabled* ]]; then
-            run 0 ./check.sh
-            assert_report 'any(.actions[]; .key=="plugin" and .status=="preserved")'
-        fi
-        preview ./uninstall.sh
-        assert_report '[.actions[] | select(.status=="preserved" and (.effect|contains("JotDown entry")))] | length==3'
-    done
-    jq -c . "$tmp/dock" > "$shell"
-    preview ./uninstall.sh
-    assert_report 'all(.actions[]; .status=="preserved")'
-    cp "$tmp/dock" "$shell"
-    # A link takes over like any other. Moving it aside brings the original back.
-    mv "$shell" "$tmp/linked"
-    ln -s "$tmp/linked" "$shell"
-    run 0 ./check.sh
-    assert_report 'any(.actions[]; .key=="plugin" and .status=="preserved")'
-    apply ./uninstall.sh
-    assert_report '(.applied|not) and all(.actions[]; .status=="preserved" and (.effect|contains("move it aside")))'
-    rm "$shell"
-    preview ./uninstall.sh
-    assert_report 'all(.actions[]; .status=="pending")'
-    run 3 ./install.sh --dry-run
-    assert_report 'any(.actions[]; .key=="plugin" and .status=="conflict" and (.effect|contains("missing")) and (.effect|contains("undo")))'
-    cp "$tmp/dock" "$shell"
-    chmod 640 "$shell"
-    # Another key of your own can open the same notes.
-    cp "$keys" "$tmp/deck-keys"
-    for edit in 's/SUPER + CTRL + J/SUPER + CTRL + U/' '$a o.bind("SUPER + CTRL + U", "Notes", { panel = "arpitjalan.jotdown" })'; do
-        sed -i "$edit" "$keys"
-        apply ./uninstall.sh
-        assert_report '(.applied|not) and any(.actions[]; .key=="jotdown" and .status=="preserved" and (.effect|contains("opens JotDown")))'
-        [[ -d $plugin ]]
-        cp "$tmp/deck-keys" "$keys"
-    done
-    # The shell can stop before it lets go of the plugin.
-    preview ./uninstall.sh
-    fails=$HOME/.local/state/starbay-deck/plugin
-    mv "$tmp/omarchy-shell" "$tmp/shell-works"
-    printf '#!/bin/sh\n[ -d "%s/restored" ] || [ ! -f "%s/restored" ]\n' "$fails" "$fails" >"$tmp/omarchy-shell"
-    chmod +x "$tmp/omarchy-shell"
-    run 1 ./uninstall.sh --yes --expect-plan "$id"
-    mv "$tmp/shell-works" "$tmp/omarchy-shell"
-    [[ -d $fails ]]
-    apply ./uninstall.sh
-    assert_report '[.changes[].key]==["plugin","jotdown"]'
-    jq 'del(.plugins[1])' "$tmp/dock" | cmp - "$shell"
-    [[ $(stat -c %a "$shell") == 640 && ! -e $plugin ]]
-    cmp "$STOCK" "$keys"
-
-    # Omarchy can remove the plugin too. That is a choice, not damage.
-    mkdir -p "$record" "$plugin"
-    echo absent > "$record/before"
-    fingerprint "$plugin" > "$record/after"
-    touch "$record/done"
-    apply ./install.sh --only jotdown
-    rmdir "$plugin"
-    jq '.dock.position="left" | del(.plugins[] | select(.id=="arpitjalan.jotdown"))' "$shell" >"$tmp/dock"
-    cp "$tmp/dock" "$shell"
-    run 0 ./check.sh
-    assert_report 'any(.actions[]; .key=="jotdown" and .status=="preserved")'
-    if ./check.sh | grep -q 'Capture a note'; then exit 1; fi
-    apply ./uninstall.sh
-    cmp "$tmp/dock" "$shell"
-    cmp "$STOCK" "$keys"
-    preview ./uninstall.sh
-    assert_report '.actions==[]'
-    rm "$shell"
-)
-echo "JotDown removal preserved later dock and plugin changes."
+ACTIVE=$(jq -c 'map(. + {modmask:68,keycode:0,submap:""})' <<<"$volume")
+apply "${install[@]}"
+assert_report '.applied and [.changes[].key]==["keys"]'
+if grep -Fxq ok "$tmp/log"; then exit 1; fi
+# Without a reload the old shortcuts still run. Undo again to finish.
+preview ./uninstall.sh
+touch "$HOME/stuck"
+run 3 ./uninstall.sh --yes --expect-plan "$id"
+assert_report '.message | contains("no reply")'
+rm "$HOME/stuck"
+cmp "$STOCK" "$keys"
+[[ -f $HOME/loaded ]]
+apply ./uninstall.sh
+assert_report '.applied and [.changes[].key]==["keys"]'
+cmp "$STOCK" "$keys"
+[[ ! -f $HOME/loaded ]]
+preview ./uninstall.sh
+assert_report '.actions==[]'
 
 # The docs suggest adding a shortcut of your own to the same file.
 line='o.bind("SUPER + CTRL + Y", "Next wallpaper", "omarchy theme bg next")'
@@ -277,8 +142,6 @@ assert_report '[.changes[].key]==["keys"]'
 echo "$line" >>"$keys"
 run 0 ./check.sh --flight-kit "$tmp/kit"
 assert_report 'any(.actions[]; .key=="keys" and .status=="present")'
-run 3 ./install.sh --flight-kit "$tmp/kit" --with-jotdown --dry-run
-assert_report 'any(.actions[]; .key=="keys" and .status=="conflict" and (.effect|contains("undo")) and (.effect|contains("yourself")|not))'
 apply ./uninstall.sh --flight-kit "$tmp/kit"
 { cat "$STOCK"; echo "$line"; } | cmp - "$keys"
 [[ $(tail -n1 "$HOME/reloads") == reload && ! -e $HOME/.local/state/starbay-flight-kit/flight-kit ]]
