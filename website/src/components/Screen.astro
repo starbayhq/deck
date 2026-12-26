@@ -12,6 +12,6 @@ const [width, height, phoneHeight] = name.startsWith('systems-') ? [2880, 1800, 
   <picture>
     <source media="(width < 40rem)" srcset={`${file}-phone.webp`} width="1040" height={phoneHeight} />
     <img src={`${file}.webp`} srcset={`${file}-small.webp ${width / 2}w, ${file}.webp ${width}w`}
-      sizes="(width < 66rem) 100vw, 62rem" width={width} height={height} loading="lazy" alt={alt} />
+      sizes="(width < 66rem) calc(100vw - 4rem), 62rem" width={width} height={height} loading="lazy" alt={alt} />
   </picture>
 </a>

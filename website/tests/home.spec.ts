@@ -393,6 +393,21 @@ test('404 returns a real error, stays out of search and links home', async ({ pa
   await expect(page).toHaveURL('/');
 });
 
+test('scrolling through the page only downloads the selected screenshots', async ({ page }) => {
+  const downloaded = new Set<string>();
+  page.on('request', request => {
+    if (new URL(request.url()).pathname.startsWith('/screens/')) downloaded.add(request.url());
+  });
+  await page.goto('/');
+  const selected = page.locator('.picture:visible img');
+  for (const image of await selected.all()) {
+    await image.scrollIntoViewIfNeeded();
+    await expect.poll(() => image.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0);
+  }
+  const shown = await selected.evaluateAll((images: HTMLImageElement[]) => images.map(img => img.currentSrc));
+  expect(downloaded).toEqual(new Set(shown));
+});
+
 test('First Light keeps its full height and phones get their own layout', async ({ page }) => {
   await page.goto('/');
   await expect(page.locator('#parts cite')).toHaveText('First Light');
@@ -457,6 +472,15 @@ test('manifest, icons, sitemap and social image are present', async ({ request }
   expect(await (await request.get('/sitemap.xml')).text()).toContain('<loc>https://deck.starbayhq.com/</loc>');
 });
 
+test('the build gives only fingerprinted fonts and drawings long-lived cache entries', () => {
+  const headers = readFileSync('dist/_headers', 'utf8');
+  const cached = Array.from(headers.matchAll(/^(\/\S+)\n  Cache-Control: public, max-age=31536000, immutable$/gm), match => match[1]);
+  const html = readFileSync('dist/index.html', 'utf8');
+  const assets = html.match(/\/_astro\/(?:fonts\/[a-f0-9]+\.woff2|cabin-[\w-]+\.[\w-]+\.svg)/g);
+  expect(cached.sort()).toEqual([...new Set(assets)].sort());
+  for (const path of cached) expect(existsSync(`dist${path}`)).toBe(true);
+});
+
 test('motion is idle and a blocked storage preference does not break switching', async ({ page }) => {
   await page.addInitScript(() =>
     Object.defineProperty(window, 'localStorage', {
@@ -472,11 +496,13 @@ test('motion is idle and a blocked storage preference does not break switching',
   await expect(page.locator('html')).toHaveCSS('color-scheme', 'dark');
 });
 
-for (const [colorScheme, name] of [['light', 'day'], ['dark', 'dawn']] as const) {
-  test(`${name} drawing fits its screen, loads early and alone and keeps clear of the words`, async ({ browser, baseURL }) => {
-    for (const width of [320, 390, 768, 831, 832, 960, 1024, 1280, 1440, 1920, 2560]) {
+for (const [colorScheme, name, saved] of [['light', 'day'], ['dark', 'dawn'], ['dark', 'day', 'light']] as const) {
+  test(`${saved ? 'saved ' : ''}${name} drawing fits its screen, loads early and alone and keeps clear of the words`, async ({ browser, baseURL }) => {
+    const sizes = saved ? [390, 1440] : [320, 390, 768, 831, 832, 960, 1024, 1280, 1440, 1920, 2560];
+    for (const width of sizes) {
       const context = await browser.newContext({ baseURL, colorScheme, viewport: { width, height: width < 500 ? 740 : 900 } });
       const page = await context.newPage();
+      if (saved) await page.addInitScript(theme => localStorage.setItem('starbay.theme', theme), saved);
       const drawings: string[] = [];
       page.on('request', (request) => {
         if (request.url().includes('/cabin-')) drawings.push(request.url().replace(/.*\/cabin-([a-z-]+)\..*/, '$1'));
