@@ -122,6 +122,10 @@ mkdir "$tmp/kit"
 BINDS='[{"key":"UP","keycode":0,"modmask":68}]' run 3 ./install.sh --flight-kit "$tmp/kit" --dry-run
 assert_report 'any(.actions[]; .key=="keys" and .status=="conflict" and (.effect | contains("--skip-volume")))'
 preview ./install.sh --flight-kit "$tmp/kit" --skip-volume
+./install.sh --flight-kit "$tmp/kit" --dry-run >"$tmp/screen"
+grep -Fq -- '--skip-volume' "$tmp/screen"
+sed -n '/Pending changes/,$p' "$tmp/screen" | grep -F 'Super+Ctrl+↑/↓' | grep -Fq 'reload Hyprland'
+if grep -E -- '--keep-|linked settings|No packages listed' "$tmp/screen"; then exit 1; fi
 [[ ! -e $HOME/reloads ]]
 apply "${install[@]}"
 assert_report '.applied and [.changes[].key]==["keys"]'

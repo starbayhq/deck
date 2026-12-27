@@ -71,7 +71,8 @@ plan_keys() {
     printf '\n' >"$added"
     cat config/hypr/volume.lua >>"$added"
     cat "$base" "$added" >"$work/keys"
-    offer keys "$work/keys" "Append the requested keys and reload Hyprland." "$base"
+    if [[ -n $flight_kit ]]; then skip=" Use --skip-volume to keep your shortcuts."; fi
+    offer keys "$work/keys" "Bind Super+Ctrl+↑/↓ for volume and reload Hyprland.$skip" "$base"
 }
 
 keys_active() {

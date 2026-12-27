@@ -110,6 +110,9 @@ cp "$repo/flight-kit/options.list" "$flight_kit/"
 : >"$flight_kit/packages.list"
 preview "${install[@]}"
 assert_report '.packages=={requested:[],missing:[]} and .actions==[]'
+"${install[@]}" --dry-run >"$tmp/screen"
+grep -Fq 'No packages listed' "$tmp/screen"
+if grep -q 'is ready' "$tmp/screen"; then exit 1; fi
 mkdir -p "$HOME/.config/zed"
 echo '{}' >"$HOME/.config/zed/settings.json"
 printf 'zed\nmpv\nomazed\n' >"$flight_kit/packages.list"
@@ -226,6 +229,10 @@ assert_report '.selection=="packages,mpv" and [.actions[].key]==["packages","mpv
 assert_report 'any(.actions[]; .key=="mpv" and .source==($ENV.HOME + "/my flight kit/mpv/deck.conf"))'
 assert_report 'any(.actions[]; .key=="mpv" and (.effect|contains("Hold the last frame")))'
 assert_report '.flight_kit==($ENV.HOME + "/my flight kit")'
+"${install[@]}" --dry-run >"$tmp/screen"
+grep -Fq "Review ID  $id" "$tmp/screen"
+grep -Fq 'linked settings' "$tmp/screen"
+if grep -E -- '--keep-|--skip-volume|reload Hyprland' "$tmp/screen"; then exit 1; fi
 echo --keep-terminal >>"$flight_kit/options.list"
 run 4 "${install[@]}" --yes --expect-plan "$id"
 for flag in --yes --archives '--skip-volume --keep-editor'; do

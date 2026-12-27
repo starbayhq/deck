@@ -103,14 +103,16 @@ show() {
         printf '  Packages only  %s\n  No app settings or theme changes. Packages stay installed.\n\n' "$package_list"
     elif [[ -n $flight_kit ]]; then
         printf '  Flight Kit  %s\n\n' "$flight_kit"
-        if [[ $operation == install && $applied == false ]] && (( ${#changes[@]} || blocked )); then
-            echo "  Edits to linked settings take effect when the app reads them."
-            echo "  Keep your launchers with --keep-terminal or --keep-editor."
-            echo "  Use --skip-volume to leave out volume keys."
+        if [[ $operation == install && ( -v observed[ghostty] || -v observed[zed_defaults] || -v observed[mpv] ) ]]; then
+            echo '  Edits to linked settings take effect when the app reads them.'
         fi
     elif stock_selection && [[ $operation == install && $applied == false ]]; then
         if selected dawn; then echo "  Starship Dawn  /  Your apps, launchers and shortcuts stay yours."; fi
         if [[ $choices != dawn ]]; then echo "  New extras stay off until you turn them on."; fi
+    fi
+    if [[ $choices == packages && ${#requested[@]} == 0 ]]; then
+        echo '  No packages listed. Nothing to do.'
+        return
     fi
     if [[ $operation == install && $applied == true && $blocked == 0 && ${#changes[@]} == 0 ]]; then
         printf '  Changes applied and verified  %s\n' "$(wc -l <"$work/previous")"
@@ -128,13 +130,13 @@ show() {
     if (( blocked )); then
         echo "Resolve the items above, then preview again."
     elif (( ${#changes[@]} )); then
-        # Keep package privileges and launcher changes next to the prompt
-        # even if the full plan has scrolled off the screen.
+        # Keep system and session changes next to the prompt after long diffs.
         if [[ $operation == install && -n $flight_kit ]]; then
             printf '\n  %sFlight Kit%s   /   Pending changes  %s\n' "$accent" "$reset" "${#changes[@]}"
             if (( ${#missing[@]} )); then printf '  Install with sudo    %s and dependencies\n' "${missing[*]}"; fi
             if [[ -v observed[terminal] ]]; then echo '  Default terminal     Ghostty'; fi
             if [[ -v observed[editor] ]]; then echo '  Default editor       Zed'; fi
+            if [[ -v observed[keys] ]]; then echo '  Volume shortcuts     Super+Ctrl+↑/↓ (will reload Hyprland)'; fi
         fi
         if (( dry )); then printf '\nReview ID  %s\n' "$id"; fi
     elif [[ $operation == uninstall ]]; then
