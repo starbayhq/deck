@@ -1,21 +1,27 @@
 # Package selection, transaction preview and installation. Undo leaves packages in place.
 read_package_list() {
-    local list=$1 package LC_ALL=C # In other languages a-z can include é.
+    local list=$1 package line=0 LC_ALL=C # In other languages a-z can include é.
     local -A seen=()
     stage_list packages.list "$list"
     requested=()
     choices=packages
     while IFS= read -r package || [[ -n $package ]]; do
+        ((++line))
         [[ -z $package || $package == '#'* ]] && continue
-        [[ $package =~ ^[a-z0-9][a-z0-9+._-]*$ && ! -v seen[$package] ]] ||
-            stop 2 "Invalid or duplicate package in $list. Use one repository package name per line."
-        seen[$package]=1
+        [[ $package =~ ^[a-z0-9][a-z0-9+._-]*$ ]] ||
+            stop 2 "$list:$line: Invalid package name. Use one repository package name per line."
+        [[ ! -v seen[$package] ]] ||
+            stop 2 "$list:$line: Duplicate package. The first entry is on line ${seen[$package]}."
+        seen[$package]=$line
         requested+=("$package")
         [[ -n $flight_kit ]] || continue
         case $package in
             ghostty|mpv|zed) choices+=",$package" ;;
         esac
     done <"$work/packages.list"
+    if [[ -n $flight_kit && -v seen[zed] && ! -v seen[omazed] ]]; then
+        stop 2 "$list:${seen[zed]}: Add omazed on a separate line for theme integration or remove zed."
+    fi
 }
 
 # pacman -Sp lists the transaction but skips conflict checks. Either package

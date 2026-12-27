@@ -219,7 +219,7 @@ how_to_skip() {
         terminal|editor) echo "Use --keep-$1"; return ;;
         ghostty|ghostty_config) package=ghostty ;;
         mpv|mpv_config) package=mpv ;;
-        zed|zed_defaults|palette|marker|hook) package=zed ;;
+        zed|zed_defaults|palette|marker|hook) package='zed and omazed' ;;
     esac
     if [[ -n $flight_kit && -n ${package:-} ]]; then echo "Remove $package from your kit's packages.list"
     else echo "Exclude this choice"; fi

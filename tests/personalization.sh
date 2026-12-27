@@ -435,6 +435,9 @@ assert_report 'any(.actions[]; .key=="palette" and .status=="preserved")'
 mv "$hook" "$tmp/hook"
 run 3 "${install[@]}" --dry-run
 assert_report 'any(.actions[]; .key=="palette" and .status=="conflict" and (.effect|contains("Move this file aside")))'
+echo '# personal hook' >"$hook"
+run 3 "${install[@]}" --dry-run
+assert_report 'any(.actions[]; .key=="hook" and .status=="conflict" and (.effect|contains("Remove zed and omazed")))'
 mv "$tmp/hook" "$hook"
 mv "$tmp/generated" "$palette"
 apply "${install[@]}"

@@ -25,35 +25,34 @@ verify_inputs() {
     done
 }
 
-# Parse exactly the bytes that went into the reviewed plan.
+# Fingerprint the original bytes before trimming the private copy for parsing.
 stage_list() {
     local copy="$work/$1"
     [[ -f $2 && -r $2 && ! -L $2 ]] || stop 2 "Expected a readable file at $2."
-    cp -- "$2" "$copy"
+    cat -- "$2" >"$copy"
     if IFS= read -r -d '' _ <"$copy"; then stop 2 "Expected plain text in $2."; fi
     kit_input "$1" "$copy"
+    LC_ALL=C sed -i 's/\r$//; s/^[[:blank:]]*//; s/[[:blank:]]*$//' "$copy"
 }
 
 # The copy may opt out of defaults. It cannot request approval, credentials,
 # another directory or an additional plugin. Never source a checkout.
 read_flight_kit() {
-    local options="$flight_kit/options.list" flag
+    local options="$flight_kit/options.list" flag line=0
     if [[ -e $options || -L $options ]]; then
         stage_list options.list "$options"
         while IFS= read -r flag || [[ -n $flag ]]; do
+            ((++line))
             case $flag in
                 ''|'#'*) ;;
                 --keep-terminal) terminal=0 ;;
                 --keep-editor) editor=0 ;;
                 --skip-volume) volume=0 ;;
-                *) stop 2 "Use only --keep-terminal, --keep-editor or --skip-volume in $options." ;;
+                *) stop 2 "$options:$line: Use one option per line. Choose --keep-terminal, --keep-editor or --skip-volume." ;;
             esac
         done <"$work/options.list"
     fi
     read_package_list "$flight_kit/packages.list"
-    if selected zed && [[ " ${requested[*]} " != *" omazed "* ]]; then
-        stop 2 "Include omazed alongside zed in packages.list for theme integration."
-    fi
     if (( volume )); then choices+=,volume; fi
 }
 

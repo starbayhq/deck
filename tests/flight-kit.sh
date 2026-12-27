@@ -94,6 +94,15 @@ echo 'touch "$HOME/unexpected"' >"$flight_kit/setup.sh"
 # Bash read would otherwise silently drop embedded NULs in option names.
 printf '%s\0%s\n' --keep -editor >"$flight_kit/options.list"
 run 2 "${install[@]}" --dry-run
+
+# Removing just the comment marker leaves a space. A copy edited on another
+# machine may also have tabs or CRLF. Review the original bytes in either case.
+sed 's/^# --/ --/; s/$/\r/' "$repo/flight-kit/options.list" >"$flight_kit/options.list"
+printf '  # Video\r\n\t \r\n mpv \t\r\n' >"$flight_kit/packages.list"
+preview "$repo/install.sh" --flight-kit "$flight_kit"
+assert_report '.selection=="packages,mpv" and .packages.requested==["mpv"]'
+printf '  # Video\r\n\t \r\n mpv\r\n' >"$flight_kit/packages.list"
+run 4 "$repo/install.sh" --flight-kit "$flight_kit" --yes --expect-plan "$id"
 cp "$repo/flight-kit/options.list" "$flight_kit/"
 
 # Report the kit's package names independently of transaction metadata,
@@ -177,7 +186,7 @@ echo "Alternate builds, provider conflicts and dependency upgrades passed."
 # A separate list never chooses app settings, claims a kit or touches a journal.
 list="optional tools.list"
 standalone=("$repo/install.sh" --packages "$list")
-printf 'mpv\n' >"$list"
+printf ' \tmpv \t' >"$list"
 run 0 "$repo/check.sh" --packages "$list"
 assert_report '.selection=="packages" and [.actions[].key]==["packages"] and
     .package_list==($ENV.HOME+"/optional tools.list") and .packages.missing==[] and (has("flight_kit")|not)'
@@ -196,16 +205,20 @@ echo '# edit' >>"$list"
 run 4 "${standalone[@]}" --yes --expect-plan "$id"
 [[ ! -e $state && ! -e $HOME/.local/state/starbay-deck && ! -e $player ]]
 
-for invalid in '--noconfirm' '--remove' '-mpv' '$(touch "$HOME/unexpected")' 'two packages' zed; do
+for invalid in '--noconfirm' '--remove' '-mpv' '$(touch "$HOME/unexpected")' 'two packages'; do
     echo "$invalid" >"$flight_kit/packages.list"
     run 2 "${install[@]}" --dry-run
 done
+printf '# Editor\nzed\n' >"$flight_kit/packages.list"
+run 2 "${install[@]}" --dry-run
+assert_report '.message | contains("packages.list:2") and contains("omazed")'
 # In many languages é sorts between a and z.
 echo café >"$flight_kit/packages.list"
 run 2 env LC_ALL=en_US.UTF-8 "${install[@]}" --dry-run
-grep -Fq 'Invalid or duplicate package' "$tmp/log"
-printf 'mpv\nmpv\n' >"$flight_kit/packages.list"
+assert_report '(.message | contains("packages.list:1")) and (.message | contains("café") | not)'
+printf '# Video\nmpv\n\n mpv ' >"$flight_kit/packages.list"
 run 2 "${install[@]}" --dry-run
+assert_report '.message | contains("packages.list:4") and contains("line 2")'
 echo mpv >"$flight_kit/packages.list"
 run 2 "${install[@]}" --only mpv --dry-run
 preview "${install[@]}"
@@ -215,9 +228,10 @@ assert_report 'any(.actions[]; .key=="mpv" and (.effect|contains("Hold the last 
 assert_report '.flight_kit==($ENV.HOME + "/my flight kit")'
 echo --keep-terminal >>"$flight_kit/options.list"
 run 4 "${install[@]}" --yes --expect-plan "$id"
-for flag in --yes --archives; do
-    echo "$flag" >"$flight_kit/options.list"
+for flag in --yes --archives '--skip-volume --keep-editor'; do
+    printf '# My choices\n\n  %s\n' "$flag" >"$flight_kit/options.list"
     run 2 "${install[@]}" --dry-run
+    assert_report '.message | contains("options.list:3")'
 done
 rm "$flight_kit/options.list"
 preview "${install[@]}"
@@ -258,7 +272,10 @@ echo "An edit during package installation stopped setup before linking."
 echo mpv >"$flight_kit/packages.list"
 
 : >"$HOME/queries"
+chmod 400 "$flight_kit/packages.list"
 apply "${install[@]}"
+[[ $(stat -c %a "$flight_kit/packages.list") == 400 ]]
+chmod 600 "$flight_kit/packages.list"
 [[ $(wc -l <"$HOME/queries") == 3 ]] # Preview, locked review, verification.
 assert_report '.packages=={requested:["mpv"],missing:[]}'
 [[ -L $player/deck.conf && $player/deck.conf -ef $file ]]
