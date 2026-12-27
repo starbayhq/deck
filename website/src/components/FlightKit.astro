@@ -1,18 +1,19 @@
 ---
 import Part from './Part.astro';
 const files = [
-  ['packages.list', 'The apps to install: Ghostty for the terminal, Zed for code, mpv for video, and Omazed, which gives Zed your theme’s colors.'],
-  ['ghostty/deck.conf', 'How large the text in your terminal is.'],
-  ['zed/settings.json', 'Where the editor’s panels are and how it shows changes to a file.'],
-  ['mpv/deck.conf', 'How large a video may open, and that it stays open at the end.'],
-  ['options.list', 'What Deck should leave alone, such as the terminal or the editor you have now.'],
-  ['AGENTS.md', 'Notes for a coding agent, so that it knows how to change the rest.']
+  ['packages.list', 'Start with Ghostty for the terminal, Zed for code and mpv for video. Omazed gives Zed your theme’s colors.'],
+  ['dev/packages.list', 'Install this optional list separately. It includes GitHub CLI for pull requests and LazyDocker for containers.'],
+  ['ghostty/deck.conf', 'Set the text size in your terminal.'],
+  ['zed/settings.json', 'Move the project panel or make your code larger without changing the sidebar text.'],
+  ['mpv/deck.conf', 'Limit the window size. Uncomment both resume settings to save your place.'],
+  ['options.list', 'Keep your terminal, editor or volume keys.'],
+  ['AGENTS.md', 'Instructions for a coding agent to edit your copy and preview changes.']
 ];
 const sizes = [12, 14];
 ---
 <Part id="flight-kit">
-  <p>A new computer never feels like yours until the text is the right size and your apps are there. A Flight Kit is a folder that remembers all that: a handful of text files that you can read, edit, copy to your next computer or keep in Git.</p>
-  <p>Deck comes with a small one to start from. It makes Ghostty your terminal and Zed your editor, and it adds two keys for the volume. Everything else on this page works without it.</p>
+  <p>A new computer never feels like yours until the text is the right size and your apps are there. A Flight Kit keeps those choices in a folder of text files. Edit them, keep them in Git or copy them to your next computer.</p>
+  <p>The starter Flight Kit makes Ghostty your terminal and Zed your editor. It also adds two volume shortcuts. You can use Deck without a Flight Kit.</p>
   <div slot="show">
     <div class="columns">
       <div>
@@ -40,7 +41,7 @@ const sizes = [12, 14];
           {sizes.map(size => <div class="picture"><img src={`/screens/kit-${size}.webp`} width="1360" height="620" loading="lazy" alt={`Ghostty with its text at ${size} points, showing the line that sets it.`} /></div>)}
         </div>
         <h3>Or ask for it</h3>
-        <p>A coding agent can edit the files for you. Open the folder in one and say what you want:</p>
+        <p>Open your copy in a coding agent and ask it to make the edits for you.</p>
         <blockquote>Make Ghostty 14 pt, put Zed’s project panel on the right, and add <code>tree</code>. Keep my current launchers and shortcuts. Show me the preview before installing anything.</blockquote>
       </div>
     </div>
