@@ -2,13 +2,14 @@
 
 ## When writing commit messages
 
-Use `type: summary` for every commit, including website changes. Use a lowercase type without a scope, followed by a colon and one space. Start the summary with a lowercase imperative verb. Keep it short and specific, preserve names like Deck and README, and omit the final period.
+Use `type: summary` for regular commits and `type(website): summary` for changes under `website/`. Only website changes take a scope. Use a lowercase type, a colon and one space. Start the summary with a lowercase imperative verb. Keep it short and specific, preserve names like Deck and README, and omit the final period.
 
 Choose the type that best describes the main change. Use `feat` for features, `fix` for bug fixes, `docs` for documentation, `test` for tests, `perf` for performance, `refactor` for restructuring and `chore` for maintenance. If the reason needs explaining, leave a blank line and add a short body.
 
 - `feat: install Hatchway, Dockside and Comet turned off`
 - `fix: install Dockside 0.1.1`
 - `docs: explain optional tools in the starter Flight Kit`
+- `docs(website): document GitHub App access for automatic builds`
 - `test: preview Dawn with smaller copies of its wallpapers`
 
 ## When someone asks for their own Flight Kit
