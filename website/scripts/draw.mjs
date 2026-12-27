@@ -430,20 +430,18 @@ function pendant() {
   end()
 }
 
-function shipDiagram(){
-  // The lifting body, divided canopy, band and three landing feet of the ship on the hill.
-  const line=mobile?7:5.5
-  p(mix(teal,slate,.62),'-21 -31 -26 -71 -23 -113 -14 -143 -3 -160 4 -164 13 -150 24 -116 27 -69 21 -31 16 -23 -14 -23')
-  l(sea,line,'-21 -31 -26 -71 -23 -113 -14 -143 -3 -160 4 -164 13 -150 24 -116 27 -69 21 -31 16 -23 -14 -23 -21 -31')
-  for(let s of [-1,1]){
-    group('',`scale(${s} 1)`)
-    l(sea,line,'25 -78 43 -21 42 -13 22 -31M25 -29 39 -2M29 -2 48 -2')
-    end()
-  }
-  p(amber,'-22 -113 -10 -121 -3 -121 -3 -101 -21 -101M2 -121 10 -121 15 -114 16 -101 2 -101')
-  l(amber,8,'-23 -55 24 -55')
-  l(sea,line,'0 -42 0 -2M-10 -2 10 -2')
-  box(sea,-13,-85,10,13)
+function terminalSunrise(){
+  // Starship Dawn’s 14 × 14 ./sample. Overlap the bands to avoid gaps at phone sizes.
+  at(16,21,4.5,'terminal-sunrise')
+  path(ivory,'M5 0H9V1H11V3H3V1H5Z')
+  box(light,2,2,10,3)
+  box(amber,1,4,12,4)
+  box(pine,0,7,14,3)
+  path(coral,'M1 6H13V7H12V8H10V9H4V8H2V7H1Z')
+  box(sea,0,9,14,1)
+  box(amber,4,11,6,1)
+  box(amber,6,13,2,1)
+  end()
 }
 
 function monitor(){
@@ -456,6 +454,7 @@ function monitor(){
   box(mix(teal,pine),7,6,184,93)
   box(mix(dark,teal,.32),9,8,180,89)
   box(sea,175,101,10,2)
+  terminalSunrise()
   // Terminal marks only. Bars and indicator lights stay abstract even at full zoom.
   at(63,0)
   box(amber,22,19,38,6)
@@ -468,9 +467,6 @@ function monitor(){
   p(sea,'22 78 26 78 31 83 26 88 22 88 27 83')
   box(milk,38,81,34,4)
   box(amber,78,78,7,10)
-  end()
-  at(46,89,.44,'flight-profile')
-  shipDiagram()
   end()
   end()
   end()

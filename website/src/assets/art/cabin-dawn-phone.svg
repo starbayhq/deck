@@ -955,6 +955,16 @@
 <path fill="#2f685b" d="M7 6h184v93h-184Z"/>
 <path fill="#173837" d="M9 8h180v89h-180Z"/>
 <path fill="#80c1b2" d="M175 101h10v2h-10Z"/>
+<g id="terminal-sunrise" transform="translate(16 21) scale(4.5)">
+<path fill="#fff1d8" d="M5 0H9V1H11V3H3V1H5Z"/>
+<path fill="#ffda98" d="M2 2h10v3h-10Z"/>
+<path fill="#ffab73" d="M1 4h12v4h-12Z"/>
+<path fill="#486356" d="M0 7h14v3h-14Z"/>
+<path fill="#fb948e" d="M1 6H13V7H12V8H10V9H4V8H2V7H1Z"/>
+<path fill="#80c1b2" d="M0 9h14v1h-14Z"/>
+<path fill="#ffab73" d="M4 11h6v1h-6Z"/>
+<path fill="#ffab73" d="M6 13h2v1h-2Z"/>
+</g>
 <g transform="translate(63 0) scale(1)">
 <path fill="#ffab73" d="M22 19h38v6h-38Z"/>
 <path fill="#ffab73" d="M65 19h25v6h-25Z"/>
@@ -967,20 +977,6 @@
 <path fill="#80c1b2" d="M22 78 26 78 31 83 26 88 22 88 27 83Z"/>
 <path fill="#e2dac1" d="M38 81h34v4h-34Z"/>
 <path fill="#ffab73" d="M78 78h7v10h-7Z"/>
-</g>
-<g id="flight-profile" transform="translate(46 89) scale(0.44)">
-<path fill="#1b423f" d="M-21 -31 -26 -71 -23 -113 -14 -143 -3 -160 4 -164 13 -150 24 -116 27 -69 21 -31 16 -23 -14 -23Z"/>
-<path fill="none" stroke="#80c1b2" stroke-width="7" d="M-21 -31 -26 -71 -23 -113 -14 -143 -3 -160 4 -164 13 -150 24 -116 27 -69 21 -31 16 -23 -14 -23 -21 -31"/>
-<g transform="scale(-1 1)">
-<path fill="none" stroke="#80c1b2" stroke-width="7" d="M25 -78 43 -21 42 -13 22 -31M25 -29 39 -2M29 -2 48 -2"/>
-</g>
-<g transform="scale(1 1)">
-<path fill="none" stroke="#80c1b2" stroke-width="7" d="M25 -78 43 -21 42 -13 22 -31M25 -29 39 -2M29 -2 48 -2"/>
-</g>
-<path fill="#ffab73" d="M-22 -113 -10 -121 -3 -121 -3 -101 -21 -101M2 -121 10 -121 15 -114 16 -101 2 -101Z"/>
-<path fill="none" stroke="#ffab73" stroke-width="8" d="M-23 -55 24 -55"/>
-<path fill="none" stroke="#80c1b2" stroke-width="7" d="M0 -42 0 -2M-10 -2 10 -2"/>
-<path fill="#80c1b2" d="M-13 -85h10v13h-10Z"/>
 </g>
 </g>
 </g>
