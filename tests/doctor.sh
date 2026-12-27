@@ -4,7 +4,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 export LC_ALL=C
 ./doctor.sh --help >/dev/null
-for topic in memory oom stalls pressure slice services jobs storage shell tool volume agents baseline; do
+for topic in memory oom stalls pressure crashes slice services jobs storage shell tool volume agents baseline; do
     [[ -n $(./doctor.sh --guide "$topic") ]]
 done
 for arg in --apply --compare --save-baseline '--observation=secret' '--agent-rules=secret' '--tool=./secret' '--storage=secret' '--slice=secret.service' '--usage'; do
@@ -14,7 +14,7 @@ for arg in --apply --compare --save-baseline '--observation=secret' '--agent-rul
 done
 
 /usr/bin/python3 -IBS - <<'PY'
-from contextlib import redirect_stdout
+from contextlib import chdir, redirect_stdout
 import io
 import json
 import os
@@ -50,7 +50,7 @@ def fake(args, **kw):
     rc, out, err = 0, "", ""
     if args[0] == "journalctl":
         assert "--output-fields=_TRANSPORT" in args and "--system" in args
-        if "-n1" in args:
+        if not any(a.startswith("--grep=") for a in args):
             out = "access"
         elif state == "broken":
             rc, err = 1, "private journal"
@@ -127,6 +127,16 @@ with tempfile.TemporaryDirectory() as tmp:
     assert get(report, "storage", "tmp")["ram_backed"]
     assert get(report, "storage", "storage-1")["used_bytes"] == 3000
     assert get(report, "tool", "secret")["status"] == "ok"
+    # An unset PATH uses the system search path. An empty PATH searches the working directory.
+    default = os.defpath
+    os.defpath = tmp
+    del os.environ["PATH"]
+    with chdir(group):
+        assert doctor.agents.tool("secret")["on_path"]
+        os.environ["PATH"] = ""
+        assert not doctor.agents.tool("secret")["on_path"]
+    os.defpath = default
+    os.environ["PATH"] = tmp
     # Inactive file cache can take raw usage over both thresholds without a large working set.
     state = "near-cap"
     stats = group / "memory.stat"
@@ -213,7 +223,17 @@ with tempfile.TemporaryDirectory() as tmp:
     account = root / "private-account"
     account.mkdir()
     (account / "AGENTS.md").symlink_to(common)
+    # Switching accounts cannot resolve a broken link in the original account.
+    os.environ["CODEX_HOME"] = str(root / "private-missing")
+    assert "saved" in run(1, *selection, "--save-baseline")
+    assert all(value not in stored.read_text() for value in ("private", tmp))
+    assert get(run(1, *selection, "--compare"), "agents", "codex-active")["change"] == "unchanged"
     os.environ["CODEX_HOME"] = str(account)
+    changed = run(0, *selection, "--compare")
+    active = get(changed, "agents", "codex-active")
+    assert active["change"] == "unverified" and active["state"] == "linked" and active["previous"] == "warning"
+    assert get(changed, "agents", "codex")["change"] == "unchanged"
+    assert "_identity" not in json.dumps(changed)
     assert "saved" in run(0, *selection, "--save-baseline")
     del os.environ["CODEX_HOME"]
     changed = run(3, *scope, "custom=warning", "--compare")

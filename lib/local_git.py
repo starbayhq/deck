@@ -25,6 +25,18 @@ def git(root, *args):
     return proc.stdout
 
 
+def checkout_info(root, *args):
+    """Read one rev-parse field, or return None outside a checkout root."""
+    marker = root / ".git"
+    if marker.is_symlink() or not marker.exists():
+        return None
+    output = git(root, "rev-parse", "--show-prefix", "--is-inside-work-tree", *args)
+    prefix = b"\ntrue\n"
+    if not output.startswith(prefix):
+        return None
+    return output[len(prefix):].removesuffix(b"\n")
+
+
 def has_filters(root):
     # A working tree comparison can call a clean filter even with Git hooks disabled.
     keys = git(root, "config", "--null", "--name-only", "--list").split(b"\0")

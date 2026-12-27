@@ -65,11 +65,15 @@ first_edit() {
 plugins_off() {
     local key names=''
     local -a off=()
+    local -A folders=() switches=()
     for key in "${plugins[@]}"; do
-        if selected "$key" && [[ $(plugin_folders "$key" | wc -l) == 1 && $(plugin_switch "$key") == off ]]; then
-            off+=("$key")
-            names+="${names:+, }${key^}"
-        fi
+        selected "$key" || continue
+        read_plugin_folders
+        [[ -n ${folders[$key]} && ${folders[$key]} != *$'\n'* ]] || continue
+        read_switches
+        [[ ${switches[$key]} == off ]] || continue
+        off+=("$key")
+        names+="${names:+, }${key^}"
     done
     (( ${#off[@]} )) || return 0
     printf '\n  Turned off  %s\n' "$names"

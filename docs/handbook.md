@@ -18,7 +18,7 @@ From a trusted Deck checkout on the [tested Omarchy version](v0.1.md), start wit
 | Turn on the launcher, dock and cursor | [Turn on the plugins](../README.md#turn-on-the-plugins) |
 | Add another theme and keep my current one active | [Add a theme without switching](appearance.md#add-a-theme-without-switching) |
 | Try the apps and shortcuts in the screenshots | [Copy the starter Flight Kit](../flight-kit/README.md) |
-| Install a list of tools without changing my setup | [Use a separate package list](installation.md#install-a-separate-package-list) |
+| Add developer tools on just one machine | [Try the starter’s optional list](../flight-kit/README.md#optional-developer-tools) or [make your own](installation.md#install-a-separate-package-list) |
 | Find out why a workstation feels slow | [Check memory, storage and the desktop](doctor.md) or [limit a foreground job](doctor.md#limit-a-foreground-job) |
 | Check what changed after maintenance | [Compare checks](doctor.md#compare-checks) and [track unfinished work](doctor.md#maintenance-history) |
 | See what an update might affect | [Preview local commits against live settings](update-impact.md) |

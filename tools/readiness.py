@@ -1,6 +1,7 @@
 #!/usr/bin/python3 -IBS
 """Check local prerequisites or review the impact of restarting. Never restart anything."""
 import argparse
+from functools import cache
 import json
 import os
 from pathlib import Path
@@ -112,11 +113,13 @@ def versions(required):
     names = ("ruby", "bundle", "node", "pnpm", "go", "bun")
     mise = Path.home() / ".local/share/mise"
 
-    def probe(name, path):
-        found = shutil.which(name, path=path)
+    @cache  # The agent and GUI often select the same executable in this check.
+    def probe(name, found):
         if not found:
             return "missing"
         exe = Path(found)
+        if exe.parent == Path("/bin") and exe.parent.resolve() == Path("/usr/bin"):
+            exe = Path("/usr/bin") / name
         target = exe.resolve(strict=True)
         runtime = "ruby" if name == "bundle" else name
         if exe == mise / "shims" / name and target == Path("/usr/bin/mise"):
@@ -139,8 +142,9 @@ def versions(required):
                    COREPACK_ENABLE_NETWORK="0", npm_config_offline="true",
                    MISE_SAFE="1", MISE_OFFLINE="1", MISE_AUTO_INSTALL="false", MISE_EXEC_AUTO_INSTALL="false",
                    MISE_DATA_DIR=str(mise), MISE_CONFIG_DIR=str(Path.home() / ".config/mise"))
-        agent = {n: probe(n, os.environ.get("PATH", "")) for n in names}
-        gui = {n: probe(n, "/usr/bin") for n in names}
+        path = os.environ.get("PATH", os.defpath)
+        agent = {n: probe(n, shutil.which(n, path=path)) for n in names}
+        gui = {n: probe(n, shutil.which(n, path="/usr/bin")) for n in names}
     return row(any(agent[n] in ("missing", "unusable", "untrusted") for n in names if n in required),
                agent=agent, gui=gui)
 

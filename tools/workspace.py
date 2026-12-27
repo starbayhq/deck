@@ -14,7 +14,7 @@ import tempfile
 import time
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "lib"))
-from local_git import git
+from local_git import checkout_info
 from health_state import save, state_file, timestamp
 
 ERRORS = (ValueError, OSError, RuntimeError, subprocess.SubprocessError)
@@ -92,10 +92,9 @@ def limits():
 
 
 def packs(root, seen):
-    if ((root / ".git").is_symlink() or not (root / ".git").exists()
-            or git(root, "rev-parse", "--show-prefix", "--is-inside-work-tree") != b"\ntrue\n"):
+    path = checkout_info(root, "--path-format=absolute", "--git-common-dir")
+    if path is None:
         raise ValueError
-    path = git(root, "rev-parse", "--path-format=absolute", "--git-common-dir").removesuffix(b"\n")
     folder = directory(Path(os.fsdecode(path)) / "objects/pack")
     if folder in seen:
         return dict(shared_object_store=True)

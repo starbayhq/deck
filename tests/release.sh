@@ -12,6 +12,20 @@ cd "$tmp/starbay-deck"
 [[ ! -e website ]] || { echo "The website belongs outside the workstation release." >&2; exit 1; }
 diff -u <(sort tools/release-files) <(find . -type f -printf '%P\n' | sort)
 [[ -z $(find . -type l -print -quit) ]]
+# A new installer module must work from the export with no checkout nearby.
+mkdir "$tmp/home"
+: >"$tmp/empty.list"
+env -i HOME="$tmp/home" PATH=/usr/bin TMPDIR="$tmp" ./install.sh --packages "$tmp/empty.list" --dry-run --json |
+    jq -e '.ready and .selection=="packages" and .actions==[]' >/dev/null
+(
+    export HOME="$tmp/home" GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null
+    mkdir "$HOME/flight-kit" && cp -R flight-kit/. "$HOME/flight-kit/"
+    cd "$HOME/flight-kit"
+    git init -q
+    ignored=(.env preview.json .artifacts/report.json)
+    git check-ignore "${ignored[@]}" packages.list dev/packages.list options.list |
+        diff -u <(printf '%s\n' "${ignored[@]}") -
+)
 for script in install.sh uninstall.sh check.sh doctor.sh enable.sh themes/*.sh tests/*.sh config/hypr/*.sh tools/*.sh tools/{git-work,jobs,maintenance,readiness,recovery-archive,update-impact,workspace}.py tools/run-*.py; do
     [[ -x $script ]] || { echo "Missing executable bit on $script" >&2; exit 1; }
 done

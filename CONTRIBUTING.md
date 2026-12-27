@@ -2,6 +2,12 @@
 
 Start with [the release walkthrough](docs/release.md#the-release-walkthrough). Describe the task someone can accomplish after your change, the exact files it touches and how to undo it. Try the native Omarchy option first. Keep portable preferences in the [starter](flight-kit/) and personal choices in your own copy.
 
+## Change one part
+
+For a group of optional apps, follow the [starter developer list](flight-kit/dev/packages.list). Deck reads only the file given to `--packages`. Keep package validation, preview and installation together in [lib/packages.sh](lib/packages.sh).
+
+For a Git plugin, update the ordered `plugins` list, commit pin and description in [lib/plugins.sh](lib/plugins.sh). The default selection, help, destination and undo order use that list. Check the plugin's own install and removal commands. Keep any special activation and verification in [enable.sh](enable.sh). Before retiring a plugin, test recovery with a record from the previous release.
+
 ## Check your work
 
 Run these from Deck as an ordinary user. The [release checklist](docs/release.md) explains the guest trials.

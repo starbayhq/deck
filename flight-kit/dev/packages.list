@@ -1,0 +1,4 @@
+# Optional tools. Preview this file separately with Deck's --packages option.
+# Remove either line if you don't use it.
+github-cli
+lazydocker

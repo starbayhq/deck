@@ -24,6 +24,15 @@ git update-ref refs/remotes/origin/main HEAD
 git branch --set-upstream-to=origin/main >/dev/null
 check 0 --json "$repo"
 jq -e '.status=="ok" and .checkouts[0].local_commits==0' "$report" >/dev/null
+# A deleted gitlink is staged work even when no submodule remains in the index.
+git update-index --add --cacheinfo "160000,$(git rev-parse HEAD),sentinel-module"
+git commit -qm sentinel
+git update-ref refs/remotes/origin/main HEAD
+git update-index --force-remove sentinel-module
+check 1 --json .
+jq -e '.checkouts[0] | .staged==1 and .submodule_entries==0 and .local_commits==0' "$report" >/dev/null
+git commit -qm sentinel
+git update-ref refs/remotes/origin/main HEAD
 mkdir inside
 ln -s "$repo" "$tmp/alias"
 check 3 --json . inside "$tmp/alias" "$tmp/missing"
@@ -80,9 +89,12 @@ jq -e 'all(.checkouts[]; .unselected_worktrees==0) and
 # Conflicts are their own category. Never recurse into a submodule checkout.
 blob=$(git rev-parse 'HEAD:sentinel filename')
 printf '100644 %s 2\tconflict\n100644 %s 3\tconflict\n' "$blob" "$blob" | git update-index --index-info
-git update-index --add --cacheinfo "160000,$(git rev-parse HEAD),submodule"
+git init -q -b main submodule
+git -C submodule -c user.name=T -c user.email=t@example.org commit --allow-empty -qm sentinel
+touch submodule/sentinel
+git update-index --add --cacheinfo "160000,$(git -C submodule rev-parse HEAD),submodule"
 check 1 --json .
-jq -e '.checkouts[0] | .conflicts==1 and .submodule_entries==1' "$report" >/dev/null
+jq -e '.checkouts[0] | .conflicts==1 and .submodule_entries==1 and .staged==2 and .unstaged==1' "$report" >/dev/null
 
 # A shallow boundary makes history incomplete, even if status is otherwise clean.
 git rev-parse HEAD >.git/shallow

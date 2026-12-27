@@ -108,7 +108,7 @@ Setup verifies each public source archive against the [reviewed SHA-256 digests]
 For tools you only need on some workstations, keep a separate file with one repository package name per line. Package groups and virtual names are refused, because Deck could not verify them afterwards. Blank lines and lines beginning with `#` are fine. From Deck, preview your file, confirm the transaction and check it again.
 
 ```bash
-list="$HOME/flight-kit/tools.list"
+list="$HOME/flight-kit/dev/packages.list"
 ./install.sh --packages "$list" --dry-run
 ./install.sh --packages "$list"
 ./check.sh --packages "$list"

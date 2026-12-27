@@ -9,8 +9,8 @@
 # state is the journal in use. A function that needs another journal declares its
 # own local state and calls choose_state.
 usage() {
-    cat <<'HELP'
-./install.sh [--archives DIRECTORY]              Dawn, four inactive plugins, Systems desktop, Sunrise and Afterglow
+    cat <<HELP
+./install.sh [--archives DIRECTORY]              Dawn, inactive plugins, Systems desktop, Sunrise and Afterglow
 ./install.sh --only dawn                         Starship Dawn without the plugins
 ./enable.sh all                                  Turn on the installed plugins
 ./install.sh --flight-kit DIRECTORY [--keep-terminal] [--keep-editor]
@@ -23,7 +23,7 @@ Preview install or undo with --dry-run [--json]. To apply noninteractively,
 repeat the same choices with --yes --expect-plan ID [--json].
 Deck and Flight Kit have separate recovery records. Packages stay installed.
 Use --only all for the current defaults, or name the parts you want, separated
-by commas: dawn,hatchway,dockside,comet,systems,systems-desktop,sunrise,afterglow.
+by commas: ${stock//|/,}.
 Earlier selections still support ghostty,zed,mpv,volume.
 HELP
 }
@@ -161,6 +161,10 @@ deck() {
     local choices='' archives='' terminal=1 editor=1 volume=1 flight_kit='' typed_kit='' package_list=''
     local -a changes=() missing=() requested=()
     local -A source_file=() observed=() wanted=() kit_inputs=()
+    source "${BASH_SOURCE[0]%/*}/files.sh"
+    local stock defaults=''
+    printf -v stock '%s|' dawn "${plugins[@]}" systems-desktop sunrise afterglow
+    stock=${stock%|}
     while (( $# )); do
         case $1 in
             --help|-h) usage; return ;;
@@ -190,9 +194,8 @@ deck() {
         esac
         shift
     done
-    # Resolve command-line paths in the caller's directory before loading Deck.
+    # Resolve command-line paths in the caller's directory before changing it.
     CDPATH='' cd -- "${BASH_SOURCE[0]%/*}/.." || stop 2 "Cannot open the Deck checkout."
-    source lib/files.sh
     source lib/selection.sh
     source lib/report.sh
 
@@ -233,9 +236,6 @@ deck() {
             [[ $old_volume == 0 ]] && volume=0
         fi
     fi
-    local stock defaults=''
-    printf -v stock '%s|' dawn "${plugins[@]}" systems-desktop sunrise afterglow
-    stock=${stock%|}
     if [[ -z $flight_kit && ( -z $choices || $choices == all ) ]]; then
         choices=${stock//|/,}
         defaults=all

@@ -37,6 +37,12 @@ with tempfile.TemporaryDirectory() as tmp:
     assert result["agent"]["ruby"] == "untrusted" and "private" not in str(result)
     assert result["status"] == "review" and result["agent"]["node"] == "unusable"
     assert result["agent"]["go"] == "1.25.1" and r.versions(["go"])["status"] == "ok"
+    path, default = os.environ.pop("PATH"), os.defpath
+    os.defpath = str(go.parent)
+    assert r.versions(["go"])["agent"]["go"] == "1.25.1"
+    os.environ["PATH"] = ""
+    assert r.versions(["go"])["agent"]["go"] == "missing"
+    os.environ["PATH"], os.defpath = path, default
 
     # A second kernel is harmless. Losing the running kernel's files is significant.
     for release in (os.uname().release, "alternate-kernel"):

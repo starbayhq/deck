@@ -7,14 +7,15 @@ import subprocess
 import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "lib"))
-from local_git import git, has_filters
+from local_git import checkout_info, git, has_filters
 
 USAGE = "Usage: ./tools/git-work.py [--json] DIRECTORY [DIRECTORY ...]"
 
 
 def working_tree(root):
+    # Keep staged gitlink changes while skipping files inside submodules.
     rows = git(root, "status", "--porcelain=v2", "-z", "--branch", "--no-ahead-behind",
-               "--no-renames", "--untracked-files=all", "--ignore-submodules=all").split(b"\0")
+               "--no-renames", "--untracked-files=all", "--ignore-submodules=dirty").split(b"\0")
     counts = dict(staged=0, unstaged=0, untracked=0, conflicts=0)
     for row in rows:
         if row.startswith(b"1 "):
@@ -34,8 +35,7 @@ def working_tree(root):
 
 def inventory(root, selected):
     if (os.path.abspath(root) != str(root.resolve(strict=True))
-            or (root / ".git").is_symlink() or not (root / ".git").exists()
-            or git(root, "rev-parse", "--show-prefix", "--is-inside-work-tree") != b"\ntrue\n"):
+            or (shallow := checkout_info(root, "--is-shallow-repository")) is None):
         return dict(status="partial", reason="Choose a checkout root without linked directories.")
     if has_filters(root):
         return dict(status="partial", reason="Review local Git filters before checking this checkout.")
@@ -62,7 +62,7 @@ def inventory(root, selected):
     counts["unselected_worktrees"] = sum(
         os.fsdecode(entry.split(b"\0", 1)[0][9:]) not in selected
         for entry in entries if entry and b"bare" not in entry.split(b"\0"))
-    if git(root, "rev-parse", "--is-shallow-repository") != b"false\n":
+    if shallow != b"false":
         return dict(status="partial", reason="Shallow history. Commit counts may be incomplete.", **counts)
     return dict(status="review" if any(counts.values()) else "ok", **counts)
 

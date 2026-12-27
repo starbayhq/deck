@@ -7,7 +7,7 @@ mpv="$HOME/.config/mpv"
 state="$HOME/.local/state/starbay-deck"
 
 # Only these local tools are visible. A stray sudo, curl or session command fails.
-for tool in bash cat chmod cmp cp cut diff dirname find flock grep jq mkdir mktemp \
+for tool in awk bash cat chmod cmp cp cut diff dirname find flock grep jq mkdir mktemp \
     paste rm rmdir sha256sum sort stat tar touch; do
     ln -s "$(type -P "$tool")" "$tmp/bin/$tool"
 done

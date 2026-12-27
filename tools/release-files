@@ -32,11 +32,13 @@ docs/v0.1.md
 docs/workstation.md
 doctor.sh
 enable.sh
+flight-kit/.gitignore
 flight-kit/AGENTS.md
 flight-kit/README.md
 flight-kit/assets/icon.svg
 flight-kit/assets/logo-dark.svg
 flight-kit/assets/logo.svg
+flight-kit/dev/packages.list
 flight-kit/ghostty/deck.conf
 flight-kit/mpv/deck.conf
 flight-kit/options.list
@@ -53,6 +55,7 @@ lib/files.sh
 lib/health_state.py
 lib/incidents.py
 lib/local_git.py
+lib/packages.sh
 lib/plugins.sh
 lib/report.sh
 lib/selection.sh

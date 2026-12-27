@@ -11,6 +11,15 @@ declare -Ar plugin_about=(
     [dockside]="A dock that groups your open apps by workspace."
     [comet]="A cursor that is easy to find."
 )
+
+is_plugin() {
+    local name
+    for name in "${plugins[@]}"; do
+        if [[ $name == "$1" ]]; then return 0; fi
+    done
+    return 1
+}
+
 # Say how to take one out with all it set up. Each knows that best.
 plugin_removal() {
     case $1 in
@@ -32,39 +41,64 @@ plain_git() (
 # Work in one checkout, whatever its own settings say about where its files are.
 plugin_git() { plain_git -C "$1" --git-dir="$1/.git" --work-tree="$1" "${@:2}" 2>/dev/null; }
 
-# Does this configuration turn it on? Omarchy does so for each plugin named in the
-# bar or the plugin list, also one that arrives later.
-plugin_named() {
-    jq -ers --arg id "starbay.$1" '
+# Omarchy starts plugins named in the bar or the plugin list, even if they
+# arrive later. Only emit names from the catalog, never arbitrary settings.
+named_plugins() {
+    jq -ers '
         if length != 1 or (.[0] | type) != "object" then error("Expected settings") end | .[0] |
         [(.bar | objects | .id, (.layout | objects | .[] | arrays | .[] | if type == "object" then .id else . end)),
          (.plugins | arrays | .[] | objects | .id)] as $named |
-        if any(.disabledPlugins | arrays | .[]; . == $id) or all($named[]; . != $id) then "off" else "on" end' 2>/dev/null
+        ($named - [.disabledPlugins | arrays | .[]]) as $active |
+        [$ARGS.positional[] | select(("starbay." + .) | IN($active[]))] | join(" ")' --args -- "${plugins[@]}" 2>/dev/null
 }
 
 # Is a desktop running? Then its shell should answer. Omarchy looks for it in the
 # same place.
 in_session() { [[ -n ${WAYLAND_DISPLAY:-} ]] || compgen -G "${XDG_RUNTIME_DIR:-/run/user/$UID}/wayland-[0-9]*" >/dev/null; }
 
-# Print on, off or unknown. The running shell can still use other settings than
-# the file holds, so both have to say off. Without a session, the file decides.
-plugin_switch() {
-    local file="$HOME/${targets[shell]}" saved=off live=off answer
-    if [[ -e $file || -L $file ]]; then saved=$(plugin_named "$1" <"$file") || saved=unknown; fi
-    if answer=$(omarchy-shell shell listShellConfig 2>/dev/null); then live=$(plugin_named "$1" <<<"$answer") || live=unknown
-    elif in_session; then live=unknown; fi
-    if [[ $saved == on || $live == on ]]; then echo on
-    elif [[ $saved == off && $live == off ]]; then echo off
-    else echo unknown; fi
+# One snapshot per inspection. Either source can turn a plugin on, but both
+# must say off. Without a session only the file matters.
+read_switches() {
+    (( ${#switches[@]} )) && return 0
+    local file="$HOME/${targets[shell]}" saved='' live='' answer key fallback=off
+    if [[ -e $file || -L $file ]]; then saved=$(named_plugins <"$file") || fallback=unknown; fi
+    if answer=$(omarchy-shell shell listShellConfig 2>/dev/null); then live=$(named_plugins <<<"$answer") || fallback=unknown
+    elif in_session; then fallback=unknown; fi
+    for key in "${plugins[@]}"; do
+        if [[ " $saved $live " == *" $key "* ]]; then switches[$key]=on
+        else switches[$key]=$fallback; fi
+    done
 }
 
-# Print each folder that holds this plugin. Omarchy goes by the ID in the
-# manifest, whatever the folder is called.
-plugin_folders() {
-    local manifest
+# Never reuse a preview during a change, even between two plugins.
+plugin_off() {
+    local -A switches=()
+    read_switches
+    [[ ${switches[$1]} == off ]]
+}
+
+# Omarchy identifies plugins by manifest ID. Parse the whole directory in one
+# jq call, keeping paths in Bash and ignoring malformed manifests individually.
+read_plugin_folders() {
+    (( ${#folders[@]} )) && return 0
+    local manifest key hits index
+    local -a files=() paths=()
+    for key in "${plugins[@]}"; do folders[$key]=''; done
     for manifest in "$HOME"/.config/omarchy/plugins/*/manifest.json; do
-        if jq -e --arg id "starbay.$1" '.id == $id' "$manifest" >/dev/null 2>&1; then echo "${manifest%/*}"; fi
+        [[ -f $manifest ]] || continue
+        files+=(--rawfile "${#paths[@]}" "$manifest")
+        paths+=("${manifest%/*}")
     done
+    (( ${#paths[@]} )) || return 0
+    hits=$(jq -nr "${files[@]}" '
+        $ARGS.named | to_entries[] | .key as $index |
+        (.value | fromjson? | objects | .id) as $id |
+        $ARGS.positional[] | select("starbay." + . == $id) | "\($index) \(.)"
+    ' --args -- "${plugins[@]}") || return 1
+    while read -r index key; do
+        [[ -n $key ]] || continue
+        folders[$key]+="${folders[$key]:+$'\n'}${paths[index]}"
+    done <<<"$hits"
 }
 
 # Is its command or key still there? They stay when you turn a plugin off.
@@ -137,11 +171,13 @@ public_plugin() {
 # Look again right before a plugin arrives or leaves. A lot can happen during a
 # download or a prompt.
 plugin_may_arrive() {
-    [[ $(plugin_switch "$1") == off ]] || stop 4 "Deck can't tell anymore that ${1^} would stay off. Preview again."
-    [[ -z $(plugin_folders "$1") ]] || stop 4 "Another copy of ${1^} arrived during setup. Preview again."
+    local -A folders=()
+    plugin_off "$1" || stop 4 "Deck can't tell anymore that ${1^} would stay off. Preview again."
+    read_plugin_folders
+    [[ -z ${folders[$1]} ]] || stop 4 "Another copy of ${1^} arrived during setup. Preview again."
 }
 plugin_may_leave() {
-    [[ $(plugin_switch "$1") == off ]] && ! plugin_set_up "$1" || stop 4 "Deck can't tell anymore that ${1^} is off and has no command or key. Preview undo again."
+    plugin_off "$1" && ! plugin_set_up "$1" || stop 4 "Deck can't tell anymore that ${1^} is off and has no command or key. Preview undo again."
 }
 
 plan_plugin() {
@@ -152,14 +188,16 @@ plan_plugin() {
         row "$key" preserved "$path" "You removed $name. Deck won't add it again."
         return
     else
-        source=$(plugin_folders "$key")
+        read_plugin_folders
+        source=${folders[$key]}
     fi
     if [[ -n $source ]]; then
         row "$key" preserved "${source%%$'\n'*}" "Keep your own copy of $name, turned on or off as it is."
         return
     fi
     if [[ ! -e $path && ! -L $path ]]; then
-        case $(plugin_switch "$key") in
+        read_switches
+        case ${switches[$key]} in
             on)
                 row "$key" preserved "$shell" "This file already turns on $name, so it would start at once. Deck leaves it out. To add it turned off, take starbay.$key out of this file and preview again."
                 return ;;
@@ -207,7 +245,7 @@ clone_plugin() {
 # does at the next login.
 rescan_plugins() {
     omarchy-shell shell rescanPlugins >/dev/null 2>&1 || :
-    if [[ $operation == install && $(plugin_switch "$1") != off ]]; then
+    if [[ $operation == install ]] && ! plugin_off "$1"; then
         stop 3 "${1^} is in place, but Deck can't tell anymore that it is off. See with ./enable.sh. To turn it off, run omarchy plugin disable starbay.$1."
     fi
 }

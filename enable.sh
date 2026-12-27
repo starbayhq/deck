@@ -12,22 +12,23 @@ It says what changes and asks first. --yes answers for you.
 HELP
 }
 
+CDPATH='' cd -- "$(dirname -- "$0")"
+source lib/files.sh
+
 names=() yes=0 all=0
 while (( $# )); do
     case $1 in
         all) all=1 ;;
-        hatchway|dockside|comet|systems) if [[ " ${names[*]} " != *" $1 "* ]]; then names+=("$1"); fi ;;
         --yes) yes=1 ;;
         --help|-h) usage; exit 0 ;;
-        *) echo "Unknown plugin or option $1." >&2; usage >&2; exit 2 ;;
+        *)
+            is_plugin "$1" || { echo "Unknown plugin or option $1." >&2; usage >&2; exit 2; }
+            if [[ " ${names[*]} " != *" $1 "* ]]; then names+=("$1"); fi ;;
     esac
     shift
 done
 if (( EUID == 0 )); then echo "Run this as the workstation owner, without sudo." >&2; exit 2; fi
 [[ ${XDG_CONFIG_HOME:-$HOME/.config} == "$HOME/.config" ]] || { echo "Deck supports Omarchy's standard user directories." >&2; exit 2; }
-CDPATH='' cd -- "$(dirname -- "$0")"
-source lib/files.sh
-source lib/plugins.sh
 
 # Print on, off or missing.
 state() {
@@ -38,6 +39,11 @@ list() {
     listed=$(omarchy plugin list --json 9<&-) && jq -e 'type == "array"' <<<"$listed" >/dev/null ||
         { echo "Cannot read Omarchy's plugins. Run this from your Omarchy session." >&2; return 2; }
 }
+# Take the setup lock before deciding what "all" includes. Listing stays read-only.
+if (( all || ${#names[@]} )); then
+    exec 9<"$HOME"
+    flock -n 9 || { echo "Another Deck operation is in progress. Retry after it finishes." >&2; exit 4; }
+fi
 list || exit
 if (( all )); then
     names=()
@@ -54,16 +60,11 @@ if (( ! ${#names[@]} )); then
     exit 0
 fi
 
-# Setup and undo take the same lock.
-exec 9<"$HOME"
-flock -n 9 || { echo "Another Deck operation is in progress. Retry after it finishes." >&2; exit 4; }
-list || exit
-
 # Say why a plugin's own command can't set it up here. It writes to these places,
 # where something of yours is in the way or leads elsewhere.
 obstacle() {
     local name=$1 link="$HOME/.local/bin/$1" command="${folder[$1]}/bin/$1" icons="$HOME/.local/share/icons" found linked=0
-    found=$(plugin_folders "$name")
+    found=${folders[$name]}
     # Dockside and Systems have no command, and Hatchway only needs its key by then.
     if [[ $name == dockside || $name == systems || $name-${todo[$name]} == hatchway-unfinished || $(readlink -m -- "$link") == "$(readlink -m -- "$command")" ]]; then linked=1; fi
     if [[ $found != "${folder[$name]}" ]]; then
@@ -137,10 +138,10 @@ comet_ready() {
 
 # off, on, or unfinished if an earlier try stopped halfway
 pending=() absent=() failed=() retry=() key=unknown
-declare -A folder=() todo=()
+declare -A folder=() folders=() todo=()
+read_plugin_folders
 for name in "${names[@]}"; do
-    found=$(plugin_folders "$name")
-    folder[$name]=${found%%$'\n'*}
+    folder[$name]=${folders[$name]%%$'\n'*}
     todo[$name]=$(state "$name")
     if [[ ${todo[$name]} == missing || -z ${folder[$name]} ]]; then absent+=("$name"); continue; fi
     if [[ ${todo[$name]} == on ]]; then
@@ -175,6 +176,7 @@ if (( ${#pending[@]} )); then
             dockside-*) echo "  Dockside  Shows a dock, then asks what to do with Omarchy's own." ;;
             comet-off) echo "  Comet     Changes your cursor and adds the comet command to ~/.local/bin." ;;
             comet-*) echo "  Comet     Is on, but hasn't drawn your cursor yet. Tries again, and adds the comet command to ~/.local/bin if it isn't there." ;;
+            *) printf '  %-9s %s\n' "${name^}" "${plugin_about[$name]}" ;;
         esac
         if [[ $name == hatchway ]]; then
             key=$(key_plan)
@@ -195,7 +197,9 @@ fi
 
 turn_on() {
     local name=$1 command="${folder[$1]}/bin/$1"
+    local -A folders=()
     # A link can arrive while you read the question or another plugin starts.
+    read_plugin_folders || return
     if obstacle "$name" >&2; then return 1; fi
     if [[ $name == dockside || $name == systems ]]; then
         omarchy plugin enable "starbay.$name" 9<&- || return
@@ -207,9 +211,10 @@ turn_on() {
         echo "Omarchy did not turn on ${name^}." >&2
         return 1
     fi
-    [[ $name == hatchway ]] || return 0
-    add_key "$command" || return
-    hatchway_ready
+    case $name in
+        hatchway) add_key "$command" && hatchway_ready ;;
+        comet) comet_ready || { echo "Check the cursor with comet status." >&2; return 1; } ;;
+    esac
 }
 
 # A problem with one of them shouldn't hold back the others.
@@ -223,6 +228,7 @@ if (( ${#failed[@]} )); then
     exit 3
 fi
 if (( ! ${#pending[@]} )); then exit 0; fi
-printf '\nTo turn one off again, run omarchy plugin disable with starbay.hatchway, starbay.dockside, starbay.comet or starbay.systems.\n'
+printf '\nTo turn off a plugin, run its command below.\n'
+printf '  omarchy plugin disable starbay.%s\n' "${pending[@]}"
 if [[ " ${pending[*]} " == *' dockside '* ]]; then echo "For Dockside, first set Omarchy dock back to Visible in its settings."; fi
 echo 'That keeps a command and key. To see how to remove what Deck added, run ./uninstall.sh --dry-run.'

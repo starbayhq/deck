@@ -1,0 +1,12 @@
+# Local previews, logs and recovery files can contain personal settings.
+/.artifacts/
+/preview*.json
+*.log
+*.bundle
+rebuild*.tar.gz
+
+# Keep credentials out of a shared copy.
+.env
+.env.*
+.ssh/
+.gnupg/

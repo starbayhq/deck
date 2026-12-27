@@ -73,6 +73,7 @@ case $1 in
     -Q) [[ $2 == tree && -f $HOME/installed ]] ;;
     -T) [[ $2 == vulkan-driver ]] || touch "$HOME/unexpected"; [[ -f $HOME/driver ]] ;;
     -Sp)
+        if [[ $* == *' -- github-cli lazydocker' ]]; then printf '%s\n' 'github-cli 1||' 'lazydocker 1||'; exit 0; fi
         if [[ $* == *' -- zed omazed' ]]; then printf '%s\n' 'zed 1||' 'omazed 1||'; exit 0; fi
         [[ $* == '-Sp --needed --print-format %n %v|%H|%P -- tree' ]] || exit 1
         if [[ -f $HOME/transaction ]]; then cat "$HOME/transaction"; else echo 'tree 1.0||'; fi ;;
@@ -127,6 +128,9 @@ run 3 "$repo/install.sh" --packages "$flight_kit/packages.list" --dry-run
 waiting=$(jq -er .plan_id "$tmp/result")
 touch "$HOME/driver"
 echo 'mpv 2.0||' >"$HOME/inventory"
+preview "$repo/install.sh" --packages "$flight_kit/dev/packages.list"
+assert_report '.selection=="packages" and [.actions[].key]==["packages"] and
+    .packages.requested==["github-cli","lazydocker"] and .packages.missing==.packages.requested'
 preview "$repo/install.sh" --packages "$flight_kit/packages.list"
 [[ $id != "$waiting" ]]
 assert_report '.actions[0].elevation=={required:true,interactive:["omarchy","pkg","add","zed","omazed"],preview_again:true}'
@@ -239,8 +243,10 @@ cat >"$tmp/bin/sudo" <<'SH'
 touch "$HOME/installed"
 echo 'volume=37' >>"$HOME/my flight kit/mpv/deck.conf"
 SH
+: >"$HOME/queries"
 run 4 "${install[@]}" --yes --expect-plan "$id"
 assert_report '.status=="stale" and (.message | contains("mpv/deck.conf"))'
+[[ $(wc -l <"$HOME/queries") == 1 ]] # Recovery uses the locked review's inventory.
 [[ -f $HOME/installed && ! -e $player && -f $state/flight-kit ]]
 apply "${undo[@]}"
 assert_report 'has("packages")|not'

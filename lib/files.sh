@@ -1,6 +1,6 @@
 # A closed list keeps restoration independent of paths in saved state.
-declare -Ar targets=(
-    [systems]=.config/omarchy/plugins/starbay.systems
+source "${BASH_SOURCE[0]%/*}/plugins.sh"
+declare -A targets=(
     [systems-desktop]=.local/share/deck/systems-desktop
     [afterglow]=.config/omarchy/themes/starship-afterglow
     [sunrise]=.local/share/deck/sunrise.bash
@@ -15,9 +15,10 @@ declare -Ar targets=(
     [hook]=.config/omarchy/hooks/theme-set.d/omazed
     [shell]=.config/omarchy/shell.json
     [keys]=.config/hypr/bindings.lua
-    [hatchway]=.config/omarchy/plugins/starbay.hatchway [dockside]=.config/omarchy/plugins/starbay.dockside
-    [comet]=.config/omarchy/plugins/starbay.comet
 )
+for plugin in "${plugins[@]}"; do targets[$plugin]=.config/omarchy/plugins/starbay.$plugin; done
+unset plugin
+readonly targets
 
 # A staged .record directory is published before Deck changes a target. One left
 # by a lost process describes no change, so only published names count.
@@ -100,7 +101,7 @@ matches_record() {
     local key=$1 current=$2 path="$HOME/${targets[$1]}"
     [[ $current != unsafe ]] || return 1
     # The same files can still have a worktree or a commit of yours behind them.
-    case $key in hatchway|dockside|comet) public_plugin "$key"; return ;; esac
+    if [[ -v plugin_commit[$key] ]]; then public_plugin "$key"; return; fi
     [[ $current == "$(<"$state/$key/after")" ]] && return 0
     [[ -f $state/$key/done && $current =~ ^[a-f0-9]{64}$ && -f $path ]] || return 1
     case $key in
@@ -291,7 +292,7 @@ offer() {
 # interruption never leaves half of one there.
 stage_beside() {
     local parent=${2%/*}
-    case $1 in dawn|afterglow|hatchway|dockside|comet|systems) parent=${parent%/*} ;; esac
+    if [[ $1 == dawn || $1 == afterglow ]] || is_plugin "$1"; then parent=${parent%/*}; fi
     mktemp -d -- "$parent/.deck.XXXXXXXX"
 }
 
@@ -308,10 +309,9 @@ publish() {
     mkdir -p -- "${path%/*}"
     stage=$(stage_beside "$key" "$path")
     scratch=$stage
-    case $key in
-        dawn|afterglow|palette|hatchway|dockside|comet|systems|systems-desktop) build_asset "$key" "$stage" ;;
-        *) cp -pP -- "${source_file[$key]}" "$stage/new" ;;
-    esac
+    if [[ -v source_file[$key] ]]; then cp -pP -- "${source_file[$key]}" "$stage/new"
+    elif [[ -v plugin_commit[$key] ]]; then clone_plugin "$key" "$stage/new"
+    else build_asset "$key" "$stage"; fi
     new=$(fingerprint "$stage/new")
     [[ $new != absent && $new != unsafe && ( -z ${wanted[$key]} || $new == "${wanted[$key]}" ) ]] ||
         stop 4 "A source changed. Preview $path again."
@@ -333,7 +333,7 @@ publish() {
         if [[ -f $work/$key.public ]]; then cp -- "$work/$key.public" "$record/public"; fi
     fi
     [[ $(snapshot "$path") == "$before" ]] || stop 4 "Changed during setup. Preview $path again."
-    case $key in hatchway|dockside|comet|systems) plugin_may_arrive "$key" ;; esac
+    if is_plugin "$key"; then plugin_may_arrive "$key"; fi
     if [[ $before == absent ]]; then
         mv -T --update=none-fail "$stage/new" "$path"
     else
@@ -378,7 +378,7 @@ plan_undo() {
     local -a order=("${plugins[@]}" systems-desktop sunrise afterglow keys editor hook marker palette zed zed_defaults mpv_config mpv terminal ghostty_config ghostty theme dawn)
     local -A groups=([hook]=zed [marker]=zed [palette]=zed [zed]=zed
         [mpv_config]=mpv [ghostty_config]=ghostty [theme]=dawn)
-    local -A keep=()
+    local -A keep=() switches=() folders=()
     # An edited include still needs its companion file. Preserve that set
     # together while allowing unrelated preferences to be restored.
     for key in "${order[@]}"; do
@@ -409,11 +409,9 @@ plan_undo() {
                     esac
                 fi
                 keep[${groups[$key]:-$key}]="~/${targets[$key]} was edited or replaced. To finish, $why and preview undo again"
-                case $key in hatchway|dockside|comet)
-                    if [[ ! -e $record/public ]]; then
-                        keep[$key]="an earlier Deck added ~/${targets[$key]} and did not record enough to tell whether you changed it. To finish, $why and preview undo again"
-                    fi ;;
-                esac
+                if [[ -v plugin_commit[$key] && ! -e $record/public ]]; then
+                    keep[$key]="an earlier Deck added ~/${targets[$key]} and did not record enough to tell whether you changed it. To finish, $why and preview undo again"
+                fi
                 if [[ $key == palette ]]; then
                     keep[zed]="Deck can't confirm that Omazed wrote ~/${targets[palette]}. To finish, pick your theme again or move the file aside, and preview undo again"
                 fi
@@ -422,7 +420,8 @@ plan_undo() {
     done
     for key in "${plugins[@]}"; do
         [[ -d $state/$key && ${observed[$key]} != absent ]] || continue
-        switch=$(plugin_switch "$key")
+        read_switches
+        switch=${switches[$key]}
         if [[ $switch == on ]]; then why="${key^} is turned on"
         elif [[ $switch == off ]] && plugin_set_up "$key"; then why="the command or key of ${key^} is still set up"
         elif [[ $switch == off ]]; then continue
@@ -432,8 +431,10 @@ plan_undo() {
         fi
         if [[ -z ${keep[$key]:-} ]]; then
             keep[$key]="$why. To finish, $(plugin_removal "$key") and preview undo again"
-        elif plugin_folders "$key" | grep -Fxq -- "$HOME/${targets[$key]}"; then
+        else
             # Its own removal deletes the whole folder, with your work in it.
+            read_plugin_folders
+            grep -Fxq -- "$HOME/${targets[$key]}" <<<"${folders[$key]}" || continue
             keep[$key]="~/${targets[$key]} was edited or replaced, and $why. To finish, first copy that folder somewhere safe. Then $(plugin_removal "$key") and preview undo again"
         fi
     done
@@ -522,12 +523,10 @@ restore() {
             mv -T -- "$path" "$scratch/old"
             safe_path "${path%/*}" && [[ $(fingerprint "$scratch/old") == "${observed[$key]}" ]] ||
                 stop 4 "Changed during undo. Preview $path again."
-            case $key in
-                systems) plugin_may_leave "$key" ;;
-                hatchway|dockside|comet)
-                plugin_may_leave "$key"
-                public_plugin "$key" "$scratch/old" || stop 4 "Changed during undo. Preview $path again." ;;
-            esac
+            if is_plugin "$key"; then plugin_may_leave "$key"; fi
+            if [[ -v plugin_commit[$key] ]]; then
+                public_plugin "$key" "$scratch/old" || stop 4 "Changed during undo. Preview $path again."
+            fi
             held=''
             rm -rf -- "$scratch"
             scratch=

@@ -67,6 +67,19 @@ BINDS='[{}]' check 2
 ERRORS='Lua error' check 2
 echo "Shortcut conflicts, physical keycodes and inspection failures passed."
 
+volume='[{"key":"UP","description":"Volume up","repeat":true},{"key":"DOWN","description":"Volume down","repeat":true}]'
+export ACTIVE
+ACTIVE=$(jq -c 'map(. + {modmask:68,keycode:0,submap:"",submap_universal:true})' <<<"$volume")
+# A binding limited to the default submap fails verification but still blocks undo.
+(
+    source lib/shortcuts.sh
+    choices=volume
+    BINDS=$(jq -c '.[0].submap_universal="true"' <<<"$ACTIVE")
+    operation=check keys_active
+    BINDS=$(jq -c 'map(.submap_universal=false)' <<<"$ACTIVE")
+    if operation=check keys_active || operation=uninstall keys_active; then exit 1; fi
+)
+
 # Exercise the real installer without talking to a user session.
 
 dir=$HOME/.config/hypr
@@ -110,9 +123,6 @@ BINDS='[{"key":"UP","keycode":0,"modmask":68}]' run 3 ./install.sh --flight-kit 
 assert_report 'any(.actions[]; .key=="keys" and .status=="conflict" and (.effect | contains("--skip-volume")))'
 preview ./install.sh --flight-kit "$tmp/kit" --skip-volume
 [[ ! -e $HOME/reloads ]]
-volume='[{"key":"UP","description":"Volume up","repeat":true},{"key":"DOWN","description":"Volume down","repeat":true}]'
-export ACTIVE
-ACTIVE=$(jq -c 'map(. + {modmask:68,keycode:0,submap:""})' <<<"$volume")
 apply "${install[@]}"
 assert_report '.applied and [.changes[].key]==["keys"]'
 if grep -Fxq ok "$tmp/log"; then exit 1; fi

@@ -14,6 +14,7 @@ For a live preference, check which file controls it first. A `source` in the JSO
 | Change the editor layout | `zed/settings.json` | Check `project_panel.dock` or `diff_view_style` with `jq`. The app reads this as global settings, then applies local settings. |
 | Change video playback | `mpv/deck.conf` | Look for `keep-open` or `autofit-larger`. |
 | Add a package | `packages.list` | One repository name per line. Keep `zed` and `omazed` together. Removing a line never uninstalls software. |
+| Change optional developer tools | `dev/packages.list` | Keep them out of the base install. From Deck preview only this file with `./install.sh --packages "$dir/dev/packages.list" --dry-run --json`. |
 | Keep existing launchers or shortcuts | `options.list` | Uncomment `--keep-terminal`, `--keep-editor` or `--skip-volume` for the requested choices. These travel with the kit. |
 
 For a file-only request, verify the diff and stop there. Tell the owner whether their copy is linked, whether an existing override wins, and what needs a reload, a new window or a separate install. Never claim a package is installed just because it appears in the list.
@@ -26,5 +27,7 @@ Use a trusted [Starbay Deck](https://github.com/starbayhq/deck) checkout for the
 2. Check the exit code, `ready`, `flight_kit` and each action. Review the actual edits in the copy alongside the preview. A link's `source` names the file, so read it to confirm the requested values. Summarize any additional starter settings, conflicts and `preserved` personal overrides. Keep private diffs local.
 3. Apply only the authorized scope with `./install.sh --flight-kit "$dir" --yes --expect-plan "$id" --json` using that preview's `plan_id`. A changed plan needs a fresh review. Leave passwords and system authorization to the owner.
 4. Verify with `./check.sh --flight-kit "$dir" --json` and report what actually changed. For Ghostty compare `ghostty_font_size`, when available, with the requested size. If it differs, show the preserved setting before suggesting another edit. Never install Dawn or remove anything implicitly.
+
+For a separate package list, replace `--flight-kit "$dir"` with `--packages "$dir/dev/packages.list"` in preview, apply and check. Review `packages.requested` and `packages.missing`. Keep sign-in and service changes separate.
 
 For requested removal preview `./uninstall.sh --flight-kit "$dir" --dry-run --json`. Use its own approved plan ID for removal. Preserve the copy, personal edits, installed packages and notes.

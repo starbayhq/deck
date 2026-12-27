@@ -1,4 +1,5 @@
-# To keep a current default, remove the leading "# " on its line.
+# Setup selects Ghostty, Zed and Super+Ctrl+Up/Down for volume.
+# Uncomment a line to keep your current choice instead.
 # --keep-terminal
 # --keep-editor
 # --skip-volume

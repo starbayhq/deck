@@ -58,7 +58,7 @@ Look at `change` and `previous`. A fresh warning or another incident in an alrea
 
 Both `--compare` and `--since-baseline` show [slice counter changes](#memory-and-freezes). Use `--compare` for changes across all checks, including [the selected executables](#missing-tools). Use `--since-baseline` to limit journal checks to incidents since the start of the saved default-window check. Keep the selection identical, including the order of tools, slices and directories, `--usage` and any agent options. A `--since-boot` baseline is separate. Missing or unusable state reports a partial check. Save and compare are local and cannot be combined with `--share`.
 
-Baselines live in the private `$XDG_STATE_HOME/starbay-deck/doctor` directory (normally under `~/.local/state`). Each contains timestamps, hashed check identifiers, statuses, warning categories, agent types to recheck, available slice counters and fingerprints of slices and selected executables. Paths, file contents and command output stay out. Older baselines still work. Save a new one to start comparing counters and executables. Removing a baseline loses only that comparison point.
+Baselines live in the private `$XDG_STATE_HOME/starbay-deck/doctor` directory (normally under `~/.local/state`). Each contains timestamps, hashed check identifiers, statuses, warning categories, agent types to recheck, available slice counters and fingerprints of slices, selected executables and alternate agent homes. Paths, file contents and command output stay out. Older baselines still work. Save a new one to start comparing any missing counters or fingerprints. Removing a baseline loses only that comparison point.
 
 A caller can add a result with `--observation NAME=STATUS` for each short, public label. Use `ok`, `warning` or `unavailable`. Deck records the status on trust and never runs kit code.
 
@@ -87,7 +87,7 @@ To measure a job, save a baseline with `--slice NAME.slice` before starting it. 
 - New `max` events (hitting the hard limit), `oom` events or `oom_kill` events trigger a warning. Hitting a limit can cause reclaim without a kill.
 - `counter_state` is `partial` when readings are missing. A reboot, recreated slice or decreasing counter gives `reset` and no delta. Save a new baseline for that slice.
 
-Check `./doctor.sh --since-boot` first. For a seven-day view use the default. `oom` separates system-wide kernel kills, limits on a group of processes (cgroup) and systemd-oomd kills. Check the affected group’s budget before changing a machine-wide limit. A kernel victim under a requested slice can appear under its parents too. This identifies affected work without assigning blame.
+Check `./doctor.sh --since-boot` first. For a seven-day view use the default. `oom` separates system-wide kernel kills, limits on a group of processes (cgroup) and systemd-oomd kills. Check the affected group’s budget before changing a machine-wide limit. A kernel victim under a requested slice can appear under its parents too. If a slice lookup fails, the row shows `unavailable` and keeps the confirmed kill counts and any other slice results.
 
 `stalls` counts kernel blocked-task reports, which can involve storage or drivers. `pressure` counts logged memory and swap alerts and zero-free-swap messages, including systems with swap disabled. Compare with the live `memory` row. Multiple records can refer to one freeze. Retention, access and message wording limit coverage. Counts cap at 100. `latest_us` is the latest matching Unix timestamp in microseconds when available. For heavy builds, lower the worker count or [set a budget](#limit-a-foreground-job).
 
@@ -129,7 +129,7 @@ In the signed-in desktop, inspect `systemctl --user --failed` and `omarchy shell
 
 Use `./doctor.sh --agents` for the shared Omarchy file and recognized harness directories. Active overrides for the Codex, Claude and Grok homes get a separate check. Use `--agent-rules /absolute/path/to/AGENTS.md` to check every destination against a particular source. The check follows file identity without reading instructions. It cannot establish what a running conversation loaded. A previously seen directory that disappears is still checked during comparison.
 
-If an alternate home used for the baseline is no longer selected, its check is `unverified`. The rest of the comparison still runs. Repeat in the original environment to check that account.
+If you stop using an alternate home, its comparison becomes `unverified`. Switching to a different alternate home also shows `unverified` alongside the current link’s status. This requires a baseline with the alternate home’s fingerprint. Other checks still compare normally. Repeat in the original environment to check that account.
 
 Look for missing files, broken links or separately owned instructions. Check each destination before using `omarchy agent instructions`, which can create links and move existing rules. An unused agent directory can be left alone.
 

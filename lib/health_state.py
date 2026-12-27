@@ -111,6 +111,8 @@ def load(args):
 
 
 def activity(item, before, comparing):
+    if item["name"] not in ("slice", "tool"):
+        return
     sample = before.get("samples", {}).get(key(item))
     if not sample or item["status"] == "unavailable":
         return
@@ -119,8 +121,6 @@ def activity(item, before, comparing):
         if comparing and item.get("on_path") and identity != item["_identity"]:
             item.update(status="warning", issues=["executable-changed"])
             item["detail"] += " PATH selects a different executable than the baseline."
-        return
-    if item["name"] != "slice":
         return
     current = item["counters"]
     common = old.keys() & current.keys()
@@ -145,16 +145,21 @@ def activity(item, before, comparing):
 
 def compare(checks, before):
     previous = before["rows"]
-    if previous.keys() - {key(item) for item in checks}:
+    keyed = [(key(item), item) for item in checks]
+    if previous.keys() - {k for k, _ in keyed}:
         raise ValueError
-    for item in checks:
-        then, issues = previous.get(key(item), (None, []))
+    for k, item in keyed:
+        then, issues = previous.get(k, (None, []))
+        sample = before.get("samples", {}).get(k)
         added = set(item.get("issues", [])) - set(issues)
         now = item["status"]
         if then is None:
             change = "added"
         elif now == "unavailable":
             change = "unverified"
+        elif item["name"] == "agents" and sample and sample[0] != item.get("_identity"):
+            change = "unverified"
+            item["detail"] += " The baseline used a different alternate home."
         elif now == "warning" and (then == "ok" or added or (item.get("latest_us") or 0) >= before["started_us"]):
             change = "new"
         elif now == "ok" and then == "warning":

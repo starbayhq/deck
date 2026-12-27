@@ -97,7 +97,7 @@ build_asset() {
             fi
             jq -e '.themes[0].name == "Omazed"' "$stage/omazed.json" >/dev/null &&
             mv -T "$stage/omazed.json" "$stage/new" ;;
-        hatchway|dockside|comet) clone_plugin "$key" "$stage/new" ;;
+        *) stop 2 "Unknown asset: $key" ;;
     esac
 }
 

@@ -36,6 +36,7 @@ We reviewed 15 package requests, 23 setup tasks and 18 Stow files against the [p
 
 - **Deck** offers Dawn with three illustrations and three local wallpapers. New installations start with First Light.
 - **The starter** pairs Ghostty, Zed and mpv with small native settings. Omazed follows the active theme. Volume keys are optional. Notes are separate. To keep them on one key, [add Logbook](../config/README.md#keep-notes-on-one-key).
+- **Optional tools** live in [a separate list](../flight-kit/dev/packages.list). GitHub CLI and LazyDocker complement the existing Git and Docker tools. Only an explicit `--packages` request selects this list.
 - **Omarchy** continues to manage system updates, hardware, shell defaults and window behavior.
 - **Your copy** is the place for extra packages, project tools and personal settings. Keep accounts, credentials and machine-specific policy out of a public template.
 

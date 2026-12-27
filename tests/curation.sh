@@ -18,8 +18,8 @@ while IFS= read -r name || [[ -n $name ]]; do
         exit 1
     fi
     packages[$name]=1
-done <flight-kit/packages.list
-for name in ghostty zed omazed mpv; do
+done < <(cat flight-kit/packages.list flight-kit/dev/packages.list)
+for name in ghostty zed omazed mpv github-cli lazydocker; do
     [[ -n ${packages[$name]+set} ]] || { echo "Missing $name" >&2; exit 1; }
 done
 if command -v omarchy >/dev/null && command -v pacman >/dev/null; then
@@ -91,13 +91,16 @@ fi
 if command -v mpv >/dev/null; then
     # mpv can exit successfully after a config parse error. Check diagnostics too.
     printf 'P6\n1 1\n255\n\0\0\0' >"$tmp/frame.ppm"
-    if ! mpv --no-config --load-scripts=no --vo=null --ao=null --msg-level=all=error \
-        --include="$PWD/flight-kit/mpv/deck.conf" --keep-open=no --image-display-duration=0.01 --frames=1 "$tmp/frame.ppm" \
-        >"$tmp/mpv.log" 2>&1 || [[ -s $tmp/mpv.log ]]; then
-        cat "$tmp/mpv.log" >&2
-        exit 1
-    fi
-    echo "mpv config and one-frame playback passed."
+    sed -E 's/^# (save-position-on-quit|watch-later-options)=/\1=/' flight-kit/mpv/deck.conf >"$tmp/resume.conf"
+    for config in "$PWD/flight-kit/mpv/deck.conf" "$tmp/resume.conf"; do
+        if ! mpv --no-config --load-scripts=no --vo=null --ao=null --msg-level=all=error \
+            --include="$config" --keep-open=no --image-display-duration=0.01 --frames=1 "$tmp/frame.ppm" \
+            >"$tmp/mpv.log" 2>&1 || [[ -s $tmp/mpv.log ]]; then
+            cat "$tmp/mpv.log" >&2
+            exit 1
+        fi
+    done
+    echo "mpv one-frame playback passed with and without optional resume."
 else
     echo "SKIP mpv validation (mpv unavailable)"
 fi

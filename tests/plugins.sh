@@ -39,6 +39,7 @@ SH
 # Its shell can still use other settings than the file has.
 cat >"$tmp/bin/omarchy-shell" <<'SH'
 #!/bin/bash
+if [[ $* == 'shell listShellConfig' ]]; then echo query >>"$HOME/shell-queries"; fi
 if [[ $* != 'shell listShellConfig' ]]; then echo "$*" >>"$HOME/rescans"
 elif [[ -e $HOME/fail-shell ]]; then exit 1
 elif [[ -f $HOME/live ]]; then cat "$HOME/live"
@@ -161,6 +162,7 @@ case "$*" in
         omarchy plugin enable "starbay.$name"
         if [[ $name == comet ]]; then
             if [[ -e $HOME/fail-drawing ]]; then exit 1; fi
+            if [[ -e $HOME/unfinished ]]; then exit 0; fi
             touch "$HOME/drawn"
         fi ;;
     status) if [[ -e $HOME/drawn ]]; then echo 'Comet is on.'; else echo "Comet is on, but your cursor isn't drawn yet."; fi ;;
@@ -203,7 +205,18 @@ update() {
     own "$1" merge --quiet --ff-only FETCH_HEAD
 }
 
+# A broken unrelated manifest must not hide a later plugin in a custom folder.
+mkdir "$folder"/{broken,"my plugin"}
+echo '{' >"$folder/broken/manifest.json"
+echo '{"id":"starbay.comet"}' >"$folder/my plugin/manifest.json"
+preview "${install[@]}"
+assert_report 'any(.actions[]; .key=="comet" and .status=="preserved" and (.target|endswith("/my plugin")))'
+rm -r "$folder"/{broken,"my plugin"}
+
 # Turned off, complete, and ready for Omarchy's own update command.
+: >"$HOME/shell-queries"
+preview "${install[@]}"
+[[ $(wc -l <"$HOME/shell-queries") == 1 ]]
 apply "${install[@]}"
 assert_report '[.changes[].key] == ["hatchway","dockside","comet"]'
 all_off
@@ -307,9 +320,15 @@ enable 3 comet --yes
 grep -Fq 'add its cursors to your linked' "$tmp/out"
 rm "$HOME/.local/share/icons"
 [[ ! -e $HOME/setup ]]
+# An enabled plugin can still report that the cursor isn't drawn.
+touch "$HOME/unfinished"
+enable 3 comet --yes
+grep -Fq 'Needs a look: Comet' "$tmp/out"
+omarchy plugin disable starbay.comet
+rm "$HOME/unfinished" "$HOME/setup"
 enable 0 comet --yes
 grep -Fq 'what Deck added, run ./uninstall.sh --dry-run.' "$tmp/out"
-[[ $(<"$HOME/setup") == 'comet install' && $(jq -c .plugins "$shell") == '[{"id":"starbay.comet"}]' ]]
+[[ $(<"$HOME/setup") == $'comet install\ncomet status' && $(jq -c .plugins "$shell") == '[{"id":"starbay.comet"}]' ]]
 touch "$HOME/fail-hatchway-setup"
 enable 3 all --yes
 grep -Fq "Needs a look: Hatchway. See the messages above, then run ./enable.sh hatchway again." "$tmp/out"

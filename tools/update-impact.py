@@ -11,7 +11,7 @@ import sys
 
 DECK = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(DECK / "lib"))
-from local_git import git, has_filters
+from local_git import checkout_info, git, has_filters
 from health_state import save, state_file, timestamp
 
 # Paths in a Flight Kit and their ordinary Deck destinations.
@@ -23,10 +23,10 @@ PREFERENCES = {
 
 
 def revision(root, ref):
-    value = git(root, "rev-parse", "--verify", "--end-of-options", ref + "^{commit}").decode().strip()
-    if not re.fullmatch("[0-9a-f]{40}|[0-9a-f]{64}", value):
+    value = checkout_info(root, "--verify", "--end-of-options", ref + "^{commit}")
+    if value is None or not re.fullmatch(rb"[0-9a-f]{40}|[0-9a-f]{64}", value):
         raise ValueError
-    return value
+    return value.decode()
 
 
 def tree(root, commit):
@@ -44,8 +44,10 @@ def dirty(root):
     return bool(git(root, "status", "--porcelain", "-z", "--untracked-files=normal", "--ignore-submodules=none"))
 
 
-def packages(kit, files, path="packages.list"):
-    mode, _, blob = files[path]
+def packages(kit, entry):
+    if entry is None:
+        return set()
+    mode, _, blob = entry
     if mode not in (b"100644", b"100755"):
         raise ValueError
     result = set()
@@ -55,6 +57,12 @@ def packages(kit, files, path="packages.list"):
                 raise ValueError
             result.add(name)
     return result
+
+
+def package_changes(kit, old, new):
+    before = packages(kit, old)
+    after = before if old == new else packages(kit, new)
+    return sorted(after - before), sorted(before - after)
 
 
 def live(source, target, old, new):
@@ -126,10 +134,8 @@ def verify(kit, deck_defaults):
 def inspect(args):
     kit = args.flight_kit = args.flight_kit.absolute()
     roots = {"deck": DECK, "kit": kit}
-    for root in roots.values():
-        if (root.resolve(strict=True) != root or not (root / ".git").exists()
-                or git(root, "rev-parse", "--show-prefix") != b"\n"):
-            raise ValueError
+    if kit.resolve(strict=True) != kit:
+        raise ValueError
     key = hashlib.sha256(os.fsencode(DECK) + b"\0" + os.fsencode(kit)).hexdigest()
     filename = f"verified-{key}.json"
     heads = {k: revision(root, "HEAD") for k, root in roots.items()}
@@ -158,30 +164,34 @@ def inspect(args):
         before = revisions[key]
         if baseline == "verified" and revision(root, before) != before:
             raise ValueError
-        after = revision(root, getattr(args, key + "_ref"))
-        old, new = tree(root, before), tree(root, after)
-        changed = {name for name in old.keys() | new.keys() if old.get(name) != new.get(name)}
+        ref = getattr(args, key + "_ref")
+        after = heads[key] if ref == "HEAD" else revision(root, ref)
+        old = tree(root, before)
+        if before == after:
+            new, changed = old, set()
+        else:
+            new = tree(root, after)
+            changed = {name for name in old.keys() | new.keys() if old.get(name) != new.get(name)}
         result[key] = dict(before=before, head=heads[key], candidate=after,
                            changed_files=len(changed), dirty=dirty(root))
         if key == "deck":
-            result["deck"]["review"] = sorted(changed & {
-                "lib/plugins.sh", "lib/archives.sh", "lib/selection.sh", "lib/shortcuts.sh",
-                "lib/deck.sh", "lib/systems.sh", "lib/appearance.sh", "lib/files.sh",
-                "config/bash/sunrise.bash", "tools/sunrise.sh", "enable.sh",
-                "config/hypr/volume.lua", "install.sh", "uninstall.sh"})
+            setup = {"check.sh", "enable.sh", "install.sh", "uninstall.sh",
+                     "config/bash/sunrise.bash", "tools/sunrise.sh", "config/hypr/volume.lua"}
+            result["deck"]["review"] = sorted(
+                name for name in changed if name in setup or re.fullmatch(r"lib/[^/]+\.sh", name))
             if "config/hypr/volume.lua" in changed:
                 result["reloads"].append("hyprland-after-setup")
             continue
-        a, b = packages(kit, old), packages(kit, new)
+        added, removed = package_changes(kit, old["packages.list"], new["packages.list"])
         rows = settings(args, changed, old, new)
-        result["kit"].update(packages_added=sorted(b-a), packages_removed=sorted(a-b),
+        result["kit"].update(packages_added=added, packages_removed=removed,
                              options_changed="options.list" in changed, settings=rows)
         if args.extra_packages:
             path = args.extra_packages
             if path not in old and path not in new:
                 raise ValueError
-            a, b = (packages(kit, files, path) if path in files else set() for files in (old, new))
-            result["kit"]["extra_packages"] = dict(added=sorted(b-a), removed=sorted(a-b))
+            added, removed = package_changes(kit, old.get(path), new.get(path))
+            result["kit"]["extra_packages"] = dict(added=added, removed=removed)
         result["reloads"] = sorted(set(result["reloads"]) | {row["reload"] for row in rows if row["reload"]})
     return result
 

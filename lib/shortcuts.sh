@@ -82,7 +82,8 @@ keys_active() {
             def has_key($key; $name; $repeat):
                 [.[] | select(.modmask == 68 and .submap == "" and (.key | ascii_upcase) == $key)] |
                 if $op == "uninstall" then all(.[]; .description != $name or .repeat != $repeat)
-                else length == 1 and .[0].description == $name and .[0].repeat == $repeat end;
+                else length == 1 and (.[0] | .description == $name and .repeat == $repeat
+                    and (.submap_universal | tostring) == "true") end;
             ($choices | split(",")) as $selected |
             type == "array" and length > 0 and
             (($selected | index("volume")) == null or (has_key("UP"; "Volume up"; true) and has_key("DOWN"; "Volume down"; true)))' >/dev/null

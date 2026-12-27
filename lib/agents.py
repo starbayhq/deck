@@ -49,27 +49,29 @@ def rules(expected, previous):
         except OSError:
             state = "unavailable"
         status = {"linked": "ok", "unavailable": "unavailable"}.get(state, "warning")
-        yield dict(name="agents", subject=name, status=status, state=state,
-                   issues=[state] if status == "warning" else [],
-                   detail={"linked": "Uses the shared instructions.", "missing": "No instruction file.",
-                           "broken": "Broken instruction link.", "separate": "Separate file. Review before linking.",
-                           "unavailable": "Cannot verify against the shared file."}[state])
+        result = dict(name="agents", subject=name, status=status, state=state,
+                      issues=[state] if status == "warning" else [],
+                      detail={"linked": "Uses the shared instructions.", "missing": "No instruction file.",
+                              "broken": "Broken instruction link.", "separate": "Separate file. Review before linking.",
+                              "unavailable": "Cannot verify against the shared file."}[state])
+        if name.endswith("-active"):
+            # The files can all point to the same shared rules. Compare the selected homes.
+            result["_identity"] = hashlib.sha256(os.fsencode(path.parent.absolute())).hexdigest()
+        yield result
 
 
 def candidates(name, mise, home):
     """Keep PATH order. Repeated directories and aliases to one file count once."""
     found = set()
-    for directory in os.environ.get("PATH", "").split(os.pathsep):
+    for directory in dict.fromkeys(os.get_exec_path()):
         path = Path(directory) / name
         try:
             info = path.stat()
-            if not stat.S_ISREG(info.st_mode) or not os.access(path, os.X_OK):
+            identity = (info.st_dev, info.st_ino)
+            if identity in found or not stat.S_ISREG(info.st_mode) or not os.access(path, os.X_OK):
                 continue
             target = path.resolve(strict=True)
         except (OSError, RuntimeError):
-            continue
-        identity = (info.st_dev, info.st_ino)
-        if identity in found:
             continue
         found.add(identity)
         if path.absolute().parent == mise / "shims":

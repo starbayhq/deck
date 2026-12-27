@@ -33,10 +33,13 @@ for root in "$kit" "$deck"; do
     commit "$root"
 done
 preview=("$deck/tools/update-impact.py" --flight-kit "$kit" --stow --extra-packages extra.list --setting example "$HOME/local" example --json)
-"${preview[@]}" | jq -e '.baseline=="HEAD" and .kit.dirty==false' >/dev/null
+"${preview[@]}" | jq -e '.baseline=="HEAD" and .kit.dirty==false and .kit.changed_files==0
+    and .kit.packages_added==[] and .kit.extra_packages=={"added":[],"removed":[]}' >/dev/null
 [[ ! -d $XDG_STATE_HOME ]]
 "${preview[@]}" --record | jq -e '.status=="recorded"' >/dev/null
 echo next >"$deck/lib/plugins.sh"
+echo new >"$deck/lib/packages.sh"
+echo unrelated >"$deck/lib/notes.md"
 echo next >"$kit/mpv/deck.conf"
 echo next >"$kit/ghostty/deck.conf"
 echo next >"$kit/example"
@@ -48,7 +51,7 @@ commit "$deck"
 FAIL=1 capture 3 "${preview[@]}" --record
 capture 3 "${preview[@]}" --record --deck-defaults
 capture 0 "${preview[@]}"
-jq -e '.baseline=="verified" and .deck.review==["lib/plugins.sh"] and .kit.packages_added==["ghostty"]
+jq -e '.baseline=="verified" and .deck.review==["lib/packages.sh","lib/plugins.sh"] and .kit.packages_added==["ghostty"]
     and .kit.extra_packages.added==["ruby"]
     and .kit.packages_removed==["mpv"] and .reloads==["example","ghostty"]
     and (.kit.settings|map(.state)==["matches-old","linked","local-edit","link-would-break"] and .[1].override_file)' "$report" >/dev/null
@@ -57,6 +60,15 @@ echo change >"$kit/example"
 capture 3 "${preview[@]}" --record
 "${preview[@]}" --kit-ref HEAD^ | jq -e '.kit.dirty and .kit.changed_files==0' >/dev/null
 capture 3 "${preview[@]}" --kit-ref unknown
+# Like the other checkout inspections, reject a linked .git directory.
+mv "$kit/.git" "$tmp/metadata"
+ln -s "$tmp/metadata" "$kit/.git"
+capture 3 "${preview[@]}"
+rm "$kit/.git"
+mv "$tmp/metadata" "$kit/.git"
+rm "$kit/extra.list"
+commit "$kit"
+"${preview[@]}" | jq -e '.kit.extra_packages=={"added":[],"removed":["python"]}' >/dev/null
 for invalid in '{}' '{"revisions":{"deck":"HEAD","kit":"HEAD"}}'; do
     printf '%s\n' "$invalid" >"$XDG_STATE_HOME"/starbay-deck/doctor/verified-*.json
     capture 3 "${preview[@]}"

@@ -744,7 +744,7 @@ hidden_staging() (
     fresh "$FUNCNAME"
     source lib/files.sh
     local themes="$HOME/.config/omarchy/themes" state="$HOME/records" work="$HOME/work" scratch='' journal=''
-    local -A observed=([dawn]=absent) wanted=([dawn]='')
+    local -A observed=([dawn]=absent) wanted=([dawn]='') source_file=()
     mkdir "$state" "$work"
     build_asset() { ls -A "$themes" >"$HOME/seen"; mkdir "$2/new"; echo colors >"$2/new/colors.toml"; }
     publish dawn
