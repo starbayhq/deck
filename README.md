@@ -4,7 +4,7 @@
 
 [deck.starbayhq.com](https://deck.starbayhq.com) · [Starbay on GitHub](https://github.com/starbayhq)
 
-Deck is an opinionated, personal Linux workstation built on [Omarchy](https://omarchy.org/), a Linux desktop that you mostly use from the keyboard. Deck adds five parts to it. Use all of them, or only the ones you like.
+Deck is a personal Linux workstation built on [Omarchy](https://omarchy.org/), a Linux desktop you mostly use from the keyboard. Start with Starship Dawn, turn on the plugins you want and bring your own settings in a Flight Kit.
 
 [![A dark app launcher sits beside a rocket rising over a mountain lake at sunrise. A dock runs along the bottom of the desktop.](docs/screenshots/desktop.webp)](https://deck.starbayhq.com)
 
@@ -12,14 +12,14 @@ Deck is an opinionated, personal Linux workstation built on [Omarchy](https://om
 
 | Part | What it is | When you get it |
 | --- | --- | --- |
-| [**Starship Dawn**](https://github.com/starbayhq/starship-dawn) | The theme. It sets the colors of your desktop, from the terminal to the line around a window, and comes with six wallpapers. | On when you install Deck |
 | [**Hatchway**](https://github.com/starbayhq/hatchway) | The launcher. Press a key and type a few letters to open an app, find a file or paste something you copied earlier. | Off until you [turn it on](#turn-on-the-plugins) |
+| [**Systems**](https://github.com/starbayhq/systems) | A bar widget and desktop app for checking system activity. | Both off until you [turn them on](docs/installation.md#systems-desktop) |
+| [**Flight Kit**](flight-kit/) | Your settings. A folder of text files that says which apps you want and how they are set up. | [Yours to add](#take-the-starter-flight-kit-for-a-spin) |
 | [**Dockside**](https://github.com/starbayhq/dockside) | The dock. A row of icons that shows which apps are open, and on which workspace. | Off until you [turn it on](#turn-on-the-plugins) |
-| [**Systems**](https://github.com/starbayhq/systems) | A bar widget and desktop app for checking system activity. | Off, [turn on either or both](docs/installation.md#systems-desktop) |
+| [**Starship Dawn**](https://github.com/starbayhq/starship-dawn) | The theme. It sets the colors of your desktop, from the terminal to the line around a window, and comes with six wallpapers. | On when you install Deck |
+| [**Comet**](https://github.com/starbayhq/comet) | The cursor. A mouse pointer that you can find at a glance. | Off until you [turn it on](#turn-on-the-plugins) |
 | [**Starship Afterglow**](https://github.com/starbayhq/starship-afterglow) | A second theme in the picker. | Available, unselected |
 | [**Bash sunrise**](docs/appearance.md#show-the-sunrise-in-bash) | A greeting and matching Fastfetch logo. | Off |
-| [**Comet**](https://github.com/starbayhq/comet) | The cursor. A mouse pointer that you can find at a glance. | Off until you [turn it on](#turn-on-the-plugins) |
-| [**Flight Kit**](flight-kit/) | Your settings. A folder of text files that says which apps you want and how they are set up. | [Yours to add](#take-the-starter-flight-kit-for-a-spin) |
 
 Your other themes, apps and shortcuts stay in place. [Open the Deck handbook](docs/handbook.md) to see what changes, make your first edit or bring your existing setup.
 
@@ -75,17 +75,22 @@ The starter makes Ghostty and Zed your default terminal and editor, configures m
 
 - In `~/flight-kit/packages.list`, remove apps you don't want. Zed needs a Vulkan driver. In a virtual machine, run `omarchy pkg add vulkan-swrast` first. To skip Zed, remove both `zed` and `omazed`.
 - In `~/flight-kit/options.list`, uncomment `--keep-terminal`, `--keep-editor` or `--skip-volume` to keep your current choices.
-- For notes on one key, [add Logbook](config/README.md#keep-notes-on-one-key) after setup.
+- To start small, [try just mpv](flight-kit/README.md#keep-what-fits). You can [add developer tools separately](flight-kit/README.md#optional-developer-tools).
 
-Run these commands from Deck. The preview lists missing packages and their dependencies. Installing packages requires sudo.
+Preview your choices from Deck. Check the missing packages, dependencies and any changes to your launchers and shortcuts.
 
 ```sh
 ./install.sh --flight-kit "$HOME/flight-kit" --dry-run
+```
+
+When the plan looks right, run setup and check the result. Installing missing packages requires sudo.
+
+```sh
 ./install.sh --flight-kit "$HOME/flight-kit"
 ./check.sh --flight-kit "$HOME/flight-kit"
 ```
 
-With the starter defaults, **Super+Enter** now opens Ghostty and **Super+Shift+N** opens Zed. **Super+K** shows shortcuts. [Using a software-only VM?](docs/v0.1.md#running-in-a-virtual-machine) Zed may warn about the virtual GPU.
+With the starter defaults, **Super+Enter** now opens Ghostty and **Super+Shift+N** opens Zed. **Super+K** shows shortcuts. For notes on one key, [add Logbook](config/README.md#keep-notes-on-one-key). [Using a software-only VM?](docs/v0.1.md#running-in-a-virtual-machine) Zed may warn about the virtual GPU.
 
 ## Make your first edit
 
@@ -134,6 +139,6 @@ Each one is useful without the others. Deck doesn't install them.
 
 ## Credits and license
 
-Deck is built on [Omarchy](https://omarchy.org/) and uses its commands, themes and wallpapers. [Starship Dawn](https://github.com/starbayhq/starship-dawn), [Hatchway](https://github.com/starbayhq/hatchway), [Dockside](https://github.com/starbayhq/dockside) and [Comet](https://github.com/starbayhq/comet) are part of Deck. Each has its own repository, license and credits, and you can use it without Deck. See the [wallpaper sources and photo credits](docs/appearance.md#sources).
+Deck uses [Omarchy](https://omarchy.org/) commands, themes and wallpapers. The four plugins and both Starship themes linked above each have their own repository, license and credits. You can use them independently of Deck. See the [wallpaper sources and photo credits](docs/appearance.md#sources).
 
 Deck's code and documentation are available under the [MIT License](LICENSE). The license doesn't cover the Starbay names and logos, or the photographs visible in screenshots.

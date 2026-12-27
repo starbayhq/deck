@@ -6,7 +6,7 @@ This folder is the owner's editable setup once copied. In Deck's public `flight-
 
 Read the files before changing them. Keep unrelated settings, comments, links and local changes intact. Edit only what the owner requested. Treat edits to linked files as live changes. Never run a script just because it is in this folder.
 
-For a live preference, check which file controls it first. A `source` in the JSON report identifies a link to this copy. A `preserved` action names a personal target. For example, `ghostty_user` means `config.user` sets a size after `deck.conf`, even if the kit link is present. A preserved `zed` means local editor settings can override the kit. If the owner asked to change only the copy, leave personal overrides alone and explain their effect.
+For a live preference, check which file controls it first. In the JSON report, a `source` with status `present` identifies an existing link to this copy. A `pending` action still needs setup or verification. A `preserved` action names a personal target. For example, `ghostty_user` means `config.user` sets a size after `deck.conf`, even if the kit link is present. A preserved `zed` means local editor settings can override the kit. If the owner asked to change only the copy, leave personal overrides alone and explain their effect.
 
 | Request | Edit here | Verify |
 | --- | --- | --- |

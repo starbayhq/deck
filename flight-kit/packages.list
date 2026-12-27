@@ -1,10 +1,13 @@
-# Everyday apps. Deck links settings for the apps you keep.
+# Put one repository package on each line. Use # to skip an app and its settings.
+
+# Terminal and text size (ghostty/deck.conf)
 ghostty
 
-# Keep both lines for Zed with Omarchy theme support.
+# Editor and Omarchy theme support (zed/settings.json). Keep or skip both lines.
 zed
 omazed
 
+# Video playback (mpv/deck.conf)
 mpv
 
-# Add one repository package per line. Keep optional tools in dev/packages.list.
+# Add everyday apps below. Preview dev/packages.list separately for optional tools.

@@ -9,25 +9,47 @@
 
 From [Starbay](https://starbayhq.com) · [GitHub](https://github.com/starbayhq)
 
-This folder is a starting point for your workstation. Keep one setting, change all of them, or take the files you like into your own Bash or Stow setup. You can put your copy in Git later.
+This starter sets up Ghostty for the terminal, Zed for code and mpv for video. Use it with [Starbay Deck](https://github.com/starbayhq/deck) or borrow just the files you like for your Bash or Stow setup.
 
 ## Start with a copy
 
-From the Starbay Deck checkout, choose a **new** directory. If `~/flight-kit` already exists, leave it alone and pick another name.
+Already working in your own copy? [Choose what to keep](#keep-what-fits). Otherwise, run this once from the Deck checkout. If `~/flight-kit` already exists, pick a **new** directory and use it throughout this guide.
 
 ```sh
 mkdir "$HOME/flight-kit" && cp -R flight-kit/. "$HOME/flight-kit/"
 ```
 
-Review the files in your copy. You can change them before the first preview. Run the following commands from Deck, using your copy's path.
+## Keep what fits
+
+Edit the lists in your copy before the first preview. In [packages.list](packages.list), put `#` before a package to skip it. In [options.list](options.list), remove `#` before an option to keep an existing shortcut.
+
+| Starter choice | How to change it |
+| --- | --- |
+| **Super+Enter** opens Ghostty | Uncomment `--keep-terminal` to keep your launcher, or skip `ghostty` to leave out the app and its settings. |
+| **Super+Shift+N** opens Zed | Uncomment `--keep-editor` to keep your launcher, or skip both `zed` and `omazed`. Zed needs a Vulkan driver. |
+| mpv holds the last frame of a video | Edit [mpv/deck.conf](mpv/deck.conf) or skip `mpv`. |
+| **Super+Ctrl+↑ / ↓** adjusts volume | Uncomment `--skip-volume` to leave your shortcuts alone and avoid reloading Hyprland. |
+
+**Try just the video player.** Leave only `mpv` uncommented in `packages.list` and uncomment `--skip-volume` in `options.list`. Your launchers and volume keys stay as they are.
+
+## Preview and set up
+
+Run this from Deck. The preview shows what would change without installing anything.
 
 ```sh
 ./install.sh --flight-kit "$HOME/flight-kit" --dry-run
+```
+
+Look for `pending` changes and `preserved` settings that stay under your control. If Deck flags an invalid entry, check the file and line number in the message. Preview again after any edit.
+
+When the plan looks right, run these from Deck. Setup asks first. Installing missing packages requires sudo.
+
+```sh
 ./install.sh --flight-kit "$HOME/flight-kit"
 ./check.sh --flight-kit "$HOME/flight-kit"
 ```
 
-Setup asks before applying. It links the three app files directly from your copy on a fresh workstation. Keep that folder in place. The current theme stays selected. No private repository, Stow or background sync is required.
+Keep your copy in place. Deck links the selected app settings directly to it and leaves your current theme selected. For notes on one key, [add Logbook](https://github.com/starbayhq/deck/blob/main/config/README.md#keep-notes-on-one-key) after setup.
 
 ## Try one change
 
@@ -46,11 +68,16 @@ The apps read the linked files directly. To undo an edit, change the line back. 
 
 Keep everyday apps in [packages.list](packages.list). On a development machine, [dev/packages.list](dev/packages.list) adds GitHub CLI for working with pull requests and LazyDocker for inspecting containers. Remove either line if you don't use it. The base setup ignores this list.
 
-From Deck, preview the list in your copy. Run the next two commands only if you want those packages.
+From Deck, preview the list in your copy.
 
 ```sh
 list="$HOME/flight-kit/dev/packages.list"
 ./install.sh --packages "$list" --dry-run
+```
+
+If you want those packages, install and check the same list.
+
+```sh
 ./install.sh --packages "$list"
 ./check.sh --packages "$list"
 ```
@@ -63,10 +90,12 @@ If you keep your copy in Git, [.gitignore](.gitignore) skips untracked files suc
 
 On the next machine, put your copy in its permanent location first. From Deck, run `./check.sh --flight-kit "$HOME/flight-kit"` to see what is missing. Check each optional list separately. Preview setup again on that machine so you can see which local settings it will preserve.
 
-## Keep what fits
+## Disconnect your copy
 
-- Remove a package line before setup to skip it and its settings. Keep `zed` and `omazed` together. Removing lines later leaves installed software and settings in place.
-- Ghostty and Zed become your launchers. To keep yours, uncomment `--keep-terminal` or `--keep-editor` in [options.list](options.list). Your choices travel with the copy.
-- **Super+Ctrl+↑ / ↓** adjusts volume. To keep your existing shortcuts, uncomment `--skip-volume` in `options.list`.
-- For notes on one key, [add Logbook](https://github.com/starbayhq/deck/blob/main/config/README.md#keep-notes-on-one-key) after setup.
-- To disconnect this copy, run `./uninstall.sh --flight-kit "$HOME/flight-kit"` from Deck. It shows the changes and asks first. Your copy, installed packages and notes stay with you. Removing the Deck theme is separate.
+Removing a package line later leaves installed software and settings in place. To see what Deck can undo, run this from Deck.
+
+```sh
+./uninstall.sh --flight-kit "$HOME/flight-kit" --dry-run
+```
+
+To continue, run the same command without `--dry-run`. It asks first. Your copy, installed packages and notes stay with you. Removing the Deck theme is separate.

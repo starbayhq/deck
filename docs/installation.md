@@ -74,6 +74,8 @@ mkdir "$HOME/flight-kit" && cp -R flight-kit/. "$HOME/flight-kit/"
 
 Review your copy. Keep the folder in place while apps use it. [The starter guide](../flight-kit/README.md) explains each file. Setup reads the lists as data and links native preferences to your copy. New installs reject the starter inside Deck so future changes to that template cannot silently alter your preferences. Only use settings you trust. Apps can execute commands through their own configuration.
 
+Write one entry per line in `packages.list` and `options.list`. Deck ignores surrounding spaces, tabs, blank lines and lines starting with `#`. Both Unix and Windows line endings work. If a name appears twice, the package error points to both lines. Even a change to spacing needs a fresh preview.
+
 ```sh
 ./install.sh --flight-kit "$HOME/flight-kit" --dry-run
 ./install.sh --flight-kit "$HOME/flight-kit"

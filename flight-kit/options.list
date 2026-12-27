@@ -1,5 +1,11 @@
-# Setup selects Ghostty, Zed and Super+Ctrl+Up/Down for volume.
-# Uncomment a line to keep your current choice instead.
+# Remove the # before an option to keep your current choice.
+# To skip an app and its settings, edit packages.list instead.
+
+# Keep your current terminal for Super+Enter.
 # --keep-terminal
+
+# Keep your current editor for Super+Shift+N.
 # --keep-editor
+
+# Leave Super+Ctrl+Up/Down alone and skip the Hyprland reload.
 # --skip-volume
