@@ -1,16 +1,21 @@
 # Working on Starbay Deck
 
-## When writing commit messages
+## Commit messages
 
-Use `type: summary` for regular commits and `type(website): summary` for changes under `website/`. Only website changes take a scope. Use a lowercase type, a colon and one space. Start the summary with a lowercase imperative verb. Keep it short and specific, preserve names like Deck and README, and omit the final period.
+Write every commit as `type(scope): summary`.
 
-Choose the type that best describes the main change. Use `feat` for features, `fix` for bug fixes, `docs` for documentation, `test` for tests, `perf` for performance, `refactor` for restructuring and `chore` for maintenance. If the reason needs explaining, leave a blank line and add a short body.
+- **Type:** `feat`, `fix`, `docs`, `test`, `perf`, `refactor` or `chore`, for the main purpose of the change.
+- **Scope:** the subject the change is about, in lowercase and usually one word. Common ones here are `installer`, `flight-kit`, `plugins`, `themes`, `shortcuts`, `doctor`, `recovery`, `release`, `agents` and `website`. Reuse one before adding another. Don't use file names or issue numbers.
+- Leave the scope out only when the change covers the whole repo or no single subject fits.
+- **Summary:** start with a lowercase imperative verb, such as `add`, `record` or `remove`. Be specific and concise. Keep the case of names and acronyms, and don't end with a period.
+- When the reason isn't obvious, explain it in a body after a blank line.
 
-- `feat: install Hatchway, Dockside and Comet turned off`
-- `fix: install Dockside 0.1.1`
-- `docs: explain optional tools in the starter Flight Kit`
+Examples:
+
+- `feat(themes): add Starship Afterglow to the theme picker`
+- `fix(flight-kit): accept indented options in the starter`
+- `test(plugins): verify that new plugins start turned off`
 - `docs(website): document GitHub App access for automatic builds`
-- `test: preview Dawn with smaller copies of its wallpapers`
 
 ## When someone asks for their own Flight Kit
 
