@@ -2,8 +2,8 @@
 # other three as Git checkouts for use with omarchy plugin update.
 declare -ar plugins=(hatchway dockside comet systems)
 declare -Ar plugin_commit=(
-    [hatchway]=9b3060b91564b89da2d57aff57edcd46953c9ec9
-    [dockside]=cc3f0764fe83168146dec9b919027cf013c772cd
+    [hatchway]=56aa57da8ce4d12bbbed485bf8eddb0144fc8cc1
+    [dockside]=c01e42def2f9a42816160ca03367af157408f080
     [comet]=874323842dd5097dba58d5634975223753d253f2
 )
 declare -Ar plugin_about=(

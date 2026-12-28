@@ -1,12 +1,12 @@
 # Pinned public snapshots. Preview and installation check the same digest.
 declare -Ar archive_source=(
     [afterglow]=starbayhq/starship-afterglow/tar.gz/1b98524b5cd52968497e3b57ee18a432cbc9075a
-    [systems]=starbayhq/systems/tar.gz/1ef9d794049ea457cfdb3bce5b088d612eb74f9f
+    [systems]=starbayhq/systems/tar.gz/1040f4902deb8fc7cff025abd00f49efecbbcff7
     [dawn]=starbayhq/starship-dawn/tar.gz/f640aa744b57667e842487a472ab64191bc01fba
 )
 declare -Ar archive_digest=(
     [afterglow]=1ae8a913a5d12ffa61856b6c25c647d0c8994ba5c2f818d86a8bde990ba5f5d6
-    [systems]=701ef7830c2f9901826a804d90bb5c64d2fd847fcc375aecfbcf374746136fce
+    [systems]=5164834bde173bda7068ec6825099ece0f3b6a8382f22083c5ea25709c84564e
     [dawn]=f191749f0f55f634362b9c5b5e7b27058b50a089bcb9922d66d47ee481dc2456
 )
 

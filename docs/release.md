@@ -135,6 +135,15 @@ We repeated the trial from a clone of the corrected version before publishing it
 
 A repeat install made no changes. Undo passed before activation. In separate trials, `./enable.sh all` turned on all four plugins and the removal preview protected them. We removed Hatchway, Dockside and Comet and disabled Systems before undoing Deck. These runs covered the base selection only, in one boot per guest.
 
+### Updated plugins
+
+28 December 2026 · Hatchway moved to 0.1.18, and Dockside and Systems to newer commits.
+
+- The [scripted VM rehearsal](#repeat-the-public-vm-trial) passed on the same image, updated from 4.6.1 to 4.6.3 before setup, on kernel 7.3.11-1. It installed the full selection over the network, then the starter.
+- All four plugins were off after setup and after an offline reboot. The later edits survived, and both repeat runs changed nothing.
+- `./enable.sh all` turned on all four. Hyprland listed Hatchway's shortcut and Comet answered. After the plugins' own removal steps, both undos finished and kept the edited copy.
+- Nobody pressed the key, answered Dockside's question or looked at the desktop. The rehearsal doesn't add the Systems launcher, turn on the Bash greeting or switch to Afterglow.
+
 Reproduce the installer fingerprint from the exported folder with Bash. It excludes documentation, screenshots and tests.
 
 ```sh
@@ -150,9 +159,11 @@ sha256sum check.sh install.sh uninstall.sh lib/*.sh config/hypr/* themes/*.sh fl
 # Plugins, 4.6.3         e57ccc18324f9adf9b1421fd57e93eb7f915bf1b73aa13a4f33436cf1ec9c84f
 # Full defaults, 4.6.3   bbaece3e8387932559f5e2c2c35ff6d34badc33ff4999fb205ab8bb2e1bf9be1
 # Personal themes, 4.6.3 58638f91d7df74e1522618d9638d020149e4a6fe85db45c7fc4f9075513a8d13
+# Updated plugins, 4.6.3 d405c661c1fe0f24dbf484655bf7d732d803bf68f47b1bb4fae7f63c58fa825b
 sha256sum enable.sh
 # Plugins, 4.6.3         7dde2c1e1958dbbdf3b3bcfdee492d0980db4b52ebfe2f84148a50ed4d358211
 # Full defaults, 4.6.3   fa59e51e6d01c03767cbc4f7c95aefa89a12a9c1dba6a4726a626200745f62ea
+# Updated plugins, 4.6.3 cf9f6659f90eeea6573b61e066529c4ec677455913431b96a1bd9c8b3c223101
 ```
 
 ## 3. Publish the preview
