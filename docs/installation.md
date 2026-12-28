@@ -220,4 +220,4 @@ Two offline Omarchy 4.6.1 guests used cached packages, software Vulkan, Ghostty 
 
 The unattended trial stopped on missing sudo authorization. A temporary grant limited to the exact package command in the disposable guest let all 16 actions complete. The grant was removed before the no-op rerun. Deck itself never changes sudo policy.
 
-The [v0.1 rehearsal](release.md#guest-results) adds live downloads and an update within Omarchy 4.6.1. A new user's first session, physical hardware and upgrades between Omarchy releases remain open.
+The [v0.1 rehearsal](release.md#guest-results) adds live downloads and an update within Omarchy 4.6.1. A later trial covers [an update between Omarchy releases](release.md#omarchy-update-with-deck-in-use). A new user's first session and physical hardware remain open.

@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
 # Never boot the source disk writable or mount a host directory.
 set -euo pipefail
-if ! [[ $# == 2 && ( $1 == --run || $1 == --rehearse ) ||
+if ! [[ $# == 2 && ( $1 == --run || $1 == --update || $1 == --rehearse ) ||
         $# == 4 && $1 == --rehearse && $3 == --mpv ||
         $# == 6 && $1 == --full && $3 == --flight-kit && $5 == --files ||
         ( $# == 8 || $# == 9 && $9 == --record-rehearsal ) &&
             $1 == --recover && $3 == --archive && $5 == --sha256 && $7 == --files ]]; then
-    echo "Usage: ./tests/vm.sh --run READ_ONLY_IMAGE | --rehearse READ_ONLY_IMAGE [--mpv FILE]" >&2
+    echo "Usage: ./tests/vm.sh --run READ_ONLY_IMAGE | --update READ_ONLY_IMAGE | --rehearse READ_ONLY_IMAGE [--mpv FILE]" >&2
     echo "       ./tests/vm.sh --full READ_ONLY_IMAGE --flight-kit DIRECTORY --files LIST" >&2
     echo "       ./tests/vm.sh --recover READ_ONLY_IMAGE --archive FILE --sha256 DIGEST --files KIT_RELATIVE_LIST [--record-rehearsal]" >&2
     exit 2
@@ -109,12 +109,12 @@ EOF
         -drive file=transfer.tar,if=virtio,format=raw,readonly=on \
         -smbios "$wants" -smbios "$unit" "${network[@]}" -serial null -serial file:"$phase.log"
     if [[ $mode == --full ]]; then
-        tr -d '\r' <"$phase.log" | grep -Ex 'Deck trial (passed [a-z-]+|failed on guest line [0-9]+)' || :
+        tr -d '\r' <"$phase.log" | grep -Ex 'Deck trial (passed [a-z-]+|failed on guest line [0-9 ]+)' || :
     else
         tr -cd '\11\12\40-\176' <"$phase.log" | grep -E '^Deck trial ' || :
     fi
     if ! tr -d '\r' <"$phase.log" | grep -Fx "Deck trial passed $phase" >/dev/null; then
-        if [[ $mode == --run ]]; then tail -c 2200 "$phase.log" | tr -cd '\11\12\15\40-\176' >&2; fi
+        if [[ $mode == --run || $mode == --update ]]; then tail -c 2200 "$phase.log" | tr -cd '\11\12\15\40-\176' >&2; fi
         exit 1
     fi
 }
@@ -123,6 +123,15 @@ if [[ $1 == --rehearse ]]; then
     boot recover
     qemu-img check -q overlay.qcow2
     echo 'Offline mpv rehearsal passed.'
+    exit
+fi
+# Deck and its plugins are already in use when Omarchy moves to a new release.
+if [[ $mode == --update ]]; then
+    boot setup
+    boot update
+    boot offline
+    qemu-img check -q overlay.qcow2
+    echo 'Omarchy update rehearsal passed with Deck installed and its plugins on. Review visual quality by hand.'
     exit
 fi
 boot update

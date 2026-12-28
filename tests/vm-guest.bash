@@ -4,7 +4,8 @@ set -Eeuo pipefail
    $(readlink /proc/self/ns/mnt) != "$(readlink /proc/1/ns/mnt)" ]] || exit 2
 phase=$1
 [[ $phase =~ ^(update|setup|offline|cache|kit|verify|undo)$ ]]
-trap 'echo "Deck trial failed on guest line $LINENO"' ERR
+# Show the failing line and each line that called it.
+trap 'echo "Deck trial failed on guest line $LINENO ${BASH_LINENO[*]::${#BASH_LINENO[@]}-1}"' ERR
 trap 'systemctl --no-block poweroff' EXIT
 echo
 echo "Deck trial $phase on Omarchy $(pacman -Q omarchy | cut -d" " -f2), kernel $(uname -r)"
@@ -52,14 +53,6 @@ grant() {
     visudo -cf /run/deck-trial/sudoers
     mount --bind /run/deck-trial/sudoers /etc/sudoers
 }
-if [[ $phase == update ]]; then
-    grant ALL
-    (cd /home/omarchy; "${user[@]}" omarchy update -y </dev/null)
-    umount /etc/sudoers
-    echo 'Deck trial passed update'
-    exit
-fi
-
 owner() { "${user[@]}" "$@"; }
 home=/home/omarchy
 deck=$home/starbay-deck
@@ -89,7 +82,33 @@ restart_shell() {
     done
     return 1
 }
+plugins_on() {
+    for _ in {1..60}; do
+        if [[ $(owner ./enable.sh | grep -Ec '^  (Hatchway|Dockside|Comet|Systems) +on$') == 4 &&
+              $(owner omarchy-shell comet ping 2>/dev/null) == ok && $(owner omarchy-shell hatchway ping 2>/dev/null) == ok ]] &&
+            owner hyprctl -j binds | jq -e 'any(.[]; .description=="Hatchway launcher")' >/dev/null; then return 0; fi
+        sleep .5
+    done
+    return 1
+}
 commit() { owner git -C "$home/.config/omarchy/plugins/starbay.$1" rev-parse "${2:-HEAD}"; }
+
+# Turn them on as an owner would. Use the reviewed Comet, because setup can have
+# brought a later one. This file outlives a reboot and says they were turned on.
+hypr_before=/root/deck-trial-hyprland
+icons=$home/.local/share/icons
+turn_on_plugins() {
+    source lib/plugins.sh
+    owner git -C "$home/.config/omarchy/plugins/starbay.comet" reset --quiet --hard "${plugin_commit[comet]}"
+    restart_shell
+    plugins_off
+    grep -v '^$' "$home/.config/hypr/hyprland.lua" >"$hypr_before"
+    # Comet draws next to this folder, and leaves it alone.
+    owner mkdir -p "$icons/.comet"
+    echo mine | owner tee "$icons/.comet/mine" >/dev/null
+    owner ./enable.sh all --yes
+    plugins_on
+}
 
 undo_step() {
     local id
@@ -99,6 +118,22 @@ undo_step() {
     owner ./uninstall.sh "$@" --yes --expect-plan "$id" --json |
         jq -e '.ready and .applied and all(.actions[]; .status=="present")' >/dev/null
 }
+
+if [[ $phase == update ]]; then
+    if [[ -d $deck ]]; then
+        cd "$deck"
+        turn_on_plugins
+        echo 'Deck trial turned on all four plugins before the update'
+    fi
+    before=$(pacman -Q omarchy)
+    grant ALL
+    (cd "$home"; owner omarchy update -y </dev/null)
+    umount /etc/sudoers
+    [[ $(pacman -Q omarchy) != "$before" ]]
+    echo
+    echo 'Deck trial passed update'
+    exit
+fi
 
 # A full kit has one online preparation boot, then runs with no adapter.
 if [[ $phase == cache ]]; then
@@ -171,7 +206,9 @@ if [[ $phase == setup ]]; then
     for name in "${!plugin_commit[@]}"; do [[ $(commit "$name") == "${plugin_commit[$name]}" ]]; done
     # Go back one commit and let Omarchy update it. The new version loads after a restart.
     owner git -C "$home/.config/omarchy/plugins/starbay.comet" reset --quiet --hard HEAD~1
-    owner omarchy plugin update starbay.comet --yes
+    # After updating, Omarchy gives the shell two seconds to reload and fails if a
+    # slow guest needs longer. The next lines check the update and restart the shell.
+    owner omarchy plugin update starbay.comet --yes || echo 'Deck trial shell was slow to reload Comet'
     [[ $(commit comet) == "$(commit comet FETCH_HEAD)" ]]
     restart_shell
     plugins_off
@@ -211,7 +248,12 @@ args=(--flight-kit "$kit")
 [[ $(owner omarchy hyprland monitor resolution) == 1440x900 ]]
 owner ./tests/workstation.sh | jq -e 'all(.checks[]; .)' >/dev/null
 owner ./check.sh "${args[@]}" --json | jq -e '(.ghostty_font_size|tonumber)==14' >/dev/null
-plugins_off
+if [[ -e $hypr_before ]]; then
+    plugins_on
+    echo 'Deck trial all four plugins still run after the update'
+else
+    plugins_off
+fi
 echo 'Deck trial desktop and personal font edit survived reboot'
 
 # Check generated palettes after the real hooks finish in both directions.
@@ -270,20 +312,9 @@ grep -Fq 'VO: [gpu]' /run/deck-trial/player
 grep -Eq 'Frame [1-9][0-9]+' /run/deck-trial/player
 echo 'Deck trial video frames and PipeWire playback verified'
 
-# Turn them on as an owner would, and take the command, the key and the plugins out again.
-# Use the reviewed Comet, because the update can have brought a later one.
-source lib/plugins.sh
-owner git -C "$home/.config/omarchy/plugins/starbay.comet" reset --quiet --hard "${plugin_commit[comet]}"
-restart_shell
-plugins_off
-hypr=$(grep -v '^$' "$home/.config/hypr/hyprland.lua")
-# Comet draws next to this folder, and leaves it alone.
-icons=$home/.local/share/icons
-owner mkdir -p "$icons/.comet"
-echo mine | owner tee "$icons/.comet/mine" >/dev/null
-owner ./enable.sh all --yes
-[[ $(owner ./enable.sh | grep -Ec '^  (Hatchway|Dockside|Comet|Systems) +on$') == 4 && $(owner omarchy-shell comet ping) == ok ]]
-owner hyprctl -j binds | jq -e 'any(.[]; .description=="Hatchway launcher")' >/dev/null
+# Take the command, the key and the plugins out again.
+if [[ ! -e $hypr_before ]]; then turn_on_plugins; fi
+hypr=$(<"$hypr_before")
 owner ./uninstall.sh --dry-run --json |
     jq -e '[.actions[] | select(.status=="preserved" and (.effect|contains("turned on"))) | .key]==["hatchway","dockside","comet","systems"]' >/dev/null
 # Hatchway takes its line out of a linked file, and keeps the link.

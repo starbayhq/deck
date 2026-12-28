@@ -57,6 +57,14 @@ The [runner](../tests/vm.sh) checks the pinned image digest and creates a dispos
 
 The [guest script](../tests/vm-guest.bash) updates Omarchy, boots again, installs Dawn, the plugins and a copy of the starter, then boots without a network adapter. There it turns the plugins on and removes them. The first two boots need package mirrors and HTTPS downloads. In the guest, the update process has temporary sudo access in a private mount namespace. The installer gets a separate grant restricted to the package command. Software graphics and monitor settings apply only to this VM.
 
+To test an Omarchy update with Deck already in use, run the other order.
+
+```sh
+./tests/vm.sh --update /path/to/omarchy-4.6.1.qcow2
+```
+
+It installs Deck and the starter on 4.6.1, turns on all four plugins, runs `omarchy update` and boots without a network adapter. The plugins must still run before it repeats the same checks and removals. It fails if the update didn’t bring a newer Omarchy.
+
 Check the log for the font edit, restored colors, mapped windows, video playback, offline reruns and independent undo. The virtual sound device is silent. Use the [walkthrough](#the-release-walkthrough) to check actual keystrokes, note editing, visual quality and hardware separately.
 
 | Trial | Passing result |
@@ -116,7 +124,7 @@ We repeated the trial from a clone of the corrected version before publishing it
 
 - The [scripted VM rehearsal](#repeat-the-public-vm-trial) passed. Dawn installed without package changes. The sample note, the font edit and the later edits survived an offline reboot, and both repeat runs changed nothing.
 - Ghostty and Zed opened, the sample video played and both removals kept the edited copy. A kit also connected and disconnected beside an existing Omazed setup.
-- The rehearsal now prints the Omarchy version at each boot. Pressed keys, visual quality and hardware still need a person. Updating Omarchy between releases with Deck already installed is untested.
+- The rehearsal now prints the Omarchy version at each boot. Pressed keys, visual quality and hardware still need a person. Updating Omarchy between releases with Deck already installed was [tested later](#omarchy-update-with-deck-in-use).
 
 ### Plugins
 
@@ -143,6 +151,15 @@ A repeat install made no changes. Undo passed before activation. In separate tri
 - All four plugins were off after setup and after an offline reboot. The later edits survived, and both repeat runs changed nothing.
 - `./enable.sh all` turned on all four. Hyprland listed Hatchway's shortcut and Comet answered. After the plugins' own removal steps, both undos finished and kept the edited copy.
 - Nobody pressed the key, answered Dockside's question or looked at the desktop. The rehearsal doesn't add the Systems launcher, turn on the Bash greeting or switch to Afterglow.
+
+### Omarchy update with Deck in use
+
+28 December 2026 · the same image and installer files as in [Updated plugins](#updated-plugins). This time Deck, the starter and all four plugins were in use on 4.6.1 before `omarchy update` brought 4.6.3 and kernel 7.3.11-1.
+
+- The new [`--update` trial](#repeat-the-public-vm-trial) passed. After the update and an offline reboot, Omarchy listed all four plugins as on, Hatchway and Comet answered and Hatchway kept its key. The font edit and later edits survived, and both repeat runs changed nothing.
+- After the plugins' own removal steps, both undos finished and kept the edited copy.
+- One run of the normal rehearsal stopped after `omarchy plugin update` had updated Comet, because the shell took more than the two seconds Omarchy allows for a reload. The trial now accepts that delay, checks the update and restarts the shell. The normal rehearsal then passed.
+- In a separate guest and a temporary home we followed the steps to [update Systems](installation.md#update-systems) from Deck’s earlier version. The widget stayed on and in the bar. Undo finished after we moved the widget aside. Nobody opened its panel.
 
 Reproduce the installer fingerprint from the exported folder with Bash. It excludes documentation, screenshots and tests.
 
