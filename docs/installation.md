@@ -44,6 +44,7 @@ The command looks for links of yours first. If `~/.local/bin/hatchway`, `~/.loca
 | Turn one off | Run `omarchy plugin disable starbay.comet`, or the same with `starbay.hatchway`, `starbay.systems` or `starbay.dockside`. Its command and key stay. If Dockside hid Omarchy's dock, first set **Omarchy dock** back to **Visible** in its settings. |
 | Remove one completely | Run `./uninstall.sh --dry-run`. For each plugin you turned on, it names the steps for your setup and warns you if you have edits to save first. Those steps turn the plugin off and remove its command, its key and its folder. |
 | Update a Git plugin | Run `omarchy plugin update starbay.comet`, then `omarchy restart shell` to load it. Deck accepts the newer version and never updates a plugin itself. |
+| Update Systems | Use [its own updater](#update-systems). `omarchy plugin update` only works for the other three. |
 
 A new default setup follows Deck’s selection on each reviewed run. Older saved lists still apply until you select `--only all`. Nothing updates in the background.
 
@@ -60,7 +61,31 @@ app="$HOME/.local/share/deck/systems-desktop"
 /usr/bin/python3 -IBS "$app/tools/desktop.py" "$app/starbay.systems"
 ```
 
-Open **Systems** from the launcher. If you already have a launcher, Deck leaves it alone. For updates and removal, follow [Systems’ own guide](https://github.com/starbayhq/systems/blob/main/INSTALL.md). Deck undo removes the unchanged package and keeps a separately activated app.
+Open **Systems** from the launcher. If you already have a launcher, Deck leaves it alone. Deck undo removes the unchanged package and keeps a separately activated app. To remove the app, follow [Systems’ own guide](https://github.com/starbayhq/systems/blob/main/INSTALL.md#stop-using-systems).
+
+### Update Systems
+
+Deck installs Systems once. After you update your Deck folder, `./check.sh` can say that the installed version differs from Deck’s, but `./install.sh` leaves your copy as it is. To update it, build the latest Systems outside the Deck folder and use its own updater.
+
+```sh
+git clone https://github.com/starbayhq/systems.git
+cd systems
+/usr/bin/python3 -IBS tools/package.py "$PWD/starbay.systems"
+/usr/bin/python3 -IBS tools/widget.py --update "$PWD/starbay.systems"
+omarchy restart shell
+```
+
+The widget stays on or off as it was. If you also use the desktop app, update it from the same folder, then close and reopen it.
+
+```sh
+/usr/bin/python3 -IBS tools/desktop.py "$PWD/starbay.systems"
+```
+
+This gets the latest Systems, which can be newer than the version we reviewed for Deck. For the next update, start again with a fresh clone.
+
+From then on Deck treats the widget as your own copy, so its check says `preserved` and undo leaves it in place. To finish undo, turn Systems off with `omarchy plugin disable starbay.systems`, move `~/.config/omarchy/plugins/starbay.systems` somewhere safe and run `./uninstall.sh` again. The updater’s backup stays in a hidden `.systems-*` folder beside the plugins. Delete it once you no longer want to go back.
+
+## Second theme and greeting
 
 To choose the second theme, run `omarchy theme set starship-afterglow`. Switch away before undo. The [Sunrise logo and startup greeting](appearance.md#show-the-sunrise-in-bash) have separate switches. Neither changes the active theme.
 
