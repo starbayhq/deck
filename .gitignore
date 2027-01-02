@@ -1,2 +1,5 @@
 # Local review captures can include unlicensed wallpaper photographs.
 /.artifacts/
+
+# Python saves compiled copies of the helpers beside them.
+__pycache__/
