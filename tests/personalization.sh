@@ -150,12 +150,15 @@ apply ./uninstall.sh
 cmp "$tmp/personal" "$dir/config"
 size 14
 
-# Omarchy + one include is safe. Unknown directives and duplicate
-# includes are still conflicts, even when the personal file is valid.
+# Omarchy + one include is safe. A file with other directives or a duplicate
+# include is yours. Setup leaves it alone and adds nothing beside it.
 for extra in 'font-size = 17' 'config-file = ?"config.user"' 'config-file = "other"'; do
     printf '%s\n' "$extra" >>"$dir/config"
-    run 3 "${install[@]}" --dry-run
-    assert_report 'any(.actions[]; .status == "conflict")'
+    cp "$dir/config" "$tmp/edited"
+    apply "${install[@]}"
+    assert_report '(.applied|not) and any(.actions[]; .key=="ghostty_config" and .status=="preserved")'
+    cmp "$tmp/edited" "$dir/config"
+    [[ ! -e $state && ! -e $dir/deck.conf ]]
     cp "$tmp/personal" "$dir/config"
 done
 

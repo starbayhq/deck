@@ -1,27 +1,27 @@
 # Bring your own settings
 
-Already have a working Bash or Stow setup? Keep it. Run `./install.sh --only dawn --dry-run` for Dawn alone. There is no need to move a checkout, convert it to a new format or give Deck a path to it.
+Already have working dotfiles? Keep them. Run `./install.sh --only dawn --dry-run` for Dawn alone, or `./install.sh --packages flight-kit/packages.list --dry-run` for the apps without any settings. There is no need to move a checkout, convert it to a new format or give Deck a path to it.
 
 Starting fresh? [Copy the starter Flight Kit](../flight-kit/README.md). The copy belongs to you. Keep it somewhere permanent and edit the [native files](../config/README.md) there. Future versions of Deck leave your copy alone.
 
 ## Choose who owns each file
 
-To mix existing settings with a starter copy, set up your own files first. Keep real parent directories and link individual files. From Deck, preview the starter with `./install.sh --flight-kit "$HOME/flight-kit" --dry-run`. The package check still runs for apps in the copied list. A `preserved` action leaves an existing setting in control.
+To mix existing settings with a starter copy, set up your own files first. Link single files or whole folders, as Stow does by default, or keep ordinary copies as chezmoi and yadm do. From Deck, preview the starter with `./install.sh --flight-kit "$HOME/flight-kit" --dry-run`. The package check still runs for apps in the copied list. A `preserved` action leaves an existing setting in control.
 
 | Existing file | Behavior |
 | --- | --- |
 | `~/.config/omarchy/themes/starship-dawn` | Deck can verify your active checkout or installed copy if the colors match and a wallpaper is active. Current copies include three illustrations. Run `setup-wallpapers` from the Dawn checkout to add the three Omarchy images. It never switches to your copy or takes it over. |
-| `~/.config/ghostty/config` | A readable personal link keeps control of all settings and includes. The kit skips its terminal files. |
+| `~/.config/ghostty/config` | Your own file keeps control of all settings and includes. It can be a link, part of a linked folder or a customized ordinary file. The kit skips its terminal files. To use them instead, move yours aside and preview again. Omarchy's original file doesn't count as customized, even with another font or text size. |
 | `~/.config/ghostty/config.user` | A personal size in an existing stock configuration with one final personal include wins. If the kit is already linked, the report shows both its source and the personal override. |
 | `~/.config/xdg-terminals.list` | A customized regular file stays yours when `omarchy default terminal` confirms Ghostty. Use `--keep-terminal` for a different launcher, a link or a Hyprland-specific preference. |
-| `~/.config/mpv/mpv.conf` | A readable link keeps control of playback. Setup skips both player files. A different regular file needs review. To leave playback alone, remove `mpv` from `packages.list`. |
+| `~/.config/mpv/mpv.conf` | Your own file keeps control of playback, whether it is a link, part of a linked folder or an ordinary file. Setup skips both player files. To use the kit's instead, move yours aside and preview again. |
 | `~/.config/zed/global_settings.json` | An existing file keeps control of diffs and panels. A fresh setup links this path to `zed/settings.json` in your copy. |
 | `~/.config/zed/settings.json` | An existing local file keeps control even if there is no global file. Setup skips the kit's editor files and theme hook. On a fresh setup this file sets the font and Omazed theme. Later edits are preserved. |
-| `~/.config/hypr/bindings.lua` | A readable link controls the shortcuts. Setup never executes that file, reloads it or promises those keys work. |
+| `~/.config/hypr/bindings.lua` | A readable link, or a file in a linked folder, controls the shortcuts. Setup never executes that file, reloads it or promises those keys work. An ordinary file with your own shortcuts stops setup until you uncomment `--skip-volume`. |
 
 [Zed loads global settings before local ones](https://github.com/zed-industries/zed/blob/main/crates/settings/src/settings_store.rs). With only an existing global file, setup checks for a JSON object without `theme` or `buffer_font_family` before adding local settings. Comments, trailing commas and competing values need review. Earlier single-file installations keep their layout until removal.
 
-A broken link, an unexpected directory link or a conflicting file needs review. A change to the personal file or its resolved location can invalidate a pending approval. Preview again after an edit.
+Setup reads through your links but never writes through them. If a linked folder lacks the file in the table, setup would have to add one to your checkout. It stops, names the link and says how to continue. Leave that app out, or make the folder real and link the files inside it with `stow --no-folding`. The same goes for Dawn and the plugins if `~/.config/omarchy` is a link. A broken link also needs review. A change to the personal file or its resolved location can invalidate a pending approval. Preview again after an edit.
 
 ## If you installed the apps first
 
@@ -36,6 +36,8 @@ stow --simulate --verbose --no-folding -d stow -t "$HOME" mpv zed
 After review, repeat without `--simulate`. Existing scripts may back up and replace files. Compare any conflicts and keep the copy you want before proceeding. Do not force Stow to adopt or overwrite a kit link.
 
 After linking, run `./check.sh --flight-kit "$HOME/flight-kit"` and review `./uninstall.sh --flight-kit "$HOME/flight-kit" --dry-run`. For an earlier combined installation omit `--flight-kit`. A linked player config can still depend on `deck.conf`, so undo keeps that pair. Replacing the bindings file protects related notes settings. A later Ghostty override stays active.
+
+If you moved a whole folder into your checkout and linked it, undo keeps its record and names that link. Move the link aside, run undo again and put the link back. Your files stay as they are. A `deck.conf` that moved along still leads to your kit, so keep the kit or take out the line that loads it.
 
 ## Keep local Git work
 
@@ -161,4 +163,4 @@ The disposable guest used cached packages, software Vulkan and the public archiv
 - **Existing Stow checkout.** In a temporary home, all 18 files from copies of the owner's seven Stow packages retained their links and contents across kit setup, repeat setup and removal. Package and plugin inventories were simulated. No private scripts ran.
 - **Switching to personal settings.** In a guest, a 17 pt override added after setup survived disconnecting the first kit. A second copy used six stand-in Stow files for Ghostty, mpv, Zed, Bash and Hyprland, with Foot and Plain retained. We changed the size to 16 pt, added `input.conf` with Stow and requested `lsof`. The preview listed only that package. The unattended command stopped for sudo and Omarchy installed the signed package separately. Both checks and no-change reruns passed after reboot. Removing Dawn and disconnecting the kit preserved all six links, file checksums and the package. A linked main Ghostty config and a local-only Zed setup also passed a no-change trial.
 
-Run `./tests/flight-kit.sh`, `./tests/personalization.sh` and `./tests/shortcuts.sh` for repeatable tests with synthetic data. See the [live mirror trial](release.md#guest-results). A full rebuild including the owner's other applications, accounts and hardware remains open.
+Run `./tests/flight-kit.sh`, `./tests/personalization.sh`, `./tests/linked-folders.sh` and `./tests/shortcuts.sh` for repeatable tests with synthetic data. See the [live mirror trial](release.md#guest-results). A full rebuild including the owner's other applications, accounts and hardware remains open.

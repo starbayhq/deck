@@ -619,7 +619,7 @@ mv "$tmp/ours" "$path"
 # A linked folder is outside what Deck looks after.
 mv "$folder" "$tmp/plugins"
 ln -s "$tmp/plugins" "$folder"
-kept 'a linked plugins folder'
+kept 'a linked plugins folder' 'plugins is your own link now'
 rm "$folder"
 mv "$tmp/plugins" "$folder"
 apply ./uninstall.sh

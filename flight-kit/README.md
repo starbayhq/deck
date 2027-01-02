@@ -30,6 +30,8 @@ Edit the lists in your copy before the first preview. In [packages.list](package
 | mpv holds the last frame of a video | Edit [mpv/deck.conf](mpv/deck.conf) or skip `mpv`. |
 | **Super+Ctrl+↑ / ↓** adjusts volume | Uncomment `--skip-volume` to leave your shortcuts alone and avoid reloading Hyprland. |
 
+**Already have your own settings for one of these apps?** Leave them where they are. Setup marks them `preserved` and skips the kit's settings for that app.
+
 **Try just the video player.** Leave only `mpv` uncommented in `packages.list` and uncomment `--skip-volume` in `options.list`. Your launchers and volume keys stay as they are.
 
 ## Preview and set up

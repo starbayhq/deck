@@ -20,6 +20,7 @@ Run these from Deck as an ordinary user. The [release checklist](docs/release.md
 ./tests/plugins.sh --online
 ./tests/flight-kit.sh
 ./tests/personalization.sh
+./tests/linked-folders.sh
 ./tests/recovery.sh
 ./tests/project.sh
 ./tests/git-work.sh

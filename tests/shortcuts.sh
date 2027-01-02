@@ -102,7 +102,16 @@ unlink "$keys"
 mv "$tmp/flight-kit/moved" "$tmp/flight-kit/bindings.lua"
 rmdir "$dir"
 ln -s "$tmp/flight-kit" "$dir"
+# Stow links a whole folder by default. That is the same choice.
+preview "${install[@]}"
+assert_report 'any(.actions[]; .key=="keys" and .status=="preserved")'
+if grep -Eq 'private sentinel|/flight-kit/' "$tmp/result"; then exit 1; fi
+echo '-- another edit' >>"$tmp/flight-kit/bindings.lua"
+run 4 "${install[@]}" --yes --expect-plan "$id"
+mv "$tmp/flight-kit/bindings.lua" "$tmp/flight-kit/moved"
 run 3 ./install.sh --only volume --dry-run
+[[ ! -e $HOME/reloads && $(ls "$tmp/flight-kit") == moved ]]
+mv "$tmp/flight-kit/moved" "$tmp/flight-kit/bindings.lua"
 unlink "$dir"
 echo "Personal bindings and stale approval checks passed."
 

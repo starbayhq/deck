@@ -71,6 +71,7 @@ tests/git-work.sh
 tests/incidents.sh
 tests/installer.sh
 tests/jobs.sh
+tests/linked-folders.sh
 tests/maintenance.sh
 tests/mpv-window.sh
 tests/personalization.sh

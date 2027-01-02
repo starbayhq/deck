@@ -9,7 +9,7 @@ plan_dawn() {
     if [[ ( -L $path || -d $path ) && ! -d $state/dawn && ! -d $state/theme ]]; then
         # A linked checkout or omarchy theme install can already supply Dawn.
         # Never select that theme or run its hooks on the owner's behalf.
-        if safe_path "${path%/*}" && [[ -d $path/backgrounds && -s $path/colors.toml && -f $path/colors.toml && -r $path/colors.toml ]]; then
+        if [[ -d $path/backgrounds && -s $path/colors.toml && -f $path/colors.toml && -r $path/colors.toml ]]; then
             realpath -ez -- "$path" >>"$work/inputs"
             sha256sum <"$path/colors.toml" >>"$work/inputs"
             row dawn preserved "$path" "Keep your own copy of Dawn and its wallpapers."
@@ -25,7 +25,7 @@ plan_dawn() {
 
 plan_afterglow() {
     local path="$HOME/${targets[afterglow]}"
-    if [[ ! -d $state/afterglow && -s $path/colors.toml && -d $path/backgrounds ]] && safe_path "${path%/*}"; then
+    if [[ ! -d $state/afterglow && -s $path/colors.toml && -d $path/backgrounds ]]; then
         row afterglow preserved "$path" "Keep your own copy of Starship Afterglow."
     else
         plan_archive afterglow "Add Starship Afterglow to the theme picker without selecting it."

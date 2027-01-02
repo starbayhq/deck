@@ -21,7 +21,7 @@ Deck is a personal Linux workstation built on [Omarchy](https://omarchy.org/), a
 | [**Starship Afterglow**](https://github.com/starbayhq/starship-afterglow) | A second theme in the picker. | Available, unselected |
 | [**Bash sunrise**](docs/appearance.md#show-the-sunrise-in-bash) | A greeting and matching Fastfetch logo. | Off |
 
-Your other themes, apps and shortcuts stay in place. [Open the Deck handbook](docs/handbook.md) to see what changes, make your first edit or bring your existing setup.
+Your other themes, apps and shortcuts stay in place. Already have dotfiles? [Keep them](#keep-your-dotfiles). [Open the Deck handbook](docs/handbook.md) to see what changes, make your first edit or bring your existing setup.
 
 ## Try Deck
 
@@ -40,6 +40,28 @@ Keep the `deck` folder. To go back, run `./uninstall.sh` from it. It shows the c
 On a fresh login, try **Super+2** to see Dawn on an empty workspace and **Super+1** to return. Use **Super+Ctrl+Space** to pick a wallpaper. If the look is all you wanted, you're done. [Preview Dawn](docs/appearance.md#try-the-colors-without-changing-your-session) or [review setup and recovery](docs/installation.md).
 
 Run `./tools/sunrise.sh` to preview [Dawn’s sunrise in Bash](docs/appearance.md#show-the-sunrise-in-bash) on your terminal’s background. Add `--apply` to use it in Fastfetch. New terminals stay quiet. The small startup greeting is a separate choice with `./tools/sunrise.sh --bash`.
+
+## Keep your dotfiles
+
+Stow, chezmoi, yadm or a plain Git repository can stay in charge. There is nothing to convert or import. Start with one part and preview it from the `deck` folder.
+
+Just the look:
+
+```sh
+./install.sh --only dawn --dry-run
+```
+
+Just the apps, without any settings:
+
+```sh
+./install.sh --packages flight-kit/packages.list --dry-run
+```
+
+Or [try the settings for one app](flight-kit/README.md#keep-what-fits). To go ahead, run the same command without `--dry-run`. It asks first.
+
+The preview says `preserved` next to each setting of yours that stays in control. Your own Ghostty, mpv and Zed files can be ordinary files, links or part of a linked folder. Setup never writes through a link. If it would have to, it stops before changing anything, names the link and tells you how to continue. [See how it treats each file](docs/personalization.md#choose-who-owns-each-file).
+
+To undo the look, run `./uninstall.sh`. It goes back to the theme you had, which has to be one that comes with Omarchy. If you use your own theme, pick one of those before you install. Packages stay until you remove them with Omarchy.
 
 ## Turn on the plugins
 

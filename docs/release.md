@@ -161,6 +161,14 @@ A repeat install made no changes. Undo passed before activation. In separate tri
 - One run of the normal rehearsal stopped after `omarchy plugin update` had updated Comet, because the shell took more than the two seconds Omarchy allows for a reload. The trial now accepts that delay, checks the update and restarts the shell. The normal rehearsal then passed.
 - In a separate guest and a temporary home we followed the steps to [update Systems](installation.md#update-systems) from Deck’s earlier version. The widget stayed on and in the bar. Undo finished after we moved the widget aside. Nobody opened its panel.
 
+### Existing dotfiles
+
+2 January 2027 · Setup now keeps your settings when their folder is a link, and keeps customized Ghostty and mpv files.
+
+- The [scripted VM rehearsal](#repeat-the-public-vm-trial) passed on the same image, updated from 4.6.1 to 4.6.3 before setup, on kernel 7.3.11-2. Setup, an offline reboot, two repeat runs without changes and both undos finished. The edited copy and later edits survived. The archive's SHA-256 was `2862e4b9361a8fc6de4022901acfd9c998b068885ad2f9835702ed91ebbad916`.
+- The guest had no linked folders. [`./tests/linked-folders.sh`](../tests/linked-folders.sh) covers those in temporary homes with GNU Stow 2.4.1, for Ghostty, mpv, Zed and Hyprland. It links them before and after setup, changes them after a preview and finishes undo.
+- Nobody with dotfiles of their own has tried it yet.
+
 Reproduce the installer fingerprint from the exported folder with Bash. It excludes documentation, screenshots and tests.
 
 ```sh
@@ -177,6 +185,7 @@ sha256sum check.sh install.sh uninstall.sh lib/*.sh config/hypr/* themes/*.sh fl
 # Full defaults, 4.6.3   bbaece3e8387932559f5e2c2c35ff6d34badc33ff4999fb205ab8bb2e1bf9be1
 # Personal themes, 4.6.3 58638f91d7df74e1522618d9638d020149e4a6fe85db45c7fc4f9075513a8d13
 # Updated plugins, 4.6.3 d405c661c1fe0f24dbf484655bf7d732d803bf68f47b1bb4fae7f63c58fa825b
+# Existing dotfiles      129a6a0e5f55af3c9522e60d0fe15ce3c0d1f5e47b198c683faa7a0277b520ad
 sha256sum enable.sh
 # Plugins, 4.6.3         7dde2c1e1958dbbdf3b3bcfdee492d0980db4b52ebfe2f84148a50ed4d358211
 # Full defaults, 4.6.3   fa59e51e6d01c03767cbc4f7c95aefa89a12a9c1dba6a4726a626200745f62ea
@@ -200,5 +209,6 @@ Follow [the session script](first-session.md). It has what to prepare, what to s
 
 - [ ] Give a newcomer the public README and observe the first five minutes without coaching. Record what they want to keep, where they hesitate and which step needs a better explanation.
 - [ ] Time the first edit. Can they find the Ghostty size, change 12 pt to 14 pt, confirm the result and undo it in under a minute without rerunning setup?
+- [ ] Ask someone with dotfiles of their own, ideally with folders linked by Stow, to follow [Keep your dotfiles](../README.md#keep-your-dotfiles). Record each `preserved` or `conflict` row they don't understand. Compare their checkout before and after setup and undo.
 - [ ] Check a physical notebook before claiming hardware support. Record display scale, readability, battery controls and volume keys. Check floating video on mixed-scale displays before claiming that configuration.
 - [ ] Tag v0.1 after the newcomer session and recovery checks pass. Repeat affected trials after fixes.

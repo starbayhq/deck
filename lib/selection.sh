@@ -102,12 +102,8 @@ stock_ghostty() {
 plan_ghostty() {
     local base="$work/ghostty.stock" path="$HOME/${targets[ghostty_config]}"
     local original=$path personal=false personal_size=false
-    if [[ -L $path ]]; then
+    if linked "$path"; then
         keep_setting ghostty_config "$path" "Your link controls Ghostty. Keep your own includes and font settings."
-        return
-    fi
-    if ! safe_path "$path"; then
-        row ghostty_config conflict "$path" "Keep your existing config link."
         return
     fi
     if [[ -e $path.user || -L $path.user ]] && ! personal_input "$path.user"; then
@@ -132,7 +128,6 @@ plan_ghostty() {
         row ghostty preserved "$path.user" "Edit the font size here. Your personal include already sets it." "$(snapshot "$path")"
         row ghostty_config present "$path" "Omarchy loads your personal preferences once. Keep the existing include."
     else
-        preference ghostty ghostty/deck.conf "Use 12 pt in Ghostty."
         echo 'config-file = "deck.conf"' >"$work/ghostty_config.added"
         if [[ $personal == true ]]; then
             sed '/^config-file = ?"config\.user"$/i config-file = "deck.conf"' "$base" >"$work/ghostty"
@@ -140,6 +135,11 @@ plan_ghostty() {
             printf '\nconfig-file = "deck.conf"\nconfig-file = ?"config.user"\n' >"$work/ghostty_config.added"
             cat "$base" "$work/ghostty_config.added" >"$work/ghostty"
         fi
+        if personal_file ghostty "$base" "$work/ghostty"; then
+            keep_setting ghostty_config "$path" "Your own file controls Ghostty, so setup leaves it alone. To use the recommended settings instead, move this file aside and preview again."
+            return
+        fi
+        preference ghostty ghostty/deck.conf "Use 12 pt in Ghostty."
         offer ghostty_config "$work/ghostty" "Keep Omarchy colors. Load deck.conf then your optional config.user." "$base"
         if [[ $personal_size == true && $blocked == 0 ]]; then
             row ghostty_user preserved "$path.user" "Edit the font size here. Ghostty reads this file after deck.conf."
@@ -152,14 +152,29 @@ plan_ghostty() {
     fi
 }
 
+# Did you write this config before Deck added anything beside it? Dotfiles can be
+# ordinary copies as well as links. After the app, pass the versions that come
+# from Omarchy or Deck.
+personal_file() {
+    local app=$1 path="$HOME/${targets[$1_config]}" known
+    [[ -f $path && ! -d $state/$app && ! -d $state/${app}_config ]] || return 1
+    for known in "${@:2}"; do
+        if cmp -s -- "$path" "$known"; then return 1; fi
+    done
+}
+
 plan_mpv() {
     local path="$HOME/${targets[mpv_config]}"
-    if [[ -L $path ]]; then
+    if linked "$path"; then
         keep_setting mpv_config "$path" "Your link controls playback. Leave it and any included files in place."
         return
     fi
-    preference mpv mpv/deck.conf "Hold the last frame and cap floating video size."
     echo 'include=~~/deck.conf' >"$work/mpv"
+    if personal_file mpv "$work/mpv"; then
+        keep_setting mpv_config "$path" "Your own file controls playback, so setup leaves mpv alone. To use the recommended settings instead, move this file aside and preview again."
+        return
+    fi
+    preference mpv mpv/deck.conf "Hold the last frame and cap floating video size."
     cp -- "$work/mpv" "$work/mpv_config.added"
     offer mpv_config "$work/mpv" "Load Deck preferences. Keep file associations."
 }
@@ -202,6 +217,14 @@ plan_zed() {
     local layout='{}'
     # An existing Zed setup may use only settings.json. Do not add globals
     # under it or install a theme hook that would change the owner's palette.
+    # A folder you linked later is yours as well, with everything in it.
+    if obstacle "$settings" >/dev/null && [[ -e $settings ]]; then
+        if [[ -L $global || -e $global ]]; then
+            keep_setting zed_defaults "$global" "Leave your global editor preferences in control."
+        fi
+        keep_setting zed "$settings" "Your link controls Zed. Skip the kit's editor preferences and theme integration."
+        return
+    fi
     if [[ ! -d $state/zed && ! -d $state/zed_defaults && ( -L $settings || -e $settings ) ]]; then
         if [[ -L $global || -e $global ]]; then
             keep_setting zed_defaults "$global" "Leave your global editor preferences in control."
@@ -212,7 +235,7 @@ plan_zed() {
     if [[ -L $global || -e $global ]] &&
         [[ ! -d $state/zed_defaults || $(snapshot "$global") != "$(<"$state/zed_defaults/after")" ]]; then
         if ! personal_input "$global"; then
-            row zed_defaults conflict "$global" "Check the global settings file and its link."
+            row zed_defaults conflict "$global" "$(why_blocked zed_defaults "$global")"
             return
         fi
         row zed_defaults preserved "$global" "Leave your global editor preferences in control."

@@ -19,12 +19,8 @@ missing_config() {
 plan_keys() {
     local base=/usr/share/omarchy/config/hypr/bindings.lua
     local file="$HOME/${targets[keys]}" report current added="$work/keys.added" skip=''
-    if [[ -L $file ]]; then
-        if ! personal_input "$file"; then
-            row keys conflict "$file" "Check the personal link and its parent directories."
-            return
-        fi
-        row keys preserved "$file" "Your link controls shortcuts. Check your bindings in Super+K."
+    if linked "$file"; then
+        keep_setting keys "$file" "Your link controls shortcuts. Check your bindings in Super+K."
         return
     fi
     current=$(snapshot "$file")

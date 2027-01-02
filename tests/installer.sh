@@ -8,7 +8,7 @@ state="$HOME/.local/state/starbay-deck"
 
 # Only these local tools are visible. A stray sudo, curl or session command fails.
 for tool in awk bash cat chmod cmp cp cut diff dirname find flock grep jq mkdir mktemp \
-    paste rm rmdir sha256sum sort stat tar touch; do
+    paste realpath rm rmdir sha256sum sort stat tar touch; do
     ln -s "$(type -P "$tool")" "$tmp/bin/$tool"
 done
 cat >"$tmp/bin/pacman" <<'SH'
@@ -59,12 +59,19 @@ unlink "$mpv/deck.conf"
 mv "$mpv" "$tmp/external"
 ln -s "$tmp/external" "$mpv"
 run 3 "${install[@]}" --dry-run
+assert_report 'any(.actions[]; .key == "mpv_config" and (.effect | startswith("~/.config/mpv is a link, and Deck won")))'
 [[ -L $mpv && -z $(ls -A "$tmp/external") ]]
 unlink "$mpv"
 mkdir "$mpv"
 echo 'volume=42' >"$mpv/mpv.conf"
-run 3 "${install[@]}" --yes --expect-plan "$id"
-[[ $(<"$mpv/mpv.conf") == volume=42 && ! -e $state && ! -e $mpv/deck.conf ]]
+run 4 "${install[@]}" --yes --expect-plan "$id"
+apply "${install[@]}"
+assert_report '(.applied | not) and [.actions[] | select(.key != "packages") | .key, .status] == ["mpv_config", "preserved"]'
+preview "${install[@]}"
+echo 'volume=43' >"$mpv/mpv.conf"
+run 4 "${install[@]}" --yes --expect-plan "$id"
+echo 'volume=42' >"$mpv/mpv.conf"
+[[ ! -e $state && ! -e $mpv/deck.conf ]]
 mv "$mpv/mpv.conf" "$mpv/personal.conf"
 
 preview "${install[@]}"

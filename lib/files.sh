@@ -39,6 +39,20 @@ safe_path() {
     done
 }
 
+# Print what keeps Deck from writing below a folder, such as a link. Of several,
+# print the one closest to home, because the others depend on it.
+obstacle() {
+    local p=${1%/*} found=''
+    while [[ $p == "$HOME/"* ]]; do
+        if [[ -L $p || ( -e $p && ! -d $p ) ]]; then found=$p; fi
+        p=${p%/*}
+    done
+    [[ -n $found ]] && printf '%s' "$found"
+}
+
+# Is this path yours through a link, its own or that of a folder above it?
+linked() { [[ -L $1 ]] || obstacle "$1" >/dev/null; }
+
 fingerprint() {
     local path=$1
     if [[ -L $path ]]; then
@@ -70,11 +84,12 @@ snapshot() {
     fi
 }
 
-# Personal files may be leaf links. Bind approval to their location and
-# bytes, but never use their resolved paths as write targets or in reports.
+# Personal files may be links, or sit in a folder that is one. Stow links whole
+# folders unless told otherwise. Bind approval to their location and bytes, but
+# never use their resolved paths as write targets or in reports.
 personal_input() {
     local path=$1
-    safe_path "${path%/*}" && [[ -f $path && -r $path ]] || return 1
+    [[ -f $path && -r $path ]] || return 1
     realpath -ez -- "$path" >>"$work/inputs" && sha256sum <"$path" >>"$work/inputs"
 }
 
@@ -83,8 +98,24 @@ keep_setting() {
     if personal_input "$2"; then
         row "$1" preserved "$2" "$3"
     else
-        row "$1" conflict "$2" "Check the personal file, its link and its parent directories."
+        row "$1" conflict "$2" "$(why_blocked "$1" "$2")"
     fi
+}
+
+# Say what is in the way of a path and what to do next.
+why_blocked() {
+    local path=$2 parent name skip
+    skip="$(how_to_skip "$1") to continue."
+    if parent=$(obstacle "$path"); then
+        name="~/${parent#"$HOME/"}"
+        if [[ ! -e $parent ]]; then echo "$name is a broken link. Fix or remove it, then preview again."
+        elif [[ ! -d $parent ]]; then echo "$name is not a folder. Move it aside, then preview again."
+        else echo "$name is a link, and Deck won't write through it. $skip To use these settings, make it a real folder and link the files inside. Stow does that with --no-folding."; fi
+    elif [[ -L $path && ! -e $path ]]; then echo "This link is broken. Fix or remove it, then preview again."
+    elif [[ -e $path && ( ! -r $path || ! ( -f $path || -d $path ) ) ]]; then echo "Deck can't read this. Check what it is and its permissions, then preview again."
+    elif [[ -L $path ]]; then echo "This is your own link, so Deck won't replace it. $skip"
+    elif [[ -d $path ]]; then echo "Deck can't tell what is in this folder. $skip"
+    else echo "Deck can't change this safely, because the file has more than one hard link. $skip"; fi
 }
 
 difference() {
@@ -220,6 +251,7 @@ how_to_skip() {
         ghostty|ghostty_config) package=ghostty ;;
         mpv|mpv_config) package=mpv ;;
         zed|zed_defaults|palette|marker|hook) package='zed and omazed' ;;
+        keys) if [[ -n $flight_kit ]]; then echo "Uncomment --skip-volume in options.list"; return; fi ;;
     esac
     if [[ -n $flight_kit && -n ${package:-} ]]; then echo "Remove $package from your kit's packages.list"
     else echo "Exclude this choice"; fi
@@ -244,7 +276,7 @@ offer() {
         source_file[$key]=$source
     fi
     if [[ $current == unsafe || ( $current == link:* && $current != "$next" ) ]]; then
-        row "$key" conflict "$path" "Keep the existing link or unsupported path."
+        row "$key" conflict "$path" "$(why_blocked "$key" "$path")"
         return
     fi
     if [[ -d $record ]]; then
@@ -374,7 +406,7 @@ theme_in_use() {
 }
 
 plan_undo() {
-    local key record path current before detail patch group why switch
+    local key record path current before detail patch group why switch parent
     local -a order=("${plugins[@]}" systems-desktop sunrise afterglow keys editor hook marker palette zed zed_defaults mpv_config mpv terminal ghostty_config ghostty theme dawn)
     local -A groups=([hook]=zed [marker]=zed [palette]=zed [zed]=zed
         [mpv_config]=mpv [ghostty_config]=ghostty [theme]=dawn)
@@ -409,6 +441,11 @@ plan_undo() {
                     esac
                 fi
                 keep[${groups[$key]:-$key}]="~/${targets[$key]} was edited or replaced. To finish, $why and preview undo again"
+                # Deck never looks for its own lines behind a link of yours.
+                if parent=$(obstacle "$HOME/${targets[$key]}"); then
+                    keep[${groups[$key]:-$key}]="~/${parent#"$HOME/"} is your own link now. To finish, move that link aside and preview undo again. You can put it back afterwards"
+                    continue
+                fi
                 if [[ -v plugin_commit[$key] && ! -e $record/public ]]; then
                     keep[$key]="an earlier Deck added ~/${targets[$key]} and did not record enough to tell whether you changed it. To finish, $why and preview undo again"
                 fi

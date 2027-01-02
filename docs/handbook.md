@@ -36,6 +36,7 @@ From a trusted Deck checkout on the [tested Omarchy version](v0.1.md), start wit
 | Check for private data before sharing | [Scan tracked or staged files](private-check.md) |
 | Inspect a project before running it | Run [`./tools/project.sh --json DIRECTORY`](../tools/project.sh) to check Ruby, Node, Go and mise filenames. Add `--dependencies` to compare the last document of `pnpm-lock.yaml` with `node_modules/.pnpm/lock.yaml`. Links, empty project locks and files over 16 MiB need review. Exit 3 lists issues. A match cannot prove installation finished. |
 | Change the font size, editor or player | [Find the file to edit](../config/README.md) |
+| Keep my dotfiles and try one part | [Pick the look, the apps or one app](../README.md#keep-your-dotfiles) |
 | Keep my Bash files, links and overrides | [Bring existing settings](personalization.md) |
 | Save work I haven't pushed | [Check for local Git work](git-work.md) and [back up commits and tracked edits](personalization.md#keep-local-git-work) |
 | Keep a verified copy of both sources | [Create and test a recovery archive](recovery-archive.md) |

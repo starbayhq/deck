@@ -754,10 +754,10 @@ hidden_staging() (
 # A blocked choice names the step that leaves it out.
 skipped_choice() {
     fresh "$FUNCNAME" mpv
-    mkdir -p "$HOME/.config/mpv"
-    echo mine >"$HOME/.config/mpv/mpv.conf"
+    mkdir "$HOME/.config/mpv"
+    echo mine >"$HOME/.config/mpv/deck.conf"
     run 3 "${install[@]}" --dry-run
-    assert_report 'any(.actions[]; .key=="mpv_config" and .status=="conflict" and (.effect|contains("Remove mpv from your kit")))'
+    assert_report 'any(.actions[]; .key=="mpv" and .status=="conflict" and (.effect|contains("Remove mpv from your kit")))'
     : >"$kit/packages.list"
     run 0 "${install[@]}" --dry-run
 }
