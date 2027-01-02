@@ -19,6 +19,8 @@ check_usage --screenshot-on-failure image.png --
 check_usage --high 1G --max 2G -- true
 check_usage --seconds 0 --browser
 check_usage --seconds 1 --seconds 2 -- true
+check_usage --gpu /dev/dri/card0 -- true
+check_usage --gpu /dev/dri/renderD128 --browser
 if (( EUID == 0 )); then
     echo 'SKIP disposable GUI and browser tests (require an ordinary user)'
     exit 0
@@ -27,6 +29,9 @@ fi
 rc=0
 DBUS_SESSION_BUS_ADDRESS=unix:path=/dev/null/no-bus XDG_RUNTIME_DIR=/dev/null \
     "$gui" -- true 2>/dev/null || rc=$?
+[[ $rc == 3 ]]
+rc=0
+"$gui" --gpu /dev/dri/renderD999 -- true 2>/dev/null || rc=$?
 [[ $rc == 3 ]]
 if ! systemctl --user show -p Version --value >/dev/null 2>&1; then
     echo 'SKIP disposable GUI and browser tests (require a systemd user manager)'
@@ -135,6 +140,31 @@ with start("--seconds", "30") as first, start() as second:
     assert not any(path.exists() for path in second_paths)
 PY
     echo "Private displays, bus, arguments, exit status and detached worker cleanup across concurrent jobs passed."
+    # Apps can only share GPU buffers through this Wayland global. The software
+    # display lacks it, so check both.
+    dmabuf=$(cat <<'PY'
+import os, select, socket, struct
+peer = socket.socket(socket.AF_UNIX)
+peer.connect(os.path.join(os.environ["XDG_RUNTIME_DIR"], os.environ["WAYLAND_DISPLAY"]))
+peer.sendall(struct.pack("=IHHI", 1, 1, 12, 2))  # wl_display.get_registry
+found = b""
+while select.select([peer], [], [], 1)[0]:
+    found += peer.recv(65536)
+print("gpu" if b"zwp_linux_dmabuf_v1" in found else "software")
+PY
+    )
+    [[ $("$gui" -- python3 -IBS -c "$dmabuf") == software ]]
+    card=
+    for device in /dev/dri/renderD*; do
+        [[ -r $device && -w $device ]] || continue
+        card=$device
+        [[ $("$gui" --gpu "$device" -- python3 -IBS -c "$dmabuf") == gpu ]]
+    done
+    if [[ $card ]]; then
+        echo "GPU displays passed."
+    else
+        echo 'SKIP GPU displays (require access to a graphics card)'
+    fi
     # Check all limits on the actual test service and hang on its private display.
     rc=0
     capture=()

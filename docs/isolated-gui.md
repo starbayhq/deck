@@ -55,6 +55,27 @@ test. It runs in the current directory with a clean environment, `PATH=/usr/bin`
 service activation. Xwayland and access to the system bus through the environment are disabled.
 Use an explicit executable path for tools outside `/usr/bin`. Use a native Wayland backend.
 
+### Test an app that draws with the GPU
+
+Video players, games and some terminals need a display that accepts GPU buffers. Name the
+graphics card that should draw it. With two cards, `ls -l /dev/dri/by-path` shows which is
+which.
+
+```sh
+./tools/run-gui.py --gpu /dev/dri/renderD128 --seconds 60 -- ./my-player-test
+```
+
+The display stays hidden and private. Only the drawing moves to the card, so the test shares
+its memory and power with your desktop. Sway may print `Failed to get backend DRM FD` for a
+full-screen window. That's harmless here. Set another size or scale inside the test, for
+example for a 4K screen. Wait for a full-screen window to follow before capturing it.
+
+```sh
+swaymsg 'output * mode 3840x2160 scale 1.6'
+```
+
+### Exit status and cleanup
+
 The test's exit status passes through. Exit 2 indicates invalid wrapper arguments and 3
 indicates a setup or browser failure. When the command finishes or you interrupt the helper,
 systemd stops the service's remaining processes, including workers that started a new

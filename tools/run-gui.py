@@ -16,7 +16,8 @@ from contextlib import contextmanager, suppress
 from pathlib import Path
 
 USAGE = """Usage: ./tools/run-gui.py [--high 512M --max 1G --swap 0] [--seconds 30]
-                          [--screenshot PNG | --screenshot-on-failure PNG] --browser | -- COMMAND [ARG...]
+                          [--screenshot PNG | --screenshot-on-failure PNG]
+                          --browser | [--gpu /dev/dri/renderD128] -- COMMAND [ARG...]
        ./tools/run-gui.py --checkpoint   (inside an opted-in Wayland test)"""
 CAPTURE = ("--screenshot", "--screenshot-on-failure")
 
@@ -75,7 +76,7 @@ def checkpoint(root):
             os.replace(image.name, root / "frame.png")
 
 
-def desktop(home, env, argv, capture):
+def desktop(home, env, argv, capture, gpu):
     # No service activation or shared bus. Avoid Sway's default config and autostart.
     bus = home / "bus"
     config = home / "bus.conf"
@@ -86,9 +87,14 @@ def desktop(home, env, argv, capture):
     sway.write_text("xwayland disable\nswaybg_command -\noutput * mode 1280x720\n")
     env.update(DBUS_SESSION_BUS_ADDRESS=f"unix:path={bus}", WLR_BACKENDS="headless",
                WLR_RENDERER="pixman", WLR_HEADLESS_OUTPUTS="1", XDG_SESSION_TYPE="wayland")
+    command = ["sway", "-c", sway]
+    if gpu:
+        # Players, games and terminals need a display that accepts GPU buffers.
+        env.update(WLR_RENDERER="gles2", WLR_RENDER_DRM_DEVICE=gpu)
+        command.append("--unsupported-gpu")  # Sway wants this for NVIDIA's driver.
     with child(["dbus-daemon", "--nofork", "--config-file", config], env, cwd=home) as daemon:
         wait_for(daemon, bus)
-        with child(["sway", "-c", sway], env, cwd=home) as compositor:
+        with child(command, env, cwd=home) as compositor:
             ipc = home / f"sway-ipc.{os.getuid()}.{compositor.pid}.sock"
             wait_for(compositor, ipc)
             display = next((p for p in home.glob("wayland-*") if p.is_socket()), None)
@@ -202,7 +208,7 @@ def worker(root):
     # Only the isolated service runs this side. Keep arguments out of the unit
     # description and ExecStart, and acknowledge startup before launching helpers.
     request = root / "request.json"
-    argv, seconds = json.loads(request.read_text())
+    argv, seconds, gpu = json.loads(request.read_text())
     request.unlink()
     capture = argv.pop(0) if argv[0] in CAPTURE else None
     for number in (signal.SIGTERM, signal.SIGHUP, signal.SIGINT, signal.SIGALRM):
@@ -217,7 +223,7 @@ def worker(root):
     try:
         if argv == ["--browser"]:
             return browser(home, env, capture)
-        return desktop(home, env, argv[1:], capture)
+        return desktop(home, env, argv[1:], capture, gpu)
     except Deadline:
         if smoke_timeout:
             raise
@@ -227,12 +233,12 @@ def worker(root):
         signal.alarm(0)
 
 
-def isolated(root, argv, properties, seconds):
+def isolated(root, argv, properties, seconds, gpu):
     # A transient service, unlike a process group, also collects workers that
     # start a new session. Keep the temporary home until the whole unit stops.
     unit = root.name + ".service"
     request = root / "request.json"
-    request.write_text(json.dumps([argv, seconds]))
+    request.write_text(json.dumps([argv, seconds, gpu]))
     # systemd-run --wait reports the full unit's peak usage on stderr.
     command = ["/usr/bin/systemd-run", "--user", *(properties or ["--quiet"]), "--collect", "--pipe", "--wait",
                "--same-dir", "--slice-inherit", "--expand-environment=no", "--service-type=exec",
@@ -326,7 +332,7 @@ def main(argv):
         print(USAGE)
         return 0
     options = {}
-    while len(argv) >= 2 and argv[0] in (*CAPTURE, "--high", "--max", "--swap", "--seconds"):
+    while len(argv) >= 2 and argv[0] in (*CAPTURE, "--high", "--max", "--swap", "--seconds", "--gpu"):
         if argv[0] in options:
             break
         flag, value, *argv = argv
@@ -339,18 +345,23 @@ def main(argv):
             if all(k in options for k in CAPTURE):
                 raise ValueError
             filename = options.pop(capture)
+        gpu = options.pop("--gpu", None)
+        if gpu is not None and (argv == ["--browser"] or not re.fullmatch(r"/dev/dri/renderD[0-9]+", gpu)):
+            raise ValueError
         properties, seconds = limits(options)
     except ValueError:
         print(USAGE, file=sys.stderr)
         return 2
     if os.geteuid() == 0:
         raise RuntimeError("Run as an ordinary user")
+    if gpu and not os.access(gpu, os.R_OK | os.W_OK):
+        raise RuntimeError("No access to that graphics card")
     if capture:
         target = Path(filename).absolute()
         directory = output(target)
         argv = [capture, *argv]
     with tempfile.TemporaryDirectory(prefix="deck-gui-", dir="/tmp") as folder:
-        result = isolated(Path(folder), argv, properties, seconds)
+        result = isolated(Path(folder), argv, properties, seconds, gpu)
         if capture and (result or capture == "--screenshot"):
             try:
                 publish(Path(folder) / "frame.png", target, directory)
