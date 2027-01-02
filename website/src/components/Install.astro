@@ -21,10 +21,16 @@ const steps = [
     commands: [`mkdir ${kit} && cp -R flight-kit/. "$HOME/flight-kit/"`, `./install.sh --flight-kit ${kit} --dry-run`, `./install.sh --flight-kit ${kit}`, `./check.sh --flight-kit ${kit}`]
   }
 ];
+// The same commands as “Keep your dotfiles” in Deck’s README.
+const parts = [
+  ['Just the look', 'Preview Starship Dawn on its own. Undo goes back to the theme you had. That has to be one that comes with Omarchy, so pick one first if you use your own.', './install.sh --only dawn --dry-run'],
+  ['Just the apps', 'Preview Ghostty, Zed, Omazed and mpv without any settings. The apps stay until you remove them.', './install.sh --packages flight-kit/packages.list --dry-run']
+];
 ---
 <section id="install" class="wrap" aria-labelledby="install-title">
   <h2 id="install-title">Install the preview</h2>
   <p><strong>Deck v0.1 is in testing.</strong> Start with <a href={`${site.repo}#try-deck`}>Omarchy 4.6.3</a> in a virtual machine you can throw away. Run the commands as the signed-in user. Keep the <code>deck</code> folder for checks and undo.</p>
+  <p>Already have dotfiles? <a href="#dotfiles">Keep them</a> and try one part.</p>
   <ol>
     {steps.map(({ title, text, label, commands }) => (
       <li>
@@ -36,6 +42,20 @@ const steps = [
       </li>
     ))}
   </ol>
+  <div id="dotfiles" class="dotfiles">
+    <h3>Keep your dotfiles</h3>
+    <p>Dotfiles are the settings files you already keep for your apps. Stow, chezmoi, yadm or a plain Git repository can stay in charge of them. There is nothing to convert. Run <code>git clone</code> and <code>cd deck</code> from step 1, then start with one part. To go ahead, run the same command without <code>--dry-run</code>. It asks first.</p>
+    <dl>
+      {parts.map(([title, text, command]) => (
+        <div>
+          <dt>{title}</dt>
+          <dd>{text}</dd>
+          <dd><pre class="commands" aria-label={`Command to preview ${title.toLowerCase()}`}><code><span>{command}{'\n'}</span></code></pre></dd>
+        </div>
+      ))}
+    </dl>
+    <p>If you add a Flight Kit later, your own Ghostty, mpv and Zed settings stay in control. Setup never writes through a link. <a href={`${docs}/personalization.md#choose-who-owns-each-file`}>See how it treats each file</a>.</p>
+  </div>
   <div class="facts">
     <div>
       <h3>What stays the same</h3>
@@ -60,6 +80,12 @@ const steps = [
   h3 { margin-bottom: 0.75rem; }
   .commands { align-self: start; }
   @media (width >= 52rem) { li { grid-template-columns: 0.8fr 1.2fr; column-gap: 3rem; } }
+  .dotfiles { padding-block: 2rem; border-top: var(--line); scroll-margin-top: 1rem; }
+  dl { display: grid; gap: 2rem; margin: 1.5rem 0; }
+  dl > div { min-width: 0; }
+  dt { font-weight: 600; }
+  dd { margin: 0.25rem 0 1rem; }
+  @media (width >= 52rem) { dl { grid-template-columns: 1fr 1fr; gap: 3rem; } }
   .facts { display: grid; gap: 2rem; padding-block: 2rem; border-top: var(--line); font-size: 1rem; }
   @media (width >= 52rem) { .facts { grid-template-columns: repeat(3, 1fr); gap: 3rem; } }
   .facts h3 { font-size: 1.25rem; }

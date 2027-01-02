@@ -349,7 +349,7 @@ test('homepage links, metadata and install commands', async ({ page }) => {
       site.repo,
       site.repo + '#try-deck',
       ...['doctor.md', 'doctor.md#compare-checks', 'doctor.md#limit-a-foreground-job', 'handbook.md',
-        'isolated-gui.md', 'jobs.md', 'readiness.md#before-a-restart', 'recovery-archive.md#check-coverage',
+        'isolated-gui.md', 'jobs.md', 'personalization.md#choose-who-owns-each-file', 'readiness.md#before-a-restart', 'recovery-archive.md#check-coverage',
         'rehearse-vm.md#full-flight-kit', 'release.md#guest-results', 'update-impact.md'].map(path => `${docs}/${path}`),
       site.repo + '/blob/main/LICENSE'
     ])
@@ -367,6 +367,9 @@ test('homepage links, metadata and install commands', async ({ page }) => {
   const kit = readme.split('## Take the starter Flight Kit for a spin\n')[1].split('\n## ')[0];
   const commands = Array.from(kit.matchAll(/```sh\n([\s\S]*?)```/g), match => match[1]).join('');
   expect(await page.getByLabel('Commands to add a Flight Kit').textContent()).toBe(commands);
+  const dotfiles = readme.split('## Keep your dotfiles\n')[1].split('\n## ')[0];
+  const previews = Array.from(dotfiles.matchAll(/```sh\n([\s\S]*?)```/g), match => match[1]);
+  expect(await page.getByLabel(/^Command to preview just/).allTextContents()).toEqual(previews);
   expect(readFileSync('dist/index.html', 'utf8')).not.toMatch(/—|href="\/handbook/);
   await expect(page.locator('#install')).toContainText('v0.1 is in testing');
   await expect(page.locator('#install')).toContainText('Systems widget');
